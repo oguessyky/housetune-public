@@ -16,7 +16,7 @@ Housetune opens nothing on the NAS itself. It adds two devices to your own Tails
 
 ![On the DNS page: the tailnet name, and the button Enable HTTPS](nas/2-tailnet.svg)
 
-Open [the DNS page of Tailscale](https://console.tailscale.com/admin/dns). Write down the **tailnet name**, and turn on **HTTPS Certificates** if it
+Open [the DNS page of Tailscale](https://console.tailscale.com/admin/dns). Write down the **Tailnet DNS name**, and turn on **HTTPS Certificates** if it
 is not on yet. MagicDNS, on the same page, has to be on too. With HTTPS, the names of your two devices stand in a public list of certificates.
 The names alone let nobody in.
 
@@ -64,16 +64,21 @@ Skip this step if only your own devices should play music. You can do it any day
 **What is Funnel?** Until now, only devices with your Tailscale can open Housetune. Funnel is Tailscale's name for opening one address to everybody, so
 your friends need no Tailscale. It takes two things: a permission at Tailscale, once, and one word on your NAS.
 
+The permission goes to **housetune** alone. Your side and everything else you have on Tailscale stay as they are.
+
 ### The permission, at Tailscale
 
-![Access controls, the tab Node attributes, Add node attribute: autogroup:member and funnel](nas/7-permission.svg)
+![Make the tag housetune, put it on the device housetune, and give that tag the attribute funnel](nas/7-permission.svg)
 
-1. Open [Access controls](https://console.tailscale.com/admin/acls) and choose the tab **Node attributes**. If a row there says `funnel` already, you have the
-   permission: go on with your NAS below.
-2. Press **Add node attribute**.
-3. In **Targets**, choose `autogroup:member`. That means the devices of the people in your tailnet, which is you.
-4. In **Attributes**, choose `funnel`. Leave everything else empty.
-5. Press **Save node attribute**.
+A tag is a label for a device. In the menu of Tailscale, the first and the last of these pages are under **Access controls**, **Definitions**.
+
+1. Open [Tags](https://console.tailscale.com/admin/acls/visual/tags) and press **Create tag**. Type `housetune` as the **Tag name**, leave the rest empty, and save.
+2. Open [Machines](https://console.tailscale.com/admin/machines) and find **housetune**, not **housetune-admin**. In its **⋯** menu press **Edit ACL tags**, or
+   **Convert to tagged machine**, choose `tag:housetune`, and press **Save**. Tailscale says that the device then belongs to the tag and not to you. That is meant.
+3. Open [Node attributes](https://console.tailscale.com/admin/acls/visual/node-attributes) and press **Add node attribute**. In **Targets** choose `tag:housetune`,
+   in **Attributes** choose `funnel`, leave the rest empty, and press **Save node attribute**.
+
+Only one row should say `funnel`. If another one does, such as `autogroup:member`, it allows all your devices: delete it if you do not need it.
 
 Nothing is open yet. This only allows it.
 
@@ -120,6 +125,5 @@ Stop the project, then copy its whole storage path. `data`, `database` and `keys
 | "This address is not the app's own" | The name of the tailnet in the file is not yours. Correct it and deploy again |
 | The devices are called `housetune-1` or `housetune-admin-1` | Older ones with the same name are still there. Delete all of them on the Machines page and the two folders `tailscale-admin` and `tailscale-listen`, then deploy again with a new key |
 | It worked and stopped after some months | Key expiry is still on: see step 5 |
-| Friends cannot open their side | Look at both halves of step 6: is there a row with `funnel` under **Node attributes**, and does the line `listeners:` say `internet.json`? Then wait ten minutes |
-| Access controls shows only text, and no tabs | Press **Visual editor** at the top of that page |
+| Friends cannot open their side | Look at both halves of step 6: does **housetune** have the tag on the Machines page, is there a row with `tag:housetune` and `funnel`, and does the line `listeners:` say `internet.json`? Then wait ten minutes |
 | You forgot your password | Delete the file `data/admin-password.json` and open your side again |

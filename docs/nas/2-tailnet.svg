@@ -5,7 +5,7 @@
 <rect x="40" y="30" width="780" height="270" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
 <path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
 <text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Tailscale, page DNS</text>
-<text x="110" y="100" font-size="13" fill="#5b6b78">Tailnet name</text>
+<text x="110" y="100" font-size="13" fill="#5b6b78">Tailnet DNS name</text>
 <rect x="110" y="108" width="430" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
 <text x="122" y="130" font-size="14" fill="#22303c" class="m">tail1a2b3.ts.net</text>
 <circle cx="76" cy="125" r="14" fill="#14708f"/>
