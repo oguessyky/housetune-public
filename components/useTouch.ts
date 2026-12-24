@@ -26,7 +26,7 @@ export function useSwipe(onSwipe: (way: NonNullable<ReturnType<typeof swipeOf>>)
   return {
     onTouchStart: (e: TouchEvent) => {
       const { clientX: x, clientY: y } = e.touches[0];
-      from.current = e.touches.length > 1 || (e.target as HTMLElement).closest('input, [role="slider"], .seek') ? null : { x, y, at: e.timeStamp };
+      from.current = e.touches.length > 1 || (e.target as HTMLElement).closest('input, .singer, [role="slider"], .seek') ? null : { x, y, at: e.timeStamp };
     },
     onTouchEnd: (e: TouchEvent) => {
       const f = from.current, { clientX: x, clientY: y } = e.changedTouches[0];

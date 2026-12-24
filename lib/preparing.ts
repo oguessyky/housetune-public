@@ -3,7 +3,7 @@ export type Step = "part" | "hear" | "again" | "read" | "place";
 export type Prepared = { id: string; title: string; artist: string };
 /** `ready` of `total` are done, `waiting` were asked for, `left` have never been listened to. */
 export type Counts = { on: boolean; away: boolean; total: number; ready: number; waiting: number; left: number };
-export type Preparing = Counts & { now: (Prepared & { step: Step }) | null; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
+export type Preparing = Counts & { /** One for each computer that works. */ now: (Prepared & { step: Step })[]; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
 
 export const doing = (step: Step) => ({ part: "taking the singer out", hear: "listening to the words", again: "listening once more, to be sure", read: "reading the words in its video", place: "putting the lyrics in time" })[step];
 
@@ -13,6 +13,11 @@ export function stateOf({ away, total, ready, waiting }: Counts): string {
   const said = `${ready} of ${total} ${total === 1 ? "song is" : "songs are"} ready.`;
   if (away && waiting) return `${said} The listener is not answering just now. The rest goes on when it is back.`;
   return waiting ? said : `${said} ${total - ready} ${total - ready === 1 ? "was" : "were"} not asked for yet.`;
+}
+/** The same in a few words, for a row of Settings. */
+export function shortly({ away, total, ready, waiting }: Counts): string {
+  if (!total) return "No songs yet";
+  return ready >= total ? "All ready" : `${ready} of ${total} ready${away && waiting ? ", paused" : ""}`;
 }
 /** Whether the page asks again by itself: as long as songs wait. One that is away comes back without a word, so then too. */
 export const looksAgain = (now: Counts | null) => !!now?.waiting;

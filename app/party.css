@@ -8,6 +8,15 @@
 .join > :only-child { padding-left: 0.45rem; }
 /* dark on light in every theme, for the cameras */
 .qr { width: clamp(6.5rem, 11cqw, 11rem); flex: none; border-radius: 8px; background: oklch(0.985 0.006 235); fill: oklch(0.17 0.03 235); }
+/* the link for a chat: over the code, so that nothing moves when it steps back with the other buttons */
+.copy-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; transition: opacity 0.25s; }
+.copy-link .switch { min-height: 2.75rem; }
+.copy-link .search { width: 15rem; max-width: 100%; }
+.join:not([data-alone="true"]) .copy-link { position: absolute; right: 0; bottom: calc(100% + 0.6rem); justify-content: flex-end; }
+.join:not([data-alone="true"]) .copy-link .switch { background: var(--floor); color: var(--ink); white-space: nowrap; }
+.house[data-idle="true"] .join:not([data-alone="true"]) .copy-link:not(:focus-within) { opacity: 0; pointer-events: none; }
+.join[data-alone="true"] .copy-link { margin-top: 0.9rem; }
+.menu .qr { width: min(100%, 13rem, 26svh); justify-self: center; }
 .join-says { color: var(--soft); font-size: clamp(0.85rem, 1.25cqw, 1.2rem); }
 .join-code { font-family: var(--font-lyric); font-weight: 700; font-size: clamp(1.7rem, 3.3cqw, 3.4rem); line-height: 1.15; letter-spacing: 0.06em; color: var(--lamp); white-space: nowrap; }
 .join-code span { font-size: 0.5em; }
@@ -42,7 +51,7 @@
 @media (max-width: 860px) {
   .turns { top: 4.2rem; left: 0.75rem; right: auto; max-width: calc(100% - 1.5rem); text-align: left; padding: 0.45rem 0.9rem; }
   .join { right: 0.75rem; bottom: calc(4.6rem + var(--ground, 0rem)); padding: 0.5rem 0.9rem; }
-  .join:not([data-alone="true"]) :is(.qr, .join-says) { display: none; }
+  .join:not([data-alone="true"]) :is(.qr, .join-says, .copy-link) { display: none; }
   .join > div { padding-left: 0; }
   .join[data-alone="true"] { flex-direction: column; text-align: center; }
   .join[data-alone="true"] .qr { width: min(60cqw, 45cqh); }

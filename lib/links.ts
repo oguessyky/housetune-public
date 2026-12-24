@@ -4,6 +4,7 @@ import { query } from "./db.ts";
 import { BACKUP, IMPORTS, VIDEOS } from "./folders.ts";
 import { MOST, cut } from "./paging.ts";
 import { typeOf } from "./source.ts";
+import { REMOVED } from "./songs.ts";
 import { idInName, linkOf, linksIn, lookUp, readBackup, writeBackup, type SavedLink } from "./youtube.ts";
 
 export type LinkState = "saved" | "waiting" | "working" | "here" | "failed";
@@ -18,6 +19,8 @@ const holder = globalThis as typeof globalThis & { housetuneLinks?: Kept };
 export const kept = (): Kept => (holder.housetuneLinks ??= { writing: Promise.resolve(), full: false, looking: false, working: null, notice: null });
 
 const here = "s.id is not null and not s.missing and s.problem is null";
+/** The link of a song that was taken out stays, for when it is put back, and is not one that waits to be imported. */
+const wanted = `s.problem is distinct from '${REMOVED}'`;
 
 /** Before anything else touches the links: an empty database is filled from the copy on disk. */
 export function restored(): Promise<void> {
@@ -91,10 +94,17 @@ export async function addLinks(text: string) {
   return { added, already: links.length - added, unknown, ids: links.map((l) => l.id) };
 }
 
+/** What a search asks of the links: each word in the title or the author, or the link itself. They have no readings, as songs do. */
+export const named = (search: string, values: unknown[]): string[] => search.trim().split(/\s+/).filter(Boolean).slice(0, 8).map((word) => {
+  values.push(`%${word.replace(/[\\%_]/g, "\\$&")}%`, linksIn(word).ids[0] ?? word);
+  const n = values.length;
+  return `(l.title ilike $${n - 1} or l.author ilike $${n - 1} or l.video_id = $${n})`;
+});
+
 /** `coming`: only those that are not in the music yet. `after`: the link the page before ended with. */
-export async function listLinks({ coming = false, after = null as string | null, many = MOST } = {}) {
+export async function listLinks({ coming = false, after = null as string | null, many = MOST, search = "" } = {}) {
   await restored();
-  const k = kept();
+  const k = kept(), values: unknown[] = [after], found = named(search, values);
   const rows = await query<{ video_id: string; title: string | null; author: string | null; nameless: boolean; music: boolean; problem: string | null; state: LinkState;
     video: VideoState; video_problem: string | null; path: string | null; film: boolean; song: string | null }>(
     `select l.video_id, l.title, l.author, l.nameless, l.music, l.problem, l.video_problem, s.path, s.id as song, l.video_sound and not l.music as film,
@@ -102,12 +112,12 @@ export async function listLinks({ coming = false, after = null as string | null,
                  when l.video_wanted or l.video_file is not null then 'waiting' else 'none' end as video,
             case when ${here} then 'here' when l.wanted then 'waiting' when l.problem is not null then 'failed' else 'saved' end as state
        from links l left join songs s on s.id = l.song_id
-      where ($1::text is null or (l.added_at, l.video_id) < (select added_at, video_id from links where video_id = $1)) ${coming ? `and not coalesce(${here}, false)` : ""}
-      order by l.added_at desc, l.video_id desc limit ${many + 1}`, [after]);
+      where ($1::text is null or (l.added_at, l.video_id) < (select added_at, video_id from links where video_id = $1)) and ${wanted} ${coming ? `and not coalesce(${here}, false)` : ""} ${found.map((f) => `and ${f}`).join(" ")}
+      order by l.added_at desc, l.video_id desc limit ${many + 1}`, values);
   const page = cut(rows, many, (r) => r.video_id);
   const [counts] = await query<{ total: number; ready: number }>(
     `select count(*)::int as total, (count(*) filter (where not l.wanted and not coalesce(${here}, false)))::int as ready
-       from links l left join songs s on s.id = l.song_id`);
+       from links l left join songs s on s.id = l.song_id where ${wanted}`);
   const links = page.rows.map((r): Link => ({ id: r.video_id, url: linkOf(r.video_id, r.music), music: r.music, title: r.title, author: r.author,
     state: r.state === "waiting" && k.working === r.video_id ? "working" : r.state,
     video: r.video === "waiting" && k.working === r.video_id ? "working" : r.video,
@@ -124,16 +134,18 @@ export async function linksNow() {
             (count(*) filter (where l.wanted or (l.video_wanted and not l.video_sound and l.video_problem is null)))::int as waiting, (count(*) filter (where l.problem is not null or l.video_problem is not null))::int as failed,
             (count(*) filter (where l.title is not null or l.nameless))::int as named,
             coalesce(bool_or((l.wanted and not coalesce(${here}, false)) or (coalesce(${here}, false) and not l.music and not l.video_sound and l.video_problem is null and (l.video_wanted or l.video_file is not null))), false) as busy
-       from links l left join songs s on s.id = l.song_id`);
+       from links l left join songs s on s.id = l.song_id where ${wanted}`);
   return { mark: [n.total, n.here, n.films, n.waiting, n.failed, n.named, k.working ?? ""].join(" "), here: n.here + n.films, coming: n.total - n.here, busy: n.busy || !!k.working || k.looking };
 }
 
 /** Marks links for import: the ones named, or all that are not here yet. `sound` leaves their videos out. */
 export async function wantLinks(ids: string[] | null, sound = false) {
   await restored();
+  // one that was taken out and is asked for again has its file still, so it is only put back
+  if (ids) await query("update songs set problem = null where problem = $2 and id in (select song_id from links where video_id = any($1))", [ids, REMOVED]);
   await query(`update links l set wanted = true, problem = null, sound_only = $2
      where ($1::text[] is null or l.video_id = any($1)) and not wanted
-       and not exists (select from songs s where s.id = l.song_id and ${here})`, [ids, sound]);
+       and not exists (select from songs s where s.id = l.song_id and (${here} or ($1::text[] is null and not ${wanted})))`, [ids, sound]);
 }
 
 /** Marks songs that are here to have their video fetched too. A song from YouTube Music is sound only: it has none. */
@@ -152,6 +164,12 @@ export async function removeLink(id: string): Promise<boolean> {
      and not exists (select from songs s where s.id = l.song_id and ${here}) returning 1`, [id]);
   if (gone.length) await copyToDisk();
   return gone.length > 0;
+}
+
+/** Forgets the links of songs that are deleted for good, so that they are not fetched again. */
+export async function forgetLinksOf(songs: string[]): Promise<void> {
+  await restored();
+  if ((await query("delete from links where song_id = any($1) returning 1", [songs])).length) await copyToDisk();
 }
 
 /** Finds the title and author of links that have none yet, and once for each whether it is sound only. */

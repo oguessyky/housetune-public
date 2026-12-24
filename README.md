@@ -53,6 +53,10 @@ lost, the links and the imported songs come back by themselves at the next start
 in `data/playlists.json`. "Export links" gives
 you a copy to keep somewhere else.
 
+When a song seems to be here twice, the page says so and shows both: remove one, or keep both. What you remove from your
+music waits under **Removed songs** and can be put back, until you delete its file for good there. Files in your own music
+folder are never deleted.
+
 ## Video behind the lyrics
 
 A video from YouTube is downloaded once, and its song is made from it here. A song with a video has a **Video** button
@@ -67,7 +71,7 @@ after a break.
 
 ## A party
 
-Put Housetune on a big screen, press **Party** on Now playing, then **Start**. The screen shows a code. Guests open the address
+Put Housetune on a big screen. On Now playing press **Karaoke**, then **Party**, then **Start**. The screen shows a code. Guests open the address
 beside it on their phones, or point the camera at the square, type the code and a name, and pick songs. They need no account.
 Everybody gets a turn, and the sound comes from the big screen only.
 
@@ -89,8 +93,14 @@ The preview shows each choice before you go back to the song.
 ## A song's menu
 
 Right-click a song, hold it with your finger, or press its three dots: play it next, add it to up next or a playlist,
-share it, see more by its artist, or put its name right. A share link does not say which song it is, and opens for people
-who can reach your Housetune.
+share it, see more by its artist, put its name right, or remove it from your music. A share link does not say which song it
+is, and opens for the people you invited who can hear that song.
+
+**Edit lyrics** is where you paste the words or put one right. Lines you leave alone keep their time. Words without times
+are put in time by the listening AI; without it they can only be read.
+
+To fill a playlist, open it and press **Add songs**. Or press **Select** on the Music page, tick songs, and put them all into a
+playlist, new or old, or into up next, or remove them. With Shift, a press ticks all songs up to the last one.
 
 On a phone, swipe the player to change the song. With a mouse, scroll over the volume to change it.
 
@@ -137,7 +147,7 @@ last song it gives that back, and takes about 20 MB until something new comes in
 
 **On another computer.** A PC or Mac that is faster than your server can do this work. It needs Docker Desktop, Tailscale, and the Housetune
 helper from [the newest version](https://github.com/oguessyky/housetune-public/releases/latest), which downloads about 800 MB once and is started with a double click.
-Then type its address in **Settings**, under **A computer that helps**. It is asked first; when it is off or busy, the server does the work itself.
+Then type its address in **Settings**, under **A computer that helps**. It is asked first; when it is off or busy, the server does the work itself. Up to three can share the songs.
 What is sent between the two is encrypted by Tailscale.
 
 Lyrics that still come early or late are moved with the clock on Now playing.

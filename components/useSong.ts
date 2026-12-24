@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseLyrics, type Line } from "../lib/lrc.ts";
 import { withBreaks, type Pause } from "../lib/breaks.ts";
 import { unpack, type Rhythm } from "../lib/rhythm.ts";
+import { unpack as unpackStudy, type Study } from "../lib/scene.ts";
 import { call } from "./kept.ts";
 
 export type Words = { lines: Line[] | null; plain: string | null; note: string | null; shift: number; setShift: (to: number) => void };
@@ -13,8 +14,8 @@ const NOTE: Record<string, string> = {
 };
 
 /** A song's lyrics; null until they are there. */
-/** `to`: the language to look for a second line in. */
-export function useLyrics(song: string | null, to: string | null): Words | null {
+/** `to`: the language to look for a second line in. `written`: another number when someone wrote the words themselves, so they are asked for again. */
+export function useLyrics(song: string | null, to: string | null, written = 0): Words | null {
   const [state, setState] = useState<Known | null>(null), [second, setSecond] = useState<{ of: string; lines: string[] } | null>(null), saving = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (!song) return;
@@ -32,7 +33,7 @@ export function useLyrics(song: string | null, to: string | null): Words | null 
     }).catch(() => { if (!stop.signal.aborted && !shown) set({ note: "The lyrics could not be loaded." }); });
     void look();
     return () => { stop.abort(); clearTimeout(again); };
-  }, [song]);
+  }, [song, written]);
 
   const many = state?.song === song ? state?.lines?.filter((l) => l.text).length ?? 0 : 0, of = `${song} ${to} ${many}`;
   useEffect(() => {
@@ -71,6 +72,24 @@ export function useRhythm(song: string | null): Rhythm | null {
     return () => { gone = true; clearTimeout(again); };
   }, [song]);
   return state && state.song === song ? state.map : null;
+}
+
+/** What is seen in a song's video all through it, for the lyrics that stand in it; asked for only when they do. */
+export function useStudy(song: string | null, wanted: boolean): Study | null {
+  const [state, setState] = useState<{ song: string; study: Study | null } | null>(null);
+  useEffect(() => {
+    if (!song || !wanted) return;
+    let again: ReturnType<typeof setTimeout>, left = 60, gone = false;
+    const look = async () => {
+      const answer = await call(`/api/songs/${song}/scenes`).catch(() => null);
+      if (gone) return;
+      if (answer?.status === 200) { const cells = new Uint8Array(await answer.arrayBuffer()); if (!gone) setState({ song, study: unpackStudy(cells) }); }
+      else if (answer?.status === 202 && left--) again = setTimeout(look, 3000);
+    };
+    void look();
+    return () => { gone = true; clearTimeout(again); };
+  }, [song, wanted]);
+  return state && state.song === song ? state.study : null;
 }
 
 /** Whether a song's singer was taken out of it: "waiting" while that is being done, null until it is known. */

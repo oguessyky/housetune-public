@@ -19,13 +19,15 @@ const LONGEST = 40 * 60;           // seconds of sound
 const places = () => (process.env.HOUSETUNE_EARS ?? "").split(",").map((p) => p.trim()).filter((p) => URL.canParse(p));
 /** Whether there is a listening AI at all. */
 export const ears = () => ADMIN && places().length > 0 && !!earsKey();
-/** The one to ask now: the first of them that is on and has nothing to do. `helper`, a PC from Settings, stands before the server's own, which then keeps its strength. */
-export async function earsNow(helper: string | null = null): Promise<Where | null> {
-  const all = [...(helper ? [helper] : []), ...places()], key = earsKey();
+/** The one to ask now: the first of them that is on and has nothing to do. `helpers`, the computers from Settings, stand before the server's own, which keeps its strength while
+ *  another one works (D108). `going` work on a song of ours already, and `out` just went away. */
+export async function earsNow(helpers: string[] = [], going: string[] = [], out: string[] = []): Promise<Where | null> {
+  const known = [...new Set([...helpers, ...places()])], own = places().at(-1), key = earsKey();
+  const all = known.filter((at) => !going.includes(at) && !out.includes(at) && !(at === own && going.length));
   if (!key) return null;
   // all are asked at once, so one that is off costs no time when another is there
   const free = all.map((at) => asks(new URL("/health", at), {}).then((r) => r?.status === 200 && !(JSON.parse(r.body) as { busy?: boolean }).busy).catch(() => false));
-  for (const [i, is] of free.entries()) if (await is) return { at: all[i], key, elsewhere: i < all.length - 1 };
+  for (const [i, is] of free.entries()) if (await is) return { at: all[i], key, elsewhere: all[i] !== own };
   return null;
 }
 

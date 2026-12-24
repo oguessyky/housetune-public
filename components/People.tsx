@@ -53,20 +53,19 @@ export function People({ onSongs }: { onSongs: () => void }) {
         {all && <>
           {asked && asked.length > 0 && <div className="options">
             <h2>Songs they ask for{waiting.length > 0 && ` (${waiting.length})`}</h2>
-            <p className="soft leading-relaxed">Nothing is fetched until you say yes. A song then comes from YouTube, for personal use only, and invited people can hear it.</p>
+            <p className="soft">A song you say yes to comes from YouTube, for personal use only. They can then hear it.</p>
             {waiting.map((r) => <Wish key={r.id} of={r} onAnswer={(body) => change(says(`/api/requests/${r.id}`, "POST", body))} />)}
-            {!waiting.length && <p className="soft py-2">Nobody is waiting for an answer.</p>}
             {answered.length > 0 && <details className="named"><summary>Answered ({answered.length})</summary>
               <ol>{answered.map((r) => <li key={r.id}><span>{r.title ?? r.said}</span> <span className="soft">for {r.who}: {r.state === "refused" ? "not this time" : r.song ? "in your music" : r.failed ? "could not be fetched, see Import" : "on its way"}</span></li>)}</ol></details>}
           </div>}
 
           <div className="options">
             <h2>Invite someone</h2>
-            <p className="soft leading-relaxed">You get a link that works once, for 7 days. Send it to them, and they choose their own name and password.</p>
             <form className="flex items-center gap-3 py-1" onSubmit={(e) => { e.preventDefault(); void invite({ note: whom }, whom.trim()); }}>
-              <input className="search" value={whom} maxLength={40} placeholder="Who is it for? Only you see this" aria-label="Who the invite is for" onChange={(e) => setWhom(e.target.value)} />
+              <input className="search" value={whom} maxLength={40} placeholder="Who is it for?" aria-label="Who the invite is for, only you see this" onChange={(e) => setWhom(e.target.value)} />
               <button className="switch strong">Make a link</button>
             </form>
+            <p className="soft text-sm">The link is for one person, and works for 7 days.</p>
             {made && <Ready key={made.link} {...made} online={all.online} onDone={() => setMade(null)} />}
             {all.invites.map((i) => <div key={i.id} className="someone"><span><b>{i.note || "Someone"}</b><span className="soft block text-sm">{i.again ? "New password" : "Invited"}, until {day(i.until)}</span></span>
               <button className="quiet text-sm" onClick={() => void change(says(`/api/invites/${i.id}`, "DELETE"))}>Take back</button></div>)}
@@ -75,20 +74,20 @@ export function People({ onSongs }: { onSongs: () => void }) {
           <div className="options">
             <h2>Who can listen</h2>
             {all.people.length ? all.people.map((p) => <Someone key={p.id} of={p} onNew={() => void invite({ person: p.id }, p.name)} onRemove={() => void change(says(`/api/people/${p.id}`, "DELETE"))} />)
-              : <p className="soft py-1 leading-relaxed">Nobody yet. People you invite can play your music, sing along and ask for songs. They cannot change anything, and this page is not on their side.</p>}
+              : <p className="soft py-1">Nobody yet. They can play, sing along and ask for songs, and change nothing.</p>}
           </div>
 
           <div className="options">
             <h2>What they hear</h2>
             <label className="part keep"><span>Songs from YouTube too</span><input type="checkbox" className="onoff" role="switch" checked={all.imports} onChange={(e) => void change(says("/api/people", "PATCH", { imports: e.target.checked }))} /></label>
-            <p className="soft leading-relaxed">Your own files are always there for them. What you brought in from YouTube is for personal use only, so they hear it only if you turn this on. That is your choice and your responsibility.</p>
-            <p role="status" className="py-2">Now they hear {all.heard} of {all.songs} songs. For a single song, open its menu.</p>
+            <p className="soft leading-relaxed">Those are for personal use only: letting others hear them is your choice and your responsibility.</p>
+            <p role="status" className="py-2">They hear {all.heard} of {all.songs} songs. <span className="soft">For one song, use its menu.</span></p>
           </div>
 
           <div className="options">
-            <h2>Where they listen</h2>
+            <h2>Their address</h2>
             <p className="leading-relaxed"><a className="underline" href={all.address} target="_blank" rel="noreferrer">{all.address.replace(/^https?:\/\//, "")}</a></p>
-            <p className="soft leading-relaxed">{all.online ? "That is their side, with only what you let them hear. This side, with your settings and imports, is never on the internet." : "For now their side opens on this computer only, so you can try it. For people elsewhere it has to be put on the internet first, which has not been done yet."}</p>
+            <p className="soft">{all.online ? "On the internet. Your side never is." : "Opens on this computer only. It is not on the internet yet."}</p>
           </div>
         </>}
       </div>
@@ -128,7 +127,7 @@ function Ready({ link, whose, again, online, onDone }: { link: string; whose: st
   return (
     <div className="ready" role="status">
       <p><b>{again ? `A new password for ${whose}` : `The link${whose ? ` for ${whose}` : ""}`}</b></p>
-      <p className="soft text-sm">{again ? "With this link they choose a new password. The old one works until then." : "It is shown only now, so copy it."}{!online && " It opens on this computer only, for now."}</p>
+      <p className="soft text-sm">{again ? "The old one works until they use it." : "It is shown only now, so copy it."}{!online && " It opens on this computer only, for now."}</p>
       <p className="flex items-center gap-3"><input ref={field} className="search text-sm" readOnly value={link} aria-label="The invite link" onFocus={(e) => e.target.select()} /><button className="switch strong" onClick={() => void copy()}>Copy</button></p>
       <p className="flex items-center justify-between gap-3 text-sm"><span style={{ color: "var(--lamp)" }}>{said}</span><button className="quiet" onClick={onDone}>Done</button></p>
     </div>

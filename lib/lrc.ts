@@ -34,6 +34,14 @@ export function parseLyrics(raw: string): Lyrics {
   return { timed, plain: timed.map((l) => l.text).join("\n") };
 }
 
+/** How much someone may write for one song. */
+export const MOST_LETTERS = 20_000;
+/** Lyrics as they are typed: a line for each line, without times. */
+export function toEdit(raw: string | null): string {
+  const { timed, plain } = parseLyrics(raw ?? "");
+  return timed ? timed.map((l) => l.text).join("\n") : plain;
+}
+
 /** Lyrics without the lines nobody has heard yet, for as long as the AI has not said whether they are sung. */
 export function certain(raw: string): string {
   const [, times] = /^\[maybe:([\d. ]+)\]\n/.exec(raw) ?? [];

@@ -69,12 +69,12 @@ export const TONES = [
 export type ToneName = (typeof TONES)[number]["id"];
 /** What is chosen in the settings: a theme. Classic only changes its tint; each of the others has a design file in app/. */
 export const FAMILIES = [
-  { id: "classic", name: "Classic", says: "Quiet, so the cover of the song leads. In three tints.", tones: ["cold", "violet", "warm"] },
-  { id: "ocean", name: "Ocean", says: "Light in the water, and a player on the beach. By night the moon is out.", tones: ["ocean"] },
-  { id: "starlight", name: "Starlight", says: "A clear night in the mountains, with the Milky Way and a full moon. Always dark.", tones: ["starlight"] },
-  { id: "galaxy", name: "Galaxy", says: "Clouds of light, a spiral far away and a planet below. Always dark.", tones: ["galaxy"] },
-  { id: "neon", name: "Neon", says: "Glowing signs on a brick wall. Always dark.", tones: ["neon"] },
-  { id: "pastel", name: "Pastel", says: "Cut paper, clouds and a morning sun. Always light.", tones: ["pastel"] },
+  { id: "classic", name: "Classic", says: "Quiet, in three tints.", tones: ["cold", "violet", "warm"] },
+  { id: "ocean", name: "Ocean", says: "Light in the water, by day or by night.", tones: ["ocean"] },
+  { id: "starlight", name: "Starlight", says: "A night in the mountains. Always dark.", tones: ["starlight"] },
+  { id: "galaxy", name: "Galaxy", says: "Clouds of light. Always dark.", tones: ["galaxy"] },
+  { id: "neon", name: "Neon", says: "Signs on a brick wall. Always dark.", tones: ["neon"] },
+  { id: "pastel", name: "Pastel", says: "Paper clouds and sun. Always light.", tones: ["pastel"] },
 ] as const satisfies readonly { id: string; name: string; says: string; tones: readonly ToneName[] }[];
 export type FamilyName = (typeof FAMILIES)[number]["id"];
 export const familyOf = (tone: Tone) => FAMILIES.find((f) => (f.tones as readonly string[]).includes(tone.id)) ?? FAMILIES[0];

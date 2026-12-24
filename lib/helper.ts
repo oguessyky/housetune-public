@@ -52,8 +52,11 @@ export function earsKey(said: Record<string, string | undefined> = process.env):
 }
 
 const NAME = "helper";
-export async function helper(): Promise<string | null> {
-  const [row] = await query<{ value: unknown }>("select value from settings where name = $1", [NAME]);
-  return typeof row?.value === "string" ? row.value : null;
-}
-export const keepHelper = (at: string | null) => (at ? query("insert into settings (name, value) values ($1, $2) on conflict (name) do update set value = $2", [NAME, JSON.stringify(at)]) : query("delete from settings where name = $1", [NAME]));
+/** Each of them has a whole song in the server's memory while it works on it, so there is an end to it. */
+export const MOST_HELPERS = 3;
+/** Before there could be more than one (D108) only its address was kept. */
+export const helpersIn = (value: unknown): string[] => (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string").slice(0, MOST_HELPERS);
+/** With one more, or null when there are enough. */
+export const withHelper = (all: string[], at: string): string[] | null => (all.includes(at) ? all : all.length < MOST_HELPERS ? [...all, at] : null);
+export const helpers = async (): Promise<string[]> => helpersIn((await query<{ value: unknown }>("select value from settings where name = $1", [NAME]))[0]?.value);
+export const keepHelpers = (all: string[]) => (all.length ? query("insert into settings (name, value) values ($1, $2) on conflict (name) do update set value = $2", [NAME, JSON.stringify(all)]) : query("delete from settings where name = $1", [NAME]));

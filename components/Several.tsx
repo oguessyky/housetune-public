@@ -1,0 +1,48 @@
+"use client";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
+import { ticked } from "../lib/several.ts";
+import type { Song } from "../lib/songs.ts";
+import { LOST, many, send } from "./Playlists.tsx";
+import { Popup } from "./Popup.tsx";
+import { Lists } from "./SongMenu.tsx";
+import type { Player } from "./usePlayer.ts";
+
+/** The songs that are ticked, in the order they were; null while songs are there to be played. */
+export function useSeveral() {
+  const [list, setList] = useState<Song[] | null>(null), last = useRef<string | null>(null);
+  const press = useCallback((song: Song, shown: Song[], e: MouseEvent) => { const from = e.shiftKey ? last.current : null; last.current = song.id; setList((l) => ticked(l ?? [], song, shown, from)); }, []);
+  const turn = useCallback((on: boolean) => { last.current = null; setList(on ? [] : null); }, []);
+  return { list, press, turn };
+}
+
+/** What can be done with all songs that are ticked (D117). It stays at the bottom of the page. */
+export function Several({ list, player, onDone, onClear, onChanged, onRemoved }: { list: Song[]; player: Player; onDone: () => void; onClear: () => void; onChanged: () => void; onRemoved: (id: string) => void }) {
+  const [at, setAt] = useState<HTMLElement | null>(null), [note, setNote] = useState<string | null>(null), [out, setOut] = useState<string[]>([]), [busy, setBusy] = useState(false), box = useRef<HTMLDivElement>(null);
+  const said = (text: string) => { setNote(text); onClear(); };
+  const remove = async () => {
+    setBusy(true);
+    const gone: string[] = [];
+    for (const song of list) if (await send(`/api/songs/${song.id}`, "DELETE")) gone.push(song.id);
+    setBusy(false); setOut(gone);
+    for (const id of gone) onRemoved(id);
+    if (gone.length === list.length) said(`Removed ${many(gone.length)}.`); else setNote(LOST);
+  };
+  const back = async () => { if (await send("/api/removed", "POST", { ids: out })) { setOut([]); onChanged(); setNote(out.length === 1 ? "It is back." : "They are back."); } else setNote(LOST); };
+  const none = !list.length || busy, says = list.length ? `${many(list.length)} ticked` : note ?? "Tick the songs you want";
+  return (
+    <div className="several" role="group" aria-label="With the songs that are ticked">
+      <p role="status" className="font-semibold">{list.length && note === LOST ? note : says}</p>
+      {!list.length && !!out.length && <button className="switch" onClick={() => void back()}>Undo</button>}
+      <button className="quiet ml-auto" onClick={onDone}>Done</button>
+      <div className="acts">
+        <button className="switch strong" disabled={none} aria-haspopup="dialog" onClick={(e) => { setOut([]); setAt(e.currentTarget); }}>Add to a playlist</button>
+        <button className="switch" disabled={none} onClick={() => { setOut([]); for (const song of list) player.add(song, false); said(`Added ${many(list.length)} to up next.`); }}>Add to up next</button>
+        <button className="switch" disabled={none} onClick={() => void remove()}>Remove</button>
+      </div>
+      {at && <Popup at={at} name="Add to a playlist" box={box} onClose={() => setAt(null)}>
+        <p className="font-semibold px-3 py-2">{many(list.length)}</p>
+        <Lists songs={list} onDone={(text) => { onChanged(); said(text); box.current?.hidePopover(); }} />
+      </Popup>}
+    </div>
+  );
+}

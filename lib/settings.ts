@@ -2,15 +2,15 @@
 // one more line here, and one more case in components/Backdrop.tsx or components/Lines.tsx.
 
 export const STYLES = [
-  { id: "glow", name: "Glow", says: "A slim column. The line being sung glows, and the picture keeps the rest." },
-  { id: "flow", name: "Flow", says: "Large lines from the left that move up as they are sung, like the big music apps." },
-  { id: "scene", name: "Scene", says: "One line at a time, set into the calm part of the picture. Each word arrives as it is sung." },
-  { id: "caption", name: "Subtitle", says: "At the bottom, like in a music video, filled in as it is sung. The only one with room for a translation." },
+  { id: "glow", name: "Glow", says: "The line being sung glows." },
+  { id: "flow", name: "Flow", says: "Large lines that move up as they are sung." },
+  { id: "scene", name: "Scene", says: "One line at a time, in the picture." },
+  { id: "caption", name: "Subtitle", says: "At the bottom, with room for a translation." },
 ] as const;
 export const BACKGROUNDS = [
-  { id: "cover", name: "Cover", says: "The cover of the song, large and calm. Easy on the battery." },
-  { id: "fluid", name: "Fluid", says: "Moves with the beat, in the colours of the song." },
-    { id: "still", name: "Plain", says: "Only the colour of the song, and nothing that moves." },
+  { id: "cover", name: "Cover", says: "The cover, large. Easy on the battery." },
+  { id: "fluid", name: "Fluid", says: "Moves along with the beat." },
+    { id: "still", name: "Plain", says: "One colour. Nothing moves." },
 ] as const;
 export type Style = (typeof STYLES)[number]["id"];
 export type Background = (typeof BACKGROUNDS)[number]["id"];

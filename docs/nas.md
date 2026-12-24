@@ -99,7 +99,7 @@ Everybody can now see that page to sign in, and only those you invited get furth
 
 The NAS prepares each song for lyrics and karaoke by itself, slowly. Any Windows PC or Mac can do it faster: with Docker Desktop, Tailscale, and
 the zip whose name ends in `helper`, which downloads about 800 MB once. How to start it is written in it. Then type its address in **Settings**, under **A computer that helps**.
-When that computer is off, the NAS does the work.
+When that computer is off, the NAS does the work. Up to three can help at the same time, each with a song of its own.
 
 ## Moving from a PC
 

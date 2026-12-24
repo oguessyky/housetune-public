@@ -1,67 +1,78 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { creditsOf } from "../lib/credits.ts";
 import { artistPage } from "../lib/pages.ts";
 import type { Playlist } from "../lib/playlists.ts";
 import { ADMIN } from "../lib/side.ts";
 import type { Song } from "../lib/songs.ts";
+import { Heard, useHeard } from "./Heard.tsx";
 import { Icon } from "./Icon.tsx";
 import { ask } from "./kept.ts";
-import { LOST, NewPlaylist, send } from "./Playlists.tsx";
+import { OwnWords } from "./OwnWords.tsx";
+import { LOST, NewPlaylist, many, send } from "./Playlists.tsx";
 import { Popup, type Place } from "./Popup.tsx";
 import { Go } from "./Songs.tsx";
+import { useAsked } from "./usePages.ts";
 import type { Player } from "./usePlayer.ts";
 
-export type OpenMenu = (song: Song, at: Place) => void;
-type Props = { song: Song; player: Player; at: Place; go: (path: string) => void; onClose: () => void; onChanged: () => void; onShare: () => void; onTiming?: () => void };
+/** `out` takes the song out of the playlist it was opened in. */
+export type OpenMenu = (song: Song, at: Place, out?: () => void) => void;
+type Props = { song: Song; player: Player; at: Place; go: (path: string) => void; onClose: () => void; onChanged: () => void; /** The lyrics were written by hand. */ onWritten: () => void; onRemoved: (id: string) => void; onShare: () => void; onTiming?: () => void; onOut?: () => void };
 
 /** Everything that can be done with a song, in one place: the same from its row and from the player. */
-export function SongMenu({ song, player, at, go, onClose, onChanged, onShare, onTiming }: Props) {
+export function SongMenu({ song, player, at, go, onClose, onChanged, onWritten, onRemoved, onShare, onTiming, onOut }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"all" | "lists" | "names">("all"), [note, setNote] = useState<string | null>(null);
+  const [view, setView] = useState<"all" | "lists" | "words" | "names">("all"), [note, setNote] = useState<string | null>(null), [out, setOut] = useState(false);
   const done = (text: string) => { setNote(text); setTimeout(() => box.current?.hidePopover(), 1100); };
+  const remove = async () => {
+    if (await send(`/api/songs/${song.id}`, "DELETE")) { onRemoved(song.id); setNote("Removed. You find it on Import."); setOut(true); } else setNote(LOST);
+  };
+  const back = async () => { if (await send("/api/removed", "POST", { ids: [song.id] })) { onChanged(); setOut(false); done("It is back."); } else setNote(LOST); };
   const current = player.song?.id === song.id;
   return (
-    <Popup at={at} name={song.title} onClose={onClose} box={box}>
+    <Popup at={at} name={song.title} onClose={onClose} box={box} className={view === "words" && !note ? "writing" : ""}>
       {view === "all" ? <p className="truncate font-semibold px-3">{song.title}</p>
-        : <button className="choice" onClick={() => setView("all")}><Icon name="back" size={20} /><span>{view === "lists" ? "Add to a playlist" : "Edit details"}</span></button>}
-      {note ? <p role="status" className="px-3 py-2" style={{ color: "var(--lamp)" }}>{note}</p>
-        : ADMIN && view === "lists" ? <Lists song={song} onDone={(text) => { onChanged(); done(text); }} />
+        : <button className="choice" onClick={() => setView("all")}><Icon name="back" size={20} /><span>{TITLES[view]}</span></button>}
+      {note ? <div className="flex flex-wrap items-center gap-3 py-2"><p role="status" style={{ color: "var(--lamp)" }}>{note}</p>{ADMIN && out && <button className="switch" onClick={() => void back()}>Undo</button>}</div>
+        : ADMIN && view === "words" ? <OwnWords song={song} onDone={(text) => { onWritten(); done(text); }} />
+        : ADMIN && view === "lists" ? <Lists songs={[song]} onDone={(text) => { onChanged(); done(text); }} />
         : ADMIN && view === "names" ? <Names song={song} onDone={() => { onChanged(); done("Saved."); }} />
         : <>
-          {!current && <button className="choice" onClick={() => { player.add(song, true); done("It plays next."); }}><Icon name="soon" size={20} /><span>Play next</span></button>}
-          <button className="choice" onClick={() => { player.add(song, false); done("Added to up next."); }}><Icon name="queue" size={20} /><span>Add to up next</span></button>
+          {!current && <>
+            <button className="choice" onClick={() => { player.add(song, true); done("It plays next."); }}><Icon name="soon" size={20} /><span>Play next</span></button>
+            <button className="choice" onClick={() => { player.add(song, false); done("Added to up next."); }}><Icon name="queue" size={20} /><span>Add to up next</span></button>
+          </>}
+          {current && <button className="choice" aria-pressed={player.repeat === "one"} onClick={() => { const on = player.repeat !== "one"; player.repeatAs(on ? "one" : "off"); done(on ? "It is repeated." : "It is not repeated any more."); }}><Icon name="repeat" size={20} /><span>{player.repeat === "one" ? "Stop repeating it" : "Repeat this song"}</span></button>}
           {ADMIN && <button className="choice" onClick={() => setView("lists")}><Icon name="list" size={20} /><span>Add to a playlist</span></button>}
+          {onOut && <button className="choice" onClick={() => { onOut(); done("Taken out of this playlist."); }}><Icon name="close" size={20} /><span>Take out of this playlist</span></button>}
           <button className="choice" onClick={onShare}><Icon name="share" size={20} /><span>Share</span></button>
           {creditsOf(song.artist).slice(0, 3).map((name) => <Go key={name} to={artistPage(name)} go={(to) => { box.current?.hidePopover(); go(to); }} className="choice"><Icon name="person" size={20} /><span className="truncate">More by {name}</span></Go>)}
           {onTiming && <button className="choice" onClick={onTiming}><Icon name="timing" size={20} /><span>Timing of the lyrics</span></button>}
+          {ADMIN && <button className="choice" onClick={() => setView("words")}><Icon name="words" size={20} /><span>Edit lyrics</span></button>}
           {ADMIN && <button className="choice" onClick={() => setView("names")}><Icon name="edit" size={20} /><span>Edit details</span></button>}
-          {ADMIN && <Heard song={song} />}
+          {ADMIN && <InvitedToo song={song} />}
+          {ADMIN && <button className="choice" onClick={() => void remove()}><Icon name="bin" size={20} /><span>Remove from your music</span></button>}
         </>}
     </Popup>
   );
 }
 
-function Lists({ song, onDone }: { song: Song; onDone: (text: string) => void }) {
-  const [lists, setLists] = useState<Playlist[] | null>(null), [note, setNote] = useState<string | null>(null);
-  useEffect(() => { void ask<{ playlists: Playlist[] }>("/api/playlists").then((a) => { if (a) setLists(a.playlists); else setNote("Your playlists could not be loaded."); }); }, []);
+const TITLES = { lists: "Add to a playlist", words: "Edit lyrics", names: "Edit details" };
+const InvitedToo = ({ song }: { song: Song }) => <Heard of={useHeard(song)} />;
+
+/** The playlists, to put one song or several into, and a field for a new one. */
+export function Lists({ songs, onDone }: { songs: Song[]; onDone: (text: string) => void }) {
+  const ids = songs.map((s) => s.id), one = songs.length === 1;
+  const { is, failed } = useAsked<{ playlists: Playlist[] }>("/api/playlists"), [said, setNote] = useState<string | null>(null), note = said ?? (failed ? "Your playlists could not be loaded. It is tried again." : null);
   const put = async (list: Playlist) => {
-    const answer = await ask<{ added: number }>(`/api/playlists/${list.id}/songs`, { method: "POST", body: JSON.stringify({ ids: [song.id] }) });
-    if (answer) onDone(answer.added ? `Added to ${list.name}.` : `It is already in ${list.name}.`); else setNote(LOST);
+    const answer = await ask<{ added: number }>(`/api/playlists/${list.id}/songs`, { method: "POST", body: JSON.stringify({ ids: songs.map((s) => s.id) }) });
+    if (answer) onDone(answer.added ? `Added ${one ? "" : `${many(answer.added)} `}to ${list.name}.` : `${one ? "It is" : "They are"} already in ${list.name}.`); else setNote(LOST);
   };
   return <>
-    <div className="max-h-56 overflow-y-auto">{lists?.map((l) => <button key={l.id} className="choice" onClick={() => void put(l)}><span className="truncate flex-1">{l.name}</span><span className="soft text-sm">{l.songs}</span></button>)}</div>
-    <div className="px-3"><NewPlaylist songs={[song.id]} onMade={(made) => onDone(`Added to ${made.name}.`)} />
+    <div className="max-h-56 overflow-y-auto">{is?.playlists.map((l) => <button key={l.id} className="choice" onClick={() => void put(l)}><span className="truncate flex-1">{l.name}</span><span className="soft text-sm">{l.songs}</span></button>)}</div>
+    <div className="px-3"><NewPlaylist songs={ids} onMade={(made) => onDone(`Added ${one ? "" : `${many(ids.length)} `}to ${made.name}.`)} />
       {note && <p role="alert" className="text-sm" style={{ color: "var(--lamp)" }}>{note}</p>}</div>
   </>;
-}
-
-/** Whether the people who were invited hear this song. */
-function Heard({ song }: { song: Song }) {
-  const [on, setOn] = useState<boolean | null>(null);
-  useEffect(() => { void ask<{ shared: boolean }>(`/api/songs/${song.id}/shared`).then((a) => setOn(a?.shared ?? null)); }, [song.id]);
-  return <label className="choice"><Icon name="people" size={20} /><span className="flex-1">Invited people hear it</span>
-    <input type="checkbox" className="onoff" role="switch" checked={!!on} disabled={on === null} onChange={(e) => { const to = e.target.checked; setOn(to); void send(`/api/songs/${song.id}/shared`, "PUT", { shared: to }).then((ok) => { if (!ok) setOn(!to); }); }} /></label>;
 }
 
 /** Another name for a song that YouTube or its file calls something else. The file stays as it is. */

@@ -33,7 +33,7 @@ import { Timing } from "./Timing.tsx";
 import { UpNext } from "./UpNext.tsx";
 import { useParty } from "./useParty.ts";
 import { usePlayer, type Repeat } from "./usePlayer.ts";
-import { useLyrics, useParts, useRhythm } from "./useSong.ts";
+import { useLyrics, useParts, useStudy, useRhythm } from "./useSong.ts";
 import { useSwipe, useWheel } from "./useTouch.ts";
 
 const REPEAT_SAYS: Record<Repeat, string> = { off: "Repeat is off", all: "Repeating the whole list", one: "Repeating this song" };
@@ -68,9 +68,10 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const path = usePathname(), page = pageOf(path) ?? { name: "now" as const }, here = page.name === "now" || page.name === "shared";
   const [version, setVersion] = useState(0);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
+  const [written, setWritten] = useState(0);      // how often lyrics were written by hand here
   const adding = useAdding(changed);      // one or the other for good, so the order of hooks stays
   const [language, setLanguage] = useState<Language | null>(null), [look, setLook] = useState<Style>("glow");
-  const lyrics = useLyrics(song?.id ?? null, look === "caption" ? language?.id ?? null : null), rhythm = useRhythm(song?.id ?? null), parts = useParts(song?.id ?? null);
+  const lyrics = useLyrics(song?.id ?? null, look === "caption" ? language?.id ?? null : null, written), rhythm = useRhythm(song?.id ?? null), parts = useParts(song?.id ?? null);
   const [background, setBackground] = useState<Background>("still");
   const [canFlow, setCanFlow] = useState(true);
   const [hues, setHues] = useState<Hues>(restingOf(COLD)), [chosen, setTone] = useState<Tone | null>(null), tone = chosen ?? COLD;      // until it is read, the page has the hue app/layout.tsx gave it
@@ -79,8 +80,8 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const [karaoke, setKaraoke] = useState(false);
   const [sung, setSung] = useState(0.2);                            // how much of the singer karaoke leaves in
   const [full, setFull] = useState(false);
-  const [idle, setIdle] = useState(false);
-  const [menu, setMenu] = useState<{ is: "song" | "share" | "timing"; song: Song; at: Place } | null>(null);
+  const [idle, setIdle] = useState(false), unseen = useRef(false);      // whether the singer's slider was away when it was pressed
+  const [menu, setMenu] = useState<{ is: "song" | "share" | "timing"; song: Song; at: Place; out?: () => void } | null>(null);
   const [next, setNext] = useState(false), party = useParty(player), [partyAt, setPartyAt] = useState<Place | null>(null), [placesAt, setPlacesAt] = useState<Place | null>(null);
   const house = useRef<HTMLElement>(null), cover = useRef<HTMLImageElement>(null), finder = useRef<HTMLInputElement>(null);
 
@@ -99,6 +100,10 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
     });
     return () => { still = false; };
   }, [song, here, path]);
+  const forget = player.forget, removed = useCallback((id: string) => {      // a song that was taken out: its address goes with it
+    if (own.current?.song === id) { own.current = null; if (isNow(location.pathname)) history.replaceState(null, "", "/"); }
+    forget(id); changed();
+  }, [forget, changed]);
   const left = useRef("/music");                                    // the page that was open before Now playing
   useEffect(() => { if (!here) left.current = path; }, [here, path]);
   const flipNow = useCallback(() => go(here ? left.current : "/"), [go, here]);
@@ -133,7 +138,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
     if (!playing) { setIdle(false); return; }
     let rest = setTimeout(() => setIdle(true), 3000);
     const stir = () => { setIdle(false); clearTimeout(rest); rest = setTimeout(() => setIdle(true), 3000); };
-    const events = ["pointermove", "pointerdown", "keydown", "focusin"];
+    const events = ["pointermove", "pointerdown", "keydown", "focusin", "wheel"];
     for (const name of events) addEventListener(name, stir, { passive: true });
     return () => { clearTimeout(rest); for (const name of events) removeEventListener(name, stir); };
   }, [playing]);
@@ -178,7 +183,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const choose = useCallback((to: ThemeName) => { save("theme", to); melt(() => { setLit(to); document.documentElement.dataset.theme = themeOf(to, tone); }); }, [melt, tone]);
   const chooseTone = useCallback((to: ToneName) => { save("tone", to); melt(() => { setTone(toneOf(to)); Object.assign(document.documentElement.dataset, { tone: to, theme: themeOf(lit, toneOf(to)) }); }); }, [melt, lit]);
   const noFlow = useCallback(() => setCanFlow(false), []);
-  const open = useCallback((song: Song, at: Place) => setMenu({ is: "song", song, at }), []);
+  const open = useCallback((song: Song, at: Place, out?: () => void) => setMenu({ is: "song", song, at, out }), []);
   const setSinger = useCallback((to: number) => { setSung(to); save("singer", String(to)); }, []);
   const overVolume = useWheel(volume, player.change), overSinger = useWheel(sung, setSinger);
   const onBar = useSwipe((way) => { if (way === "left") void move(1); else if (way === "right") void move(-1); else if ((way === "up") !== here) flipNow(); });
@@ -191,6 +196,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const flip = (key: string, on: boolean, set: (to: boolean) => void) => () => { set(!on); save(key, on ? "off" : "on"); };
   const lines = lyrics?.lines ?? null, says = lyrics?.note ?? (karaoke && lyrics && !lines ? "These lyrics have no times, so karaoke cannot follow them. Here they are to read." : null);
   const reads = !!song && (words || karaoke) && !!(lines || lyrics?.plain), scene = look === "scene" && !!lines && !karaoke, low = look === "caption" && !!lines && !karaoke, column = !karaoke && (look !== "flow" || !lines) && !scene && !low;
+  const study = useStudy(song?.id ?? null, scene && showFilm && here);
   /** Nothing to read, and no video or fluid to see: on a phone the cover is the picture then (D100). With a subtitle there is room for both. */
   const bare = here && !next && !!song && !showFilm && behind === "cover" && (low ? reads : words || karaoke ? !!lyrics && !reads : true);
   /** With a mouse the picture is a large play button; what stands on it has its own use. On a phone only the button at the bottom is one (D102). */
@@ -211,14 +217,14 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
           <Burger tone={tone} /><span>Menu</span>{waiting > 0 && <b className="badge" aria-label={`${waiting} waiting for an answer`}>{waiting}</b>}</button>
       </nav>
 
-      <Music on={page.name === "music"} player={player} version={version} finder={finder} go={go} onMenu={open} />
+      <Music on={page.name === "music"} player={player} version={version} finder={finder} go={go} onMenu={open} onChanged={changed} onRemoved={removed} />
       {page.name === "playlists" && <Playlists go={go} version={version} />}
       {page.name === "playlist" && <OnePlaylist key={page.id} id={page.id} player={player} go={go} onChanged={changed} onMenu={open} version={version} />}
       {page.name === "artists" && <Artists go={go} version={version} />}
       {page.name === "artist" && <OneArtist key={page.artist} name={page.artist} player={player} go={go} onMenu={open} version={version} />}
       {page.name === "settings" && <Settings own={<Own />} language={language} onLanguage={(to) => { setLanguage(languageOf(to)); save("translate", to); }} look={look} onLook={(to) => { setLook(to); save("style", to); }} background={background} onBackground={(to) => { setBackground(to); save("background", to); }}
         canFlow={canFlow} noFlow={noFlow} theme={theme} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
-      {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onSongs={() => { changed(); void adding.watch(); }} />}
+      {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onRemoved={removed} onSongs={() => { changed(); void adding.watch(); }} />}
       {People && page.name === "people" && <People onSongs={changed} />}
       {Ask && page.name === "ask" && <Ask player={player} />}
 
@@ -238,11 +244,11 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         {reads && column && <div className="frame" />}
         {song && (words || karaoke) && !lyrics && <RestingWords key={`rest ${song.id}`} />}
         {song && lyrics && (karaoke && lines ? <Karaoke key={song.id} lines={lines} heard={heard} />
-          : reads && <Lines key={`${song.id} ${look}`} look={look} lines={lines} plain={lyrics.plain} heard={heard} onSeek={seek} source={source} translate={!!language} />)}
+          : reads && <Lines key={`${song.id} ${look}`} look={look} lines={lines} plain={lyrics.plain} heard={heard} onSeek={seek} source={source} study={study} translate={!!language} />)}
         {pressed && <span key={pressed.n} className="pressed" aria-hidden="true"><Icon name={pressed.plays ? "play" : "pause"} size={34} /></span>}
         {song && (words || karaoke) && says && <p className="note" role="status">{says}</p>}
         {song && karaoke && lines && (
-          <label className="singer" ref={overSinger} title={parts === "here" ? undefined : canPart ? "The quick way for now, so some echo stays. A better one is being made" : undefined}>
+          <label className="singer" ref={overSinger} onPointerDown={() => { unseen.current = idle; }} onTouchEnd={(e) => { if (unseen.current) e.preventDefault(); }} title={parts === "here" ? undefined : canPart ? "The quick way for now, so some echo stays. A better one is being made" : undefined}>
             <span>Singer</span>
             {canPart ? <input className="slider" type="range" min={0} max={1} step={0.01} value={sung} style={{ "--at": sung } as CSSProperties}
               aria-label="How loud the singer is" onChange={(e) => setSinger(Number(e.target.value))} />
@@ -256,7 +262,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
           {song && <button className="switch" aria-pressed={karaoke} onClick={flip("karaoke", karaoke, setKaraoke)}>Karaoke</button>}
           {song?.video && <button className="switch" aria-pressed={showFilm} disabled={noFilm === song.id}
             title={noFilm === song.id ? "This browser cannot play this video" : undefined} onClick={() => player.setFilm(!showFilm)}>Video</button>}
-          <button className="switch" aria-pressed={!!party.party} onClick={(e) => setPartyAt(e.currentTarget)}>Party</button>
+          {(karaoke || party.party) && <button className="switch" aria-pressed={!!party.party} onClick={(e) => setPartyAt(e.currentTarget)}>Party</button>}
           </span>
           {ADMIN && song && (words || karaoke) && lines && <button className="key timing" aria-label="Timing of the lyrics" title="Lyrics too early or too late?" onClick={(e) => setMenu({ is: "timing", song, at: e.currentTarget })}><Icon name="timing" size={20} /></button>}
           <button className="key" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen (F)" : "Full screen (F)"}
@@ -264,7 +270,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         </div>
       </section>}
 
-      {next && !full && <UpNext player={player} party={party} onClose={() => setNext(false)} onSaved={ADMIN ? changed : undefined} />}
+      {next && <UpNext player={player} party={party} onClose={() => setNext(false)} onSaved={ADMIN ? changed : undefined} />}
 
       <section className="transport" aria-label="Player" {...onBar}
         onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, input, .seek")) flipNow(); }}>
@@ -309,7 +315,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         {!tone.only && <button className="choice" onClick={() => choose(other)}><Icon name={other} size={22} /><span>{times[other]}</span></button>}
       </MorePlaces>}
       {partyAt && <PartyMenu here={party} at={partyAt} onClose={() => setPartyAt(null)} onStart={() => { setKaraoke(true); save("karaoke", "on"); if (!full) toggleFull(); }} />}
-      {menu?.is === "song" && <SongMenu key={`menu ${menu.song.id}`} song={menu.song} player={player} go={go} at={menu.at} onClose={() => setMenu(null)} onChanged={changed} onShare={() => setMenu({ ...menu, is: "share" })}
+      {menu?.is === "song" && <SongMenu key={`menu ${menu.song.id}`} song={menu.song} player={player} go={go} at={menu.at} onOut={menu.out} onClose={() => setMenu(null)} onChanged={changed} onWritten={() => setWritten((n) => n + 1)} onRemoved={removed} onShare={() => setMenu({ ...menu, is: "share" })}
         onTiming={ADMIN && menu.song.id === song?.id && lines ? () => setMenu({ ...menu, is: "timing" }) : undefined} />}
       {menu?.is === "share" && <Share key={`share ${menu.song.id}`} song={menu.song} time={menu.song.id === song?.id ? player.time : 0} at={menu.at} onClose={() => setMenu(null)} />}
       {ADMIN && menu?.is === "timing" && lyrics && <Timing shift={lyrics.shift} onShift={lyrics.setShift} at={menu.at} onClose={() => setMenu(null)} />}

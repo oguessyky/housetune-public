@@ -1,5 +1,9 @@
 import { HEARD } from "./beat.ts";
-import { nudge, type Mix } from "./company.ts";
+import type { Mix } from "./company.ts";
+import { aheadIn } from "./steady.ts";
+
+// how many looks agree on where a part is, and how far off it may be when it joins the song, and later (seconds)
+const LOOKS = 3, CLOSE = 0.03, AWAY = 0.08, agreed = (all: number[]) => [...all].sort((a, b) => a - b)[all.length >> 1];
 
 export type Sound = { context: AudioContext; analyser: AnalyserNode; loudness: (to: number) => void; mix: (to: Mix) => void; company: Company };
 /** A song's two parts, played beside it. `follow` keeps them where the song is, and says whether both are to be heard. */
@@ -30,32 +34,38 @@ export function makeSound(el: HTMLMediaElement, loud: number, first: Mix): Sound
     const player = new Audio();
     player.preload = "auto";
     context.createMediaElementSource(player).connect(gain as GainNode).connect(out);
-    return { name, player };
+    return { name, player, lead: 0, offs: [] as number[] };
   });
-  let beside: string | null = null;
+  let beside: string | null = null, heard = false;
   const company: Company = {
     bring: (song) => {
       if (song === beside) return;
-      beside = song;
+      beside = song; heard = false;
       for (const { name, player } of parts) {
         player.pause();
         if (song) { player.src = `/api/songs/${song}/${name}`; player.currentTime = el.currentTime; } else { player.removeAttribute("src"); player.load(); }
       }
     },
     follow: () => {
-      if (!beside) return false;
       const going = !el.paused && !el.seeking && el.readyState >= 3;
+      if (!beside || !going) { for (const { player, offs } of parts) { offs.length = 0; if (!player.paused) player.pause(); } return heard = false; }
       let there = true;
-      for (const { player } of parts) {
+      for (const part of parts) {
+        const { player, offs } = part;
         if (player.error || player.readyState < 1) { there = false; continue; }
-        const { rate, to } = nudge(el.currentTime, player.currentTime);
-        if (to !== undefined && !player.seeking) player.currentTime = to;
-        if (player.playbackRate !== rate) player.playbackRate = rate;
-        if (going && player.paused) player.play().catch(() => { /* asked again at the next look */ });
-        if (!going && !player.paused) player.pause();
-        if (player.seeking || player.readyState < 3 || (going && player.paused)) there = false;
+        if (player.paused) { player.play().catch(() => { /* asked again at the next look */ }); offs.length = 0; there = false; continue; }
+        if (player.seeking || player.readyState < 3) { offs.length = 0; there = false; continue; }
+        // a browser tells where a player is in steps, in Firefox of 0.04 s: only what several looks agree on is so
+        offs.push(player.currentTime - el.currentTime); if (offs.length > LOOKS) offs.shift();
+        const off = agreed(offs);
+        if (offs.length < LOOKS) { if (!heard) there = false; continue; }
+        // all of them are played by one clock, so once in step they stay so, and their speed is never touched
+        if (Math.abs(off) > (heard ? AWAY : CLOSE)) {
+          part.lead = Math.abs(off) < 0.3 ? Math.max(0, Math.min(0.3, part.lead - off)) : part.lead;
+          player.currentTime = el.currentTime + part.lead; offs.length = 0; there = false;
+        } else if (!heard && aheadIn(player) < Math.min(2, player.duration - player.currentTime - 0.1)) there = false;
       }
-      return there;
+      return heard = there;
     },
   };
 

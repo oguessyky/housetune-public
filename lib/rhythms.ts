@@ -6,6 +6,7 @@ import { query } from "./db.ts";
 import { VERSION } from "./rhythm.ts";
 import { ADMIN } from "./side.ts";
 import { storedSong } from "./songs.ts";
+import { studyVideos } from "./studies.ts";
 
 const run = promisify(execFile), squeeze = promisify(gzip);
 const LISTEN = path.join(/*turbopackIgnore: true*/ process.env.HOUSETUNE_TOOLS ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "lib"), "listen.ts");
@@ -37,6 +38,7 @@ export async function learnRhythms(): Promise<void> {
   } finally {
     k.running = false;
   }
+  void studyVideos();      // what is seen comes after what is heard
 }
 
 async function learn(id: string) {

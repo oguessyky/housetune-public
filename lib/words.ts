@@ -9,34 +9,39 @@ import { query } from "./db.ts";
 import { believed, ears, earsNow, EARS_VERSION, hintFrom, listenTo, maybeIn, readIn, soundOf, type Where } from "./ears.ts";
 import { ROOTS, type Root } from "./folders.ts";
 import { certain, parseLyrics, type Line } from "./lrc.ts";
-import { helper } from "./helper.ts";
+import { helpers } from "./helper.ts";
+import { byHand } from "./own-lyrics.ts";
 import { findOwnNames } from "./own-names.ts";
 import { readNames } from "./names.ts";
 import { keepSung, makeParts, partOf, partsState, sungOf } from "./parts.ts";
 import { learnStarts, placeSong, placedAs } from "./placing.ts";
 import { PLACED_BY } from "./timing.ts";
 import { sungIn } from "./voice.ts";
+import { shareOut } from "./lanes.ts";
 import { FOUND_BY, findLyrics, type FoundLyrics } from "./lyrics.ts";
 import { writtenIn, type Seen } from "./pictured.ts";
 import { ADMIN } from "./side.ts";
 import { storedSong, videoOf } from "./songs.ts";
 
 type Words = (Heard & By & { line?: number })[];
-type Details = { id: string; root: Root; path: string; title: string; artist: string; album: string; duration: number | null; embedded_lyrics: string | null;
+type Details = { id: string; root: Root; path: string; title: string; artist: string; album: string; duration: number | null; embedded_lyrics: string | null; own: string | null;
   source: FoundLyrics["source"] | null; raw: string | null; found_by: number | null; ears: number | null; shift: number | null; video_id: string | null; heard: boolean; listen: boolean; unsure: boolean };
 export type Shown = { source: FoundLyrics["source"] | "unknown"; raw: string | null; shift: number; pauses?: Pause[]; looking?: true; listening?: true };
-type Kept = { looks: Map<string, Promise<void>>; running: boolean; again: boolean; next: string[]; away: boolean; placing: Set<string>; tried: Set<string>; now: { id: string; step: Step } | null; elsewhere?: boolean };
+type Kept = { looks: Map<string, Promise<void>>; running: boolean; again: boolean; next: string[]; away: boolean; placing: Set<string>; tried: Set<string>; /** What is done with each song that is worked on, and whether another computer does it. */ now: Map<string, { step: Step; elsewhere: boolean }> };
 const holder = globalThis as typeof globalThis & { housetuneWords?: Kept };
-const kept = (): Kept => (holder.housetuneWords ??= { looks: new Map(), running: false, again: false, next: [], away: false, placing: new Set(), tried: new Set(), now: null });
+const kept = (): Kept => (holder.housetuneWords ??= { looks: new Map(), running: false, again: false, next: [], away: false, placing: new Set(), tried: new Set(), now: new Map() });
+/** Says what is done with a song now, for whoever looks. */
+const atStep = (id: string, step: Step, where: Where) => kept().now.set(id, { step, elsewhere: !!where.elsewhere });
 const online = () => ADMIN && process.env.HOUSETUNE_LYRICS_ONLINE !== "off";
 
 const read = async (id: string) => (await query<Details>(
-  `select s.id, s.root, s.path, s.title, s.artist, s.album, s.duration, s.embedded_lyrics, s.listen, l.source, l.raw, l.found_by, l.ears, l.shift, coalesce(l.unsure, false) as unsure,
+  `select s.id, s.root, s.path, s.title, s.artist, s.album, s.duration, s.embedded_lyrics, s.listen, (select o.raw from own_lyrics o where o.song_id = s.id) as own, l.source, l.raw, l.found_by, l.ears, l.shift, coalesce(l.unsure, false) as unsure,
           (select video_id from links k where k.song_id = s.id limit 1) as video_id,
           exists (select from heard h where h.song_id = s.id and h.by = 'ears' and h.version >= ${EARS_VERSION}) as heard
      from songs s left join lyrics l on l.song_id = s.id and (l.source <> 'none' or l.checked_at > now() - interval '30 days')
     where s.id = $1 and not s.missing`, [id]))[0];
-const inFile = async (song: Details) => findLyrics(song, { embedded: song.embedded_lyrics, online: false,
+/** What goes before all that is found: the admin's own words, else the ones in the song's file. */
+const inFile = async (song: Details): Promise<FoundLyrics | null> => song.own ? { source: "own", raw: song.own } : findLyrics(song, { embedded: song.embedded_lyrics, online: false,
   sidecar: await readFile(path.join(/*turbopackIgnore: true*/ ROOTS[song.root], song.path.replace(/\.[^.]+$/, ".lrc")), "utf8").catch(() => null) });
 const settled = (song: Details) => (song.found_by ?? 0) >= FOUND_BY && (!song.heard || (song.ears ?? 0) >= EARS_VERSION);
 
@@ -58,7 +63,7 @@ async function wordsOf(id: string, before: boolean): Promise<Shown | undefined> 
     const better = !heard.length ? null : timed ? withWords(timed, heard, song.duration) : timePlain(file.raw, heard, song.duration, await sungOf(id));
     const raw = better ? toLrc(better) : file.raw;
     const at = before ? null : await placedAs(id, raw);
-    return { source: "file", raw: at?.raw || raw, shift: song.shift ?? 0, ...listening, ...(!before && !at && await wantPlaced(song)) };
+    return { source: file.source, raw: at?.raw || raw, shift: song.shift ?? 0, ...listening, ...(!before && !at && await wantPlaced(song)) };
   }
 
   let looking = false;
@@ -108,7 +113,7 @@ async function heardIn(id: string): Promise<Words> {
 const heardAgain = async (id: string): Promise<Heard[] | null> => { const [row] = await query<{ words: Heard[] | null }>("select words from heard where song_id = $1 and by = 'again'", [id]); return row ? row.words ?? [] : null; };
 /** Listens to a song a second time, once, when some of its words only one listener heard. */
 async function listenAgain(song: Details, file: string, where: Where): Promise<"heard" | "away"> {
-  kept().now = { id: song.id, step: "again" };
+  atStep(song.id, "again", where);
   const [first] = await query<{ language: string | null }>("select language from heard where song_id = $1 and by = 'ears'", [song.id]), is = first?.language === "yue" ? "zh" : first?.language ?? "";
   const told = await soundOf(file).then((sound) => listenTo(sound, ["ja", "zh", "ko"].includes(is) ? is : "latin", where), () => "failed" as const);
   if (told === "away") return "away";
@@ -158,7 +163,7 @@ async function readVideo(id: string, where: Where): Promise<"read" | "nothing" |
   if (await inVideo(id)) return "nothing";
   const video = await videoOf(id);
   if (!video) return "nothing";
-  kept().now = { id, step: "read" };
+  atStep(id, "read", where);
   const seen = await readIn(video.file, where).catch(() => "failed" as const);
   if (seen === "away") return "away";
   await query("insert into subtitles (song_id, language, lines) select id, 'picture', $2 from songs where id = $1 on conflict do nothing", [id, seen === "failed" ? null : JSON.stringify(seen)]);
@@ -178,7 +183,7 @@ export async function wantHeard(ids: string[] | null): Promise<void> {
 /** A song that was heard already, and has other lyrics since: the AI says when these are sung. */
 async function wantPlaced(song: Details): Promise<{ listening: true } | null> {
   if (!ears() || !song.heard || kept().away || !(await sungOf(song.id))) return null;
-  const { placing, next } = kept(), name = `${song.id} ${song.raw?.length ?? 0} ${song.ears}`;
+  const { placing, next } = kept(), name = `${song.id} ${song.own ?? song.raw?.length ?? 0} ${song.ears}`;
   if (!song.listen && placing.has(name)) return null;             // it was tried, and something is wrong with it
   if (!song.listen) { placing.add(name); await query("update songs set listen = true where id = $1", [song.id]); next.unshift(song.id); }
   void listenAll();
@@ -191,17 +196,17 @@ const HEARD = `exists (select from heard h where h.song_id = songs.id and h.by =
 const TURN = `order by array_position($1::uuid[], id), ${HEARD} desc, added_at desc, id`;
 /** How far the listening AI is, and with which songs: no more than 50 of each kind are named. */
 export async function listening(): Promise<Preparing> {
-  const k = kept(), [[counts], next, done, [now]] = await Promise.all([
+  const k = kept(), [[counts], next, done, now] = await Promise.all([
     query<{ total: number; waiting: number; left: number; ready: number }>(`select count(*)::int as total, (count(*) filter (where listen))::int as waiting,
       (count(*) filter (where not ${HEARD}))::int as left, (count(*) filter (where ${HEARD} and not listen))::int as ready from songs where not missing and problem is null`),
     query<Prepared>(`select id, title, artist from songs where ${WAITING} ${TURN} limit 50`, [k.next]),
     query<Prepared>(`select id, title, artist from songs join heard on heard.song_id = songs.id and by = 'ears' and version >= ${EARS_VERSION} where not listen and not missing and problem is null order by made_at desc limit 50`),
-    query<Prepared>("select id, title, artist from songs where id = $1", [k.now?.id ?? null])]);
-  return { on: !!ears(), away: k.away, ...counts, now: now && k.now ? { ...now, step: k.now.step } : null, next, done, elsewhere: !!k.now && !!k.elsewhere };
+    query<Prepared>("select id, title, artist from songs where id = any($1)", [[...k.now.keys()]])]);
+  return { on: !!ears(), away: k.away, ...counts, now: now.flatMap((s) => { const is = k.now.get(s.id); return is ? [{ ...s, step: is.step }] : []; }), next, done, elsewhere: [...k.now.values()].some((is) => is.elsewhere) };
 }
 
 let back: ReturnType<typeof setTimeout> | undefined;
-/** Listens to what was asked for, one song at a time. When the AI is away or busy it stops, and looks again soon. */
+/** Listens to what was asked for, one song for each computer that helps (D108). When nobody is there it stops, and looks again soon. */
 export async function listenAll(): Promise<void> {
   const k = kept();
   if (!ears()) return;
@@ -218,23 +223,23 @@ export async function listenAll(): Promise<void> {
     if (old.length) await query("update songs set listen = true where id = any($1)", [old.map((o) => o.id)]);
     // nobody has published their words, but they may stand in their video
     await query(`update songs s set listen = true where not listen and not missing and problem is null and exists (select from heard h where h.song_id = s.id and h.by = 'ears' and h.language is not null)
-       and exists (select from lyrics l where l.song_id = s.id and l.source in ('heard', 'none')) and not exists (select from subtitles p where p.song_id = s.id and p.language = 'picture')
+       and exists (select from lyrics l where l.song_id = s.id and l.source in ('heard', 'none')) and not exists (select from own_lyrics o where o.song_id = s.id) and not exists (select from subtitles p where p.song_id = s.id and p.language = 'picture')
        and (s.video or exists (select from links k where k.song_id = s.id and k.video_sound and not k.music))`);
     do {
       k.again = false;
-      for (;;) {
-        const [song] = await query<{ id: string }>(`select id from songs where ${WAITING} ${TURN} limit 1`, [k.next]);
-        if (!song) { k.away = false; break; }
-        const where = await earsNow(await helper());          // for each song again: a PC may be turned on or off meanwhile
-        k.away = !where; k.elsewhere = where?.elsewhere;
-        if (!where || !(await hear(song.id, where))) break;
-        k.next = k.next.filter((id) => id !== song.id);
-      }
+      k.away = "away" === await shareOut<Where>({
+        song: async (going) => (await query<{ id: string }>(`select id from songs where ${WAITING} and not (id = any($2)) ${TURN} limit 1`, [k.next, going]))[0]?.id ?? null,
+        place: async (going, out) => earsNow(await helpers(), going, out),          // for each song again: a PC may be turned on or off meanwhile
+        work: async (id, where) => {
+          k.away = false;
+          try { const done = await hear(id, where); if (done) k.next = k.next.filter((n) => n !== id); return done; } finally { k.now.delete(id); }
+        },
+      });
     } while (k.again && !k.away);
   } catch (e) {
     console.error("listening stopped:", e);
   } finally {
-    k.running = false; k.now = null;
+    k.running = false; k.now.clear();
   }
   if (k.away) back = setTimeout(() => void listenAll(), 20_000).unref();
   void learnStarts();      // not before: what is asked for meanwhile would wait for it
@@ -247,15 +252,14 @@ async function hear(id: string, where: Where): Promise<boolean> {
     const file = await inFile(song);
     if (!file && !settled(song) && online()) { await lookFor(song); song = (await read(id)) ?? song; }      // its lyrics tell the language
     let sound: Buffer | null = null;
-    const step = (step: Step) => { kept().now = { id, step }; };
+    const step = (step: Step) => atStep(id, step, where);
     step("part");
     // the singer is taken out first: karaoke has it ready then, and a voice alone is understood better
-    try { if ((await partsState(id)) === "unknown" && (await makeParts(id, stored.file, where)) === "away") { kept().away = true; return false; } } catch (e) { console.warn(`${id} could not be parted:`, (e as Error).message.slice(0, 200)); }
+    try { if ((await partsState(id)) === "unknown" && (await makeParts(id, stored.file, where)) === "away") return false; } catch (e) { console.warn(`${id} could not be parted:`, (e as Error).message.slice(0, 200)); }
     const voice = await partOf(id, "voice");
     try { sound = await soundOf(voice?.file ?? stored.file); if (voice) await keepSung(id, sungIn(new Int16Array(sound.buffer, sound.byteOffset, sound.length >> 1), 16_000)); } catch (e) { console.warn(`${id} could not be listened to:`, (e as Error).message.slice(0, 200)); }
     step("hear");
     const told = sound?.length ? await listenTo(sound, file ? hintFrom("file", file.raw) : hintFrom(song.source, song.raw), where, maybeIn(song.title)) : "failed";
-    kept().away = told === "away";
     if (told === "away") return false;
     await keep(id, "ears", EARS_VERSION, typeof told === "object" ? told.language : null, typeof told === "object" ? told.words : null);
     // now it is known which language it is sung in, so whether its name is a translation
@@ -265,20 +269,20 @@ async function hear(id: string, where: Where): Promise<boolean> {
   if (song && !settled(song) && !(await inFile(song))) await lookFor(song);
   song = await read(id);
   if (song?.heard && song.unsure && stored && online() && !(await heardAgain(id)) && !(await inFile(song))) {
-    if ((await listenAgain(song, stored.file, where)) === "away") { kept().away = true; return false; }
+    if ((await listenAgain(song, stored.file, where)) === "away") return false;
     await query("update lyrics set found_by = 0 where song_id = $1", [id]); kept().looks.clear(); song = await read(id); if (song) await lookFor(song); song = await read(id);
   }
   if (song?.heard && (song.source === "heard" || song.source === "none") && !(await inFile(song))) {
     const did = await readVideo(id, where);
-    if (did === "away") { kept().away = true; return false; }
+    if (did === "away") return false;
     if (did === "read" && online()) { await query("update lyrics set found_by = 0 where song_id = $1", [id]); kept().looks.clear(); song = await read(id); if (song) await lookFor(song); song = await read(id); }
   }
   // now the words are known as well as they will be: when is each of them sung?
   const own = song && await inFile(song), now = await lyricsOf(id, true);
-  kept().now = { id, step: "place" };
+  atStep(id, "place", where);
   if (now?.raw && now.source !== "heard") try {
     const [told] = await query<{ language: string | null }>("select language from heard where song_id = $1 and by = 'ears'", [id]);
-    if ((await placeSong(id, now.raw, !!own?.raw && !!parseLyrics(own.raw).timed, told?.language ?? null, where, now.source === "video")) === "away") { kept().away = true; return false; }
+    if ((await placeSong(id, now.raw, !!own?.raw && !!parseLyrics(own.raw).timed, told?.language ?? null, where, now.source === "video" || now.source === "own")) === "away") return false;
   } catch (e) { console.warn(`the lyrics of ${id} could not be placed:`, (e as Error).message.slice(0, 200)); }
   await query("update songs set listen = false where id = $1", [id]);
   return true;
@@ -290,6 +294,17 @@ export async function renamed(id: string): Promise<void> {
   kept().looks.clear();
   void readNames();
 }
+
+/** Keeps what the admin wrote for a song. Lines that were there before keep their times, and a shift only goes for those. */
+export async function ownWords(id: string, typed: string): Promise<"kept" | "unclear" | "none"> {
+  const shown = await lyricsOf(id), made = shown && byHand(typed, shown.raw);
+  if (!made) return shown ? "unclear" : "none";
+  await query("insert into own_lyrics (song_id, raw) values ($1, $2) on conflict (song_id) do update set raw = $2, made_at = now()", [id, made.raw]);
+  if (!made.kept) await query("update lyrics set shift = 0 where song_id = $1", [id]);
+  return "kept";
+}
+/** Back to the lyrics that were found. */
+export const foundWords = (id: string) => query("delete from own_lyrics where song_id = $1", [id]);
 
 let soon: ReturnType<typeof setTimeout> | undefined;
 /** Shows a song's lyrics later, or earlier when it is less than 0. A minute after the last move it is learned from. */

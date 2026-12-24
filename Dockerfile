@@ -22,6 +22,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 HOUSETUNE_SIDE=listen
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
 COPY deploy/server/start.mjs ./
 USER node
 EXPOSE 3000
@@ -44,9 +45,10 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 HOUSETUNE_TOOLS=/app/tools/lib
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
 COPY deploy/server/start.mjs ./
 # run beside the server when songs are new: one learns their rhythm, one reads their names
-COPY lib/listen.ts lib/rhythm.ts lib/read-names.ts lib/readings.ts lib/sounds.ts ./tools/lib/
+COPY lib/listen.ts lib/watch.ts lib/scene.ts lib/theme.ts lib/rhythm.ts lib/read-names.ts lib/readings.ts lib/sounds.ts ./tools/lib/
 COPY --from=build /tools ./tools/node_modules
 USER node
 VOLUME /data

@@ -67,6 +67,22 @@ export function usePages<T, More = object>(at: string, asked: Asked, of: string,
   return { rows: state?.rows ?? null, more: state?.more ?? null, next: fresh ? next : null, end, failed, fresh };
 }
 
+/** Something small that comes in one piece. When it does not come it is asked for again by itself; what is shown stays meanwhile. */
+export function useAsked<T>(at: string, version: number | string = 0) {
+  const [is, setIs] = useState<T | null>(null), [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const stop = new AbortController();
+    void (async () => {
+      for (let turn = 1; !stop.signal.aborted; turn++) {
+        try { const answer: T = await load(at, stop.signal); if (!stop.signal.aborted) { setIs(answer); setFailed(false); } return; }
+        catch { if (stop.signal.aborted) return; if (turn > 1) setFailed(true); await rest(waitFor(turn), stop.signal); }
+      }
+    })();
+    return () => stop.abort();
+  }, [at, version]);
+  return { is, failed };
+}
+
 type Whole<T> = { songs: T[]; count: number; length: number; all: boolean };
 /** When a list that was started before it was all here is complete, what follows in it is too. */
 export function useRest(player: { requeue: (list: string, songs: Song[]) => void }, list: string, songs: Song[] | null, all: boolean) {

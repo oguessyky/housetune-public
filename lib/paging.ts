@@ -5,6 +5,9 @@ export const PAGE = 40, MOST = 200;
 /** How much was asked for: a page, or as much as is shown already. */
 export const manyIn = (asked: string | null) => { const n = Math.floor(Number(asked)); return n > 0 ? Math.min(MOST, n) : PAGE; };
 
+/** What is searched for, no longer than anyone types. */
+export const searchIn = (asked: string | null) => (asked ?? "").replaceAll("\u0000", "").slice(0, 200);
+
 /** One more row than wanted was asked for: it tells whether there is more. */
 export const cut = <T,>(rows: T[], many: number, name: (row: T) => string): { rows: T[]; next: string | null } =>
   ({ rows: rows.slice(0, many), next: rows.length > many ? name(rows[many - 1]) : null });

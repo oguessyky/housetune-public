@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.1.4",
+    "date": "2026-12-24",
+    "server": [
+      "A song goes on by itself after the connection was lost, without a refresh. Pause and Play helps a song that is stuck.",
+      "About a minute of a song, a video or karaoke is loaded ahead, and the start of the next song.",
+      "A video no longer breaks at its start on a slow connection, and the parts of karaoke start together.",
+      "Scene lyrics look at the video: no dark box behind them, and words that stay readable.",
+      "Music has Select, to put several songs into a playlist at once. A song can be removed and put back, songs that are there twice are shown, and lyrics can be written or corrected by hand.",
+      "Several computers can help at once. Import can search. A playlist takes songs from inside it.",
+      "A party shows a code to scan and a button that copies its link. Party is now a part of Karaoke.",
+      "Everything fits a phone 320 pixels wide, and a tap beside an open menu only closes it.",
+      "Settings and People have less text, Settings shows the version, and Housetune has an icon."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.3",
     "date": "2026-12-24",
     "server": [

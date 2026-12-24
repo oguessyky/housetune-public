@@ -8,7 +8,8 @@ import "./starlight.css";
 import "./galaxy.css";
 import "./party.css";
 
-export const metadata: Metadata = { title: "Housetune", description: "Your own music, with lyrics that follow it." };
+export const metadata: Metadata = { title: "Housetune", description: "Your own music, with lyrics that follow it.",
+  icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" } };
 export const viewport: Viewport = { colorScheme: "light dark", themeColor: [
   { media: "(prefers-color-scheme: light)", color: "oklch(0.965 0.012 235)" },
   { media: "(prefers-color-scheme: dark)", color: "oklch(0.17 0.025 235)" }] };

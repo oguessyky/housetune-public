@@ -107,6 +107,12 @@ export async function takeFromPlaylist(id: string, song: string): Promise<void> 
   await copyToDisk();
 }
 
+/** Songs that are deleted for good have no place in any of them, nor has another file that gets the same name. */
+export async function takeFromAll(songs: string[]): Promise<void> {
+  await restored();
+  if ((await query("delete from playlist_songs p using songs s where s.id = any($1) and p.root = s.root and p.path = s.path returning 1", [songs])).length) await copyToDisk();
+}
+
 export async function changePlaylist(id: string, name: string | null, order: string[] | null): Promise<boolean> {
   await restored();
   const found = await query("update playlists set name = coalesce($2, name) where id = $1 returning 1", [id, name]);

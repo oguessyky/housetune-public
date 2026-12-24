@@ -15,7 +15,7 @@ export type Asked = Request & { who: string; failed: boolean };
 /** What someone asked for, the newest first, with the song when it is there and they can hear it. */
 export const requestsOf = (person: string) => query<Request>(
   `select r.id, r.said, r.video_id as video, r.state, r.made_at as at, s.id as song, s.title from requests r
-     left join lateral (select songs.id, songs.title from links k join songs on songs.id = k.song_id and not songs.missing where k.video_id = r.video_id and r.state = 'taken' limit 1) s on true
+     left join lateral (select songs.id, songs.title from links k join songs on songs.id = k.song_id and not songs.missing and songs.problem is null where k.video_id = r.video_id and r.state = 'taken' limit 1) s on true
     where r.person_id = $1 order by r.made_at desc limit 50`, [person]);
 
 export async function ask(person: string, text: unknown): Promise<"sent" | "unclear" | "many" | "again"> {
@@ -34,7 +34,7 @@ export const withdraw = async (person: string, id: string) => (await query("dele
 // ---- for the admin
 export const allRequests = () => query<Asked>(
   `select r.id, r.said, r.video_id as video, r.state, r.made_at as at, p.name as who, s.id as song, coalesce(s.title, k.title) as title, k.problem is not null as failed
-     from requests r join people p on p.id = r.person_id left join links k on k.video_id = r.video_id left join songs s on s.id = k.song_id and not s.missing
+     from requests r join people p on p.id = r.person_id left join links k on k.video_id = r.video_id left join songs s on s.id = k.song_id and not s.missing and s.problem is null
     order by r.state <> 'waiting', case when r.state = 'waiting' then r.made_at end, r.answered_at desc limit 200`);
 export const waitingRequests = async () => (await query<{ n: number }>("select count(*)::int as n from requests where state = 'waiting'"))[0].n;
 /** Says yes, with the link to get it from: its own, or one the admin found for a name. */

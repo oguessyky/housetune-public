@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { passwordProblem } from "../lib/password-rules.ts";
+import { Fold } from "./Fold.tsx";
 import { call } from "./kept.ts";
 import { Rules } from "./Rules.tsx";
 
@@ -54,9 +55,7 @@ export function AdminAccount() {
     setOld(""); setPassword(""); setSeen(false); setOpen(false); setNote("Saved. Every other browser has to sign in again.");
   };
   return (
-    <div className="options">
-      <h2>Your password</h2>
-      <p className="soft leading-relaxed">The admin side opens with it. You stay signed in on this browser until a month passes without a visit.</p>
+    <Fold name="Your password" state={open ? null : "Change it, or sign out"}>
       {open ? <form className="grid gap-3 py-2 max-w-sm" onSubmit={change}>
         <input type="hidden" name="username" autoComplete="username" value="admin" />
         <label><span className="soft text-sm">The password you have now</span><input className="search" name="old" type={seen ? "text" : "password"} autoComplete="current-password" maxLength={200} required autoFocus value={old} onChange={(e) => setOld(e.target.value)} /></label>
@@ -67,6 +66,6 @@ export function AdminAccount() {
       </form> : <p className="flex flex-wrap gap-2 py-2"><button className="switch" onClick={() => { setOpen(true); setNote(null); }}>Change the password</button>
         <button className="switch" onClick={() => void call("/api/enter", { method: "DELETE" }).then(() => location.assign("/"))}>Sign out here</button></p>}
       <p role="status" className="soft text-sm">{note}</p>
-    </div>
+    </Fold>
   );
 }

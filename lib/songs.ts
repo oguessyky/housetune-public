@@ -15,6 +15,8 @@ const ORDER: Record<Sort, { by: string; row: string; past: string }> = {
 /** Of the table `songs`, by that name. */
 export const COLUMNS = "songs.id, title, artist, album, duration, cover_type is not null as cover, "
   + "video or exists (select from links l where l.song_id = songs.id and l.video_sound and not l.music) as video";
+/** What stands as the problem of a song that was taken out (D114): so nothing shows or plays it, until it is put back. */
+export const REMOVED = "removed";
 export const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
 /** What a search asks of a table of songs: each word as it is written, or as it sounds. */

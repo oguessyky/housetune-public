@@ -11,7 +11,7 @@ import { Preparing } from "./Preparing.tsx";
 import { useAdding } from "./useAdding.ts";
 
 const LOOK = 60_000;
-const Own = () => <><Preparing /><Helper /><AdminAccount /><Keys /></>;
+const Own = () => <div className="folds"><Preparing /><Helper /><AdminAccount /><Keys /></div>;
 /** Everything there is, for whoever runs this Housetune. */
 export function AdminHouse() {
   const [waiting, setWaiting] = useState(0);

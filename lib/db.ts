@@ -191,6 +191,12 @@ const STEPS = [
    alter table heard drop constraint heard_by_check;
    alter table heard add constraint heard_by_check check (by in ('captions', 'ears', 'again'));
    alter table lyrics add column unsure boolean not null default false;`,
+  `-- words that the admin wrote or put right (D113): they go before all others
+   create table own_lyrics (song_id uuid primary key references songs (id) on delete cascade, raw text not null, made_at timestamptz not null default now());
+   -- songs that seem to be the same, and are not (D114)
+   create table apart (one uuid not null references songs (id) on delete cascade, other uuid not null references songs (id) on delete cascade, primary key (one, other));`,
+  `-- what is seen in a song's video, for the lyrics that stand in it (D118); \`film\` is the file it was found in
+   create table studies (song_id uuid primary key references songs (id) on delete cascade, version int not null, film text not null, cells bytea, made_at timestamptz not null default now());`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

@@ -9,6 +9,7 @@ import { kindOf, titleFromName } from "./formats.ts";
 import { tieLinks } from "./links.ts";
 import { readNames } from "./names.ts";
 import { useNames } from "./own-names.ts";
+import { REMOVED } from "./songs.ts";
 import { learnRhythms } from "./rhythms.ts";
 import { authorOf, idInName } from "./youtube.ts";
 
@@ -43,8 +44,8 @@ export async function scan(): Promise<void> {
 }
 
 async function scanRoot(root: Root, state: ScanState) {
-  const rows = await query<{ id: string; path: string; size: string; mtime_ms: string; missing: boolean }>(
-    "select id, path, size, mtime_ms, missing from songs where root = $1", [root]);
+  const rows = await query<{ id: string; path: string; size: string; mtime_ms: string; missing: boolean; problem: string | null }>(
+    "select id, path, size, mtime_ms, missing, problem from songs where root = $1", [root]);
   const known = new Map(rows.map((r) => [r.path, r]));
   const back: string[] = [];
   const files = walk(ROOTS[root], "");
@@ -59,6 +60,7 @@ async function scanRoot(root: Root, state: ScanState) {
         if (before.missing) back.push(before.id);
         continue;
       }
+      if (before?.problem === REMOVED) continue;      // it was taken out, and stays out when its file changes
       const { problem } = await addFile(root, file);
       if (problem) state.unreadable++; else state.changed++;
     }
@@ -129,6 +131,7 @@ async function readSong(root: Root, file: string): Promise<Added> {
   await query("delete from rhythms where song_id = $1", [id]);      // read again only when its file is new or changed
   await query("delete from heard where song_id = $1 and by = 'ears'", [id]);
   await query("delete from parts where song_id = $1", [id]);
+  await query("delete from studies where song_id = $1", [id]);
   await query("delete from placed where song_id = $1", [id]);
   return { id, problem };
 }

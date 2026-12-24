@@ -15,7 +15,7 @@ export const HEARD_BY_ALL = `coalesce(s.shared,
   not ${IMPORTED} or coalesce((select value = 'true'::jsonb from public.settings where name = 'share imports'), false)
   or exists (select from public.requests r join public.links k on k.video_id = r.video_id where r.state = 'taken' and k.song_id = s.id))`;
 
-const OF_SONGS = ["lyrics", "rhythms", "heard", "placed", "parts", "subtitles"];
+const OF_SONGS = ["lyrics", "rhythms", "heard", "placed", "parts", "subtitles", "own_lyrics", "studies"];
 const ROLE = "housetune_listen";
 /** Taken away before the tables change, and made again after it. */
 export const CLOSE = "drop schema if exists listen cascade";

@@ -13,15 +13,15 @@ import { Lines } from "./Lines.tsx";
 type Props = { language: Language | null; onLanguage: (to: string) => void; look: Style; onLook: (to: Style) => void; background: Background; onBackground: (to: Background) => void; canFlow: boolean; noFlow: () => void;
   theme: ThemeName; onTheme: (to: ThemeName) => void; tone: Tone; onTone: (to: ToneName) => void; onward: boolean; onOnward: (to: boolean) => void; hues: Hues; song: Song | null; /** What only this side has for whoever uses it. */ own: ReactNode };
 
-function Choices<Id extends string>({ name, of, is, onPick }: { name: string; of: readonly { id: Id; name: string; says: string; off?: string | false; dots?: string[]; mini?: string }[]; is: Id; onPick: (to: Id) => void }) {
+function Choices<Id extends string>({ name, of, is, onPick, few = false }: { name: string; /** Short ones, beside each other. */ few?: boolean; of: readonly { id: Id; name: string; says: string; off?: string | false; dots?: string[]; mini?: string }[]; is: Id; onPick: (to: Id) => void }) {
   return (
-    <fieldset className="options">
+    <fieldset className={few ? "options few" : "options"}>
       <legend>{name}</legend>
       {of.map((o) => (
         <label key={o.id} className="option">
           <input type="radio" name={name} checked={is === o.id} disabled={!!o.off} onChange={() => onPick(o.id)} />
           {o.mini && <i className="mini" data-mini={o.mini} aria-hidden="true" />}
-          <span><b>{o.name}</b>{o.dots && <span className="dabs" aria-hidden="true">{o.dots.map((d) => <i key={d} style={{ background: d }} />)}</span>}<span className="soft block text-sm">{o.off || o.says}</span></span>
+          <span><b>{o.name}</b>{o.dots && <span className="dabs" aria-hidden="true">{o.dots.map((d) => <i key={d} style={{ background: d }} />)}</span>}{(o.off || o.says) && <span className="soft block text-sm">{o.off || o.says}</span>}</span>
         </label>
       ))}
     </fieldset>
@@ -60,10 +60,9 @@ function Next({ onward, onOnward }: Pick<Props, "onward" | "onOnward">) {
   useEffect(() => { void ask<Known>("/api/plays").then(setKnown); }, []);
   return (
     <div className="options">
-      <h2>What plays next</h2>
-      <label className="part keep"><span>When a list ends, go on with songs you may like</span><input type="checkbox" className="onoff" role="switch" checked={onward} onChange={(e) => onOnward(e.target.checked)} /></label>
-      <p className="soft leading-relaxed">Housetune learns from what you play to the end and what you skip. That stays in this Housetune, and only chooses songs for you.</p>
-      {known && <p role="status" className="py-2">{!known.plays ? "Nothing learned yet. Play a few songs and it starts." : `Learned from ${known.plays} ${known.plays === 1 ? "play" : "plays"}.${known.likes.length ? ` You seem to like ${known.likes.join(", ")}.` : ""}`}</p>}
+      <h2>When a list ends</h2>
+      <label className="part keep"><span>Go on with songs you may like</span><input type="checkbox" className="onoff" role="switch" checked={onward} onChange={(e) => onOnward(e.target.checked)} /></label>
+      <p role="status" className="soft">{known && (!known.plays ? "It learns from what you play." : `Learned from ${known.plays} ${known.plays === 1 ? "play" : "plays"}${known.likes.length ? `: ${known.likes.join(", ")}` : ""}.`)} That stays in this Housetune.</p>
       {!!known?.plays && (sure ? <span className="flex items-center gap-3 text-sm">Forget all of it?
         <button className="switch" onClick={() => void ask<Known>("/api/plays", { method: "DELETE" }).then((a) => { if (a) setKnown(a); setSure(false); })}>Forget</button><button className="quiet" autoFocus onClick={() => setSure(false)}>Keep it</button></span>
         : <button className="quiet text-sm" onClick={() => setSure(true)}>Forget what I played</button>)}
@@ -84,20 +83,19 @@ export function Settings({ language, onLanguage, look, onLook, background, onBac
           <div>
             <Choices name="Lyrics" of={STYLES} is={look} onPick={onLook} />
             <div className="options">
-              <label className="part keep"><span>Translation under each line</span>
+              <label className="part keep"><span>Translation</span>
                 <select className="select" value={language?.id ?? "off"} disabled={look !== "caption"} onChange={(e) => onLanguage(e.target.value)}>
                   <option value="off">Off</option>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select></label>
-              <p className="soft text-sm">{look === "caption" ? "Shown when the lyrics or the video bring one along. Otherwise the next line stands there." : "Only Subtitle can show one: the other styles have no room for a second language. Choose Subtitle to use it."}</p>
+              <p className="soft text-sm">{look === "caption" ? "Shown when the song has one." : "Only with Subtitle."}</p>
             </div>
             <Choices name="Background" of={BACKGROUNDS.map((b) => ({ ...b, off: b.id === "fluid" && !canFlow && "This device cannot draw it." }))} is={behind} onPick={onBackground} />
-            <p className="soft text-sm">When a song plays with its video, the video is the background.{background === "cover" && !song?.cover && " A song without a cover gets the plain one."}</p>
           </div>
         </div>
-        <Choices name="Theme" of={FAMILIES.map((f) => ({ ...f, id: f.id as FamilyName, mini: f.id === "ocean" ? `ocean-${theme}` : f.id === "classic" ? `classic-${theme}` : f.id }))} is={family.id}
-          onPick={(to) => pick(to === "classic" ? familyOf(toneOf(saved("tint"))).id === "classic" ? toneOf(saved("tint")).id : "cold" : to)} />
-        {family.id === "classic" && <Choices name="Tint" of={TONES.filter((t) => familyOf(t).id === "classic").map((t: Tone) => ({ ...t, id: t.id as ToneName, dots: [-1, 0, 1].map((i) => `oklch(${theme === "dark" ? 0.78 : 0.6} ${(0.12 * t.much).toFixed(3)} ${restingOf(t)[0] + i * Math.min(60, t.reach * 0.6)})`) }))} is={toneOf(tone.id).id} onPick={pick} />}
-        {!tone.only && <Choices name={times.name} of={[{ id: "dark", name: times.dark, says: family.id === "ocean" ? "The moon on the water, and a sea that glows." : "For the evening, and next to a video." }, { id: "light", name: times.light, says: family.id === "ocean" ? "Sun in clear water, and warm sand." : "For a bright room." }]} is={theme} onPick={onTheme} />}
+        <div className="themes"><Choices name="Theme" of={FAMILIES.map((f) => ({ ...f, id: f.id as FamilyName, mini: f.id === "ocean" ? `ocean-${theme}` : f.id === "classic" ? `classic-${theme}` : f.id }))} is={family.id}
+          onPick={(to) => pick(to === "classic" ? familyOf(toneOf(saved("tint"))).id === "classic" ? toneOf(saved("tint")).id : "cold" : to)} /></div>
+        {family.id === "classic" && <Choices name="Tint" few of={TONES.filter((t) => familyOf(t).id === "classic").map((t: Tone) => ({ ...t, id: t.id as ToneName, says: "", dots: [-1, 0, 1].map((i) => `oklch(${theme === "dark" ? 0.78 : 0.6} ${(0.12 * t.much).toFixed(3)} ${restingOf(t)[0] + i * Math.min(60, t.reach * 0.6)})`) }))} is={toneOf(tone.id).id} onPick={pick} />}
+        {!tone.only && <Choices name={times.name} few of={[{ id: "dark", name: times.dark, says: "" }, { id: "light", name: times.light, says: "" }]} is={theme} onPick={onTheme} />}
         <Next onward={onward} onOnward={onOnward} />
         {own}
         <About />

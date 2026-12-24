@@ -67,7 +67,9 @@ export function placed(lines: Line[], told: Told[], own: boolean, snap: (time: n
 type Lesson = { song_id: string; told: Told[]; near: Buffer; before: string; raw: string; own: boolean; shift: number; whole: boolean };
 const MOST = 400;      // songs, the newest: that is plenty, and takes a minute
 const all = () => query<Lesson>(`select p.song_id, p.told, p.near, p.before, p.raw, p.own, coalesce(l.shift, 0)::float8 as shift, coalesce(l.source = 'video', false) as whole from placed p left join lyrics l on l.song_id = p.song_id
-   where p.told is not null and p.raw is not null and p.before is not null and length(p.near) > 0 order by p.made_at desc limit ${MOST}`);
+   where p.told is not null and p.raw is not null and p.before is not null and length(p.near) > 0
+     and not exists (select from own_lyrics o where o.song_id = p.song_id)      -- their times were taken from what was learned before
+   order by p.made_at desc limit ${MOST}`);
 const taught = (songs: Lesson[]) => songs.flatMap((s) => taughtBy(s.song_id, parseLyrics(s.before).timed ?? [], s.told, windowsIn(s.near, s.told.length), parseLyrics(s.raw).timed ?? [], s.shift));
 
 /** Learns again where lines start, when there is something new to learn from, and puts every song's lines there. */

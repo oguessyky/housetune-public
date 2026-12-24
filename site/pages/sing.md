@@ -16,8 +16,9 @@ Press **Karaoke** on **Now playing**. Move **Singer** to turn the voice down, or
 
 ## A party
 
-1. Open Housetune on a big screen, press **Party** on **Now playing**, then **Start**. The screen shows a code.
-2. Guests point their phone at the square on the screen, or open the address beside it. They type the code and a name, and pick songs. They need no account.
+1. Open Housetune on a big screen, press **Karaoke** on **Now playing**, then **Party**, then **Start**. The screen shows a code.
+2. Guests point their phone at the square on the screen, or open the address beside it and type the code. They choose a name and pick songs. They need no account.
+   To send it in a chat, press **Copy the link**. On a phone, press **Party** again to see the square and that button.
 3. Everybody gets a turn. The sound comes from the big screen only.
 
 **End the party** ends it, and the names are forgotten. For guests who are not in your tailnet, the side for invited people has to be on the internet: see [step 6 of the guide](../../docs/nas.md#6-let-invited-people-in-from-anywhere).

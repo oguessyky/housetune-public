@@ -8,6 +8,7 @@ import { linksIn } from "../lib/youtube.ts";
 import { ask, call, save, saved } from "./kept.ts";
 import { Resting } from "./Resting.tsx";
 import { SongRow } from "./Songs.tsx";
+import { Removed, Twins } from "./Tidy.tsx";
 import type { OpenMenu } from "./SongMenu.tsx";
 import { usePages } from "./usePages.ts";
 import type { Adding } from "./useAdding.ts";
@@ -15,14 +16,17 @@ import type { Player } from "./usePlayer.ts";
 
 type Coming = { total: number; ready: number; notice: string | null };
 type Now = { mark: string; here: number; coming: number; busy: boolean };
-type Props = { adding: Adding; player: Player; version: number; onSongs: () => void; onMenu: OpenMenu };
+type Props = { adding: Adding; player: Player; version: number; onSongs: () => void; onMenu: OpenMenu; onRemoved: (id: string) => void };
 const SAYS: Record<LinkState, string> = { saved: "Saved, not imported yet", waiting: "Waiting its turn", working: "Importing now", here: "In your music", failed: "Not imported" };
 const LOST = "That did not work. Is Housetune still running?";
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
+/** A search that finds nothing in one list may do so in the other. */
+const Nothing = ({ of, other, onOther }: { of: string; other: string; onOther: () => void }) => <p className="soft py-3">Nothing here matches “{of}”. <button className="quiet underline" onClick={onOther}>Look in {other}</button></p>;
+
 /** Everything that brings music in: where from, as what, and what came of it. */
-export function Import({ adding, player, version, onSongs, onMenu }: Props) {
-  const [from, setFrom] = useState<Source | null>(null), [shows, setShows] = useState<"here" | "coming">("here"), [now, setNow] = useState<Now | null>(null), [turn, setTurn] = useState(0);
+export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: Props) {
+  const [from, setFrom] = useState<Source | null>(null), [shows, setShows] = useState<"here" | "coming">("here"), [now, setNow] = useState<Now | null>(null), [turn, setTurn] = useState(0), [find, setFind] = useState("");
   const [text, setText] = useState(""), [note, setNote] = useState<string | null>(null), [sound, setSound] = useState(false);
   const picker = useRef<HTMLInputElement>(null), backup = useRef<HTMLInputElement>(null), here = useRef<number | null>(null);
   useEffect(() => { setSound(saved("import-as") === "sound"); }, []);
@@ -44,8 +48,9 @@ export function Import({ adding, player, version, onSongs, onMenu }: Props) {
   const first = useRef<string | null>(null);
   if (now && first.current === null) first.current = now.mark;
   const mark = `${now && now.mark !== first.current ? now.mark : ""} ${turn}`;
-  const links = usePages<Link, Coming>("/api/links", { only: "coming" }, "links", (l) => l.id, { version: mark, on: shows === "coming" });
-  const songs = usePages<Imported, { counts: Record<Source, number> }>("/api/imports", { from }, "songs", (s) => s.id, { version: `${version} ${mark}`, on: shows === "here" });
+  const q = find.trim() || null;
+  const links = usePages<Link, Coming>("/api/links", { only: "coming", q }, "links", (l) => l.id, { version: mark, wait: q ? 180 : 0, on: shows === "coming" });
+  const songs = usePages<Imported, { counts: Record<Source, number> }>("/api/imports", { from, q }, "songs", (s) => s.id, { version: `${version} ${mark}`, wait: q ? 180 : 0, on: shows === "here" });
   const coming = links.rows ?? [], list = links.more, counts = songs.more?.counts, brought = songs.rows;
 
   const start = async (ids: string[] | null, more: { video?: boolean; sound?: boolean } = { sound }) => {
@@ -60,7 +65,7 @@ export function Import({ adding, player, version, onSongs, onMenu }: Props) {
     if (get && answer.ids.length) await start(answer.ids); else { if (answer.added) setShows("coming"); setTurn((n) => n + 1); }
     setNote([!get && answer.added && `${answer.added} saved.`, answer.already && `${answer.already} already saved.`,
       answer.unknown.length && `Not a link to one song: ${answer.unknown.join(", ")}`].filter(Boolean).join(" ") || (answer.ids.length ? null : "No links were found in that."));
-    if (answer.ids.length) setText("");
+    if (answer.ids.length) { setText(""); setFind(""); }
   };
   const remove = async (id: string) => {
     const answer = await call(`/api/links/${id}`, { method: "DELETE" }).catch(() => null);
@@ -105,6 +110,9 @@ export function Import({ adding, player, version, onSongs, onMenu }: Props) {
           </div>
         )}
 
+        <Twins player={player} version={`${version} ${mark}`} onRemoved={onRemoved} />
+
+        <Removed version={`${version} ${mark}`} onBack={onSongs} />
         <details className="named backup"><summary>Backup of your links</summary>
           <p className="soft py-1 leading-relaxed">One small file with every link, title and author. It brings your links back if the server is ever lost.</p>
           <div className="flex flex-wrap items-center gap-3 py-2">
@@ -115,15 +123,16 @@ export function Import({ adding, player, version, onSongs, onMenu }: Props) {
         <input ref={backup} type="file" accept=".json,.txt" hidden aria-label="Choose an exported links file"
           onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) await keep(await file.text(), false); }} />
 
+        <input className="search finds" type="search" placeholder="Search what you imported" aria-label="Search what you imported" value={find} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setFind(""); }} />
         <div className="tabs" role="tablist" aria-label="What is listed">
-          {([["here", "In your music", all], ["coming", "Not in it yet", now?.coming]] as const).map(([is, says, many]) => (
+          {([["here", "In your music", q ? null : all], ["coming", "Not in it yet", q ? null : now?.coming]] as const).map(([is, says, many]) => (
             <button key={is} role="tab" aria-selected={shows === is} onClick={() => setShows(is)}>{says}{many !== null && many !== undefined && <span>{many}</span>}</button>))}
         </div>
 
         {shows === "coming" && <section role="tabpanel" className="coming" aria-label="Links that are not in your music yet">
-          {(list?.ready ?? 0) > 1 && <header><p className="soft">Saved, and waiting for you.</p><button className="switch" onClick={() => void start(null)}>Import all {list!.ready}</button></header>}
+          {!q && (list?.ready ?? 0) > 1 && <header><p className="soft">Saved, and waiting for you.</p><button className="switch" onClick={() => void start(null)}>Import all {list!.ready}</button></header>}
           {!links.rows && !failed && <Resting rows={4} square={0} />}
-          {links.rows?.length === 0 && <p className="soft py-3 leading-relaxed">Nothing is waiting. Links you paste stand here until their songs are in your music.</p>}
+          {links.rows?.length === 0 && (q ? <Nothing of={q} other="In your music" onOther={() => setShows("here")} /> : <p className="soft py-3 leading-relaxed">Nothing is waiting. Links you paste stand here until their songs are in your music.</p>)}
           <ul>{coming.map((l) => (
             <li key={l.id} data-is={l.state}>
               <span className="min-w-0">
@@ -141,7 +150,7 @@ export function Import({ adding, player, version, onSongs, onMenu }: Props) {
 
         {shows === "here" && <section role="tabpanel" aria-label="What was brought in">
           {!brought && !failed && <Resting rows={4} />}
-          {brought && all === 0 && <p className="soft py-3 leading-relaxed">Nothing yet. What you import is listed here, with where it came from and what kind of file it is.</p>}
+          {brought && all === 0 && (q ? <Nothing of={q} other="Not in it yet" onOther={() => setShows("coming")} /> : <p className="soft py-3 leading-relaxed">Nothing yet. What you import is listed here, with where it came from and what kind of file it is.</p>)}
           {brought && !!all && <>
             <div className="chips" role="group" aria-label="Show only what came from">
               <button aria-pressed={!from} onClick={() => setFrom(null)}>All <span>{all}</span></button>

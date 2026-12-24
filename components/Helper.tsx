@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { Fold } from "./Fold.tsx";
 import { ask, call } from "./kept.ts";
 
-type Help = { key: string | null; at: string | null; is: "ready" | "key" | "away" | null; tailnet: string | null };
+type State = "ready" | "key" | "away";
+type Help = { key: string | null; helpers: { at: string; is: State }[]; most: number; tailnet: string | null };
 const GET_IT = "https://github.com/oguessyky/housetune-public/releases/latest", MORE = "https://oguessyky.github.io/housetune-public/helper/";
-const STATES = { ready: "It is there, and gets the next song.", key: "It is there, but has another key. On that computer delete the file key.txt beside the start file, open the start file again, and paste the key from step 3.", away: "It is off, or not reachable. Is it on, with Docker Desktop and Tailscale running? Until it is back, the songs are done here." };
+const STATES: Record<State, string> = { ready: "Ready", key: "It has another key. On that computer delete the file key.txt beside the start file, open the start file again, and paste the key from step 3.", away: "Off, or not reachable. Docker Desktop and Tailscale have to run on it." };
+const stateOf = (all: Help["helpers"]) => { const ready = all.filter((h) => h.is === "ready").length; return !all.length ? "None yet" : all.length === 1 ? { ready: "Ready", key: "Needs its key", away: "Off" }[all[0].is] : `${ready} of ${all.length} ready`; };
 const Out = ({ to, children }: { to: string; children: string }) => <a className="underline" href={to} target="_blank" rel="noreferrer">{children}</a>;
 
 /** The key, hidden until someone looks, and the button that copies it. */
@@ -30,7 +33,7 @@ function Address({ busy, onUse }: { busy: boolean; onUse: (address: string) => v
   </form>;
 }
 
-/** Another computer that does the listening, because it is faster than the server, and how to set it up (D101). */
+/** Other computers that do the listening, because they are faster than the server (D108), and how to set one up (D101). */
 export function Helper() {
   const [help, setHelp] = useState<Help | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null);
   useEffect(() => { void ask<Help>("/api/helper").then(setHelp); }, []);
@@ -59,18 +62,18 @@ export function Helper() {
         </figure></div></li>
       <li><div><b>Type the address it shows</b>
         <p>At the end the window shows an address, such as 100.64.0.7.</p>
-        {help.at ? <p className="soft">It has one already. To use another computer, press Remove first.</p> : <Address busy={busy} onUse={(address) => void turn("PUT", { address })} />}</div></li>
+        <Address key={help.helpers.length} busy={busy} onUse={(address) => void turn("PUT", { address })} /></div></li>
     </ol>
     <p className="soft leading-relaxed">From then on it starts by itself with Docker Desktop. <Out to={MORE}>The same with more pictures, and how to stop it</Out></p>
   </>;
   return (
-    <div className="options">
-      <h2>A computer that helps</h2>
-      <p className="soft leading-relaxed">Every new song is listened to once, for its lyrics and for karaoke. This server does that by itself, slowly. A Windows PC or a Mac of yours is faster. When it is off, the songs are done here.</p>
-      {help.at && <div className="someone"><span className="min-w-0"><b className="block truncate">{help.at.replace(/^http:\/\//, "").replace(/:8000$/, "")}</b><span role="status" className="soft block text-sm">{help.is && STATES[help.is]}</span></span>
-        <span className="flex gap-4 text-sm"><button className="quiet" disabled={busy} onClick={() => void turn("GET")}>Look again</button><button className="quiet" disabled={busy} onClick={() => void turn("DELETE")}>Remove</button></span></div>}
-      {help.at ? <details className="named" open={help.is === "key"}><summary>How it is set up</summary>{steps}</details> : steps}
+    <Fold name="A computer that helps" state={stateOf(help.helpers)} calls={help.helpers.some((h) => h.is === "key")}>
+      <p className="soft leading-relaxed">A Windows PC or a Mac prepares songs faster than this server. Up to {help.most} can share the work. When all are off, the server does it.</p>
+      {help.helpers.map((h) => <div key={h.at} className="someone"><span className="min-w-0"><b className="block truncate">{h.at.replace(/^http:\/\//, "").replace(/:8000$/, "")}</b><span role="status" className="soft block text-sm">{STATES[h.is]}</span></span>
+        <button className="quiet text-sm" disabled={busy} aria-label={`Remove ${h.at.replace(/^http:\/\//, "")}`} onClick={() => void turn("DELETE", { address: h.at })}>Remove</button></div>)}
+      {help.helpers.length > 0 && <button className="quiet text-sm" disabled={busy} onClick={() => void turn("GET")}>{busy ? "Looking" : "Look again"}</button>}
+      {help.helpers.length < help.most && <details className="named" open={!help.helpers.length || undefined}><summary>{help.helpers.length ? "Add another computer" : "How to set one up"}</summary>{steps}</details>}
       <p role="status" className="text-sm" style={{ color: "var(--lamp)" }}>{note}</p>
-    </div>
+    </Fold>
   );
 }

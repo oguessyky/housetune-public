@@ -18,6 +18,20 @@ Search on the **Music** page by title, artist or album, as it is written or as i
 
 Press the three dots of a song, or hold it with your finger, to play it next, put it into a playlist, or correct its title and artist with **Edit details**.
 
+**Edit lyrics** is for a word that is wrong, or for a song that has no words yet: paste them there. Lines you leave alone keep their time.
+
+## Tidy up
+
+**Remove from your music** in the same menu takes a song out. You can put it back on the **Import** page, under **Removed songs**. Only there can its file be deleted for good.
+
+When a song seems to be there twice, **Import** says so and shows both. Listen to them, then remove one, or keep both.
+
+## Playlists
+
+Make one on the **Playlists** page, open it and press **Add songs**. A press puts a song in, and another takes it out again.
+
+Or press **Select** on the **Music** page and tick several songs. Then put them all into a playlist at once, new or old.
+
 ## Make it yours
 
 ![The settings: styles for the lyrics, and a preview that shows each one](../assets/pictures/settings.webp)

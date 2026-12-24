@@ -5,9 +5,9 @@ import { inSimple } from "./simple.ts";
 import { piecesOf } from "./singing.ts";
 
 export type SongDetails = { title: string; artist: string; album: string; duration: number | null };
-/** "video" is what someone wrote for the song's own video, below it or as its subtitles. "heard" is what YouTube or the listening AI wrote down, for a song nobody else has the words of.
+/** "own" is what the admin wrote (D113). "video" is what someone wrote for the song's own video, below it or as its subtitles. "heard" is what YouTube or the listening AI wrote down, for a song nobody else has the words of.
  *  `unsure`: some of it only one listener heard, so it was left out until a second one has listened too. */
-export type FoundLyrics = { source: "file" | "lrclib" | "video" | "heard" | "none"; raw: string | null; unsure?: true };
+export type FoundLyrics = { source: "own" | "file" | "lrclib" | "video" | "heard" | "none"; raw: string | null; unsure?: true };
 type Sources = { embedded: string | null; sidecar: string | null; online: boolean; fetch?: typeof fetch;
   heard?: (() => Promise<(Heard & By & { line?: number })[]>) | null; /** what a second listener heard; null when there was none yet */ again?: (() => Promise<Heard[] | null>) | null; sung?: (() => Promise<Stretch[] | null>) | null;
   /** What stands below its video, and its subtitles in the language that is sung. */ said?: (() => Promise<string | null>) | null; subtitles?: (() => Promise<Line[] | null>) | null;
