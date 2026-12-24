@@ -409,11 +409,12 @@ textarea.search { resize: vertical; }
   font-size: clamp(1.4rem, calc(74cqw * var(--wide) / var(--fit)), calc(12cqw * var(--wide))); line-height: 1.08; letter-spacing: -0.025em; transition: opacity 0.45s ease, translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .scene b { grid-area: 1 / 1; font-weight: inherit; }
-.scene .under-it { color: var(--help); -webkit-text-stroke: 0.15em var(--help); paint-order: stroke; filter: blur(0.045em); text-shadow: 0 0 0.2em var(--help), 0 0 0.55em var(--help); }
+.scene .under-it { color: var(--help); -webkit-text-stroke: 0.15em var(--help); paint-order: stroke; text-shadow: 0 0 0.2em var(--help), 0 0 0.55em var(--help); }
 .scene .dots i { box-shadow: 0 0 0.2em 0.05em var(--help), 0 0 0.6em 0.1em var(--help); }
 .spot[data-right="true"] .scene { margin-left: auto; text-align: right; }
 .scene[data-gone="true"], .scene[data-over="true"] { opacity: 0; translate: 0 -0.35em; }
 .scene span { display: inline-block; white-space: pre; opacity: 0; translate: 0 0.3em; filter: blur(0.12em); transition: opacity 0.5s ease, translate 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease; }
+.scene .under-it span { filter: none; transition: opacity 0.5s ease, translate 0.7s cubic-bezier(0.22, 1, 0.36, 1); }      /* one blur is enough (D123) */
 .scene span[data-here="true"] { opacity: 1; translate: 0 0; filter: none; }
 .scene span[data-held="true"] { font-size: 1.42em; line-height: 1; }
 .scene b:not(.under-it) span[data-held="true"] { color: var(--lamp); }
@@ -693,6 +694,14 @@ textarea.search { resize: vertical; }
   .tools .switch:hover:not(:disabled):not([aria-pressed="true"]) { background-color: transparent; color: var(--soft); }
   .key.play:hover:not(:disabled) { background: var(--lamp); }
 }
+/* a phone would redraw the glow in each picture of the move, and all of it is large there: the line grows, and its light is there at once (D123) */
+@media (pointer: coarse) {
+  .words .lyric { transition: color 0.6s ease, opacity 0.7s ease, scale 0.85s cubic-bezier(0.32, 0.08, 0.16, 1); }
+  .scene span { filter: none; transition: opacity 0.4s ease, translate 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+/* what moves behind everything rests with the song, and where the fluid lies over it nobody would see it (D123) */
+:root .house[data-playing="false"] :is(.still, .transport)::before, :root .house[data-playing="false"] :is(.still, .backdrop)::after, :root .house[data-playing="false"] .sleeve { animation-play-state: paused; }
+:root .house .still:has(+ .water)::before, :root .house .still:has(+ .water)::after { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .house, .lyric, .words .lyric, .spark, .spot, .scene, .scene span, .sing, .film, .veil, .tools, .singer, .transport, .dots i { transition: none; }
   .arrive, .playing-now, .said, .under, .resting, .wave, .backdrop, .lyric.now .spark svg, .pressed, .go-on { animation: none; }

@@ -5,6 +5,7 @@ import { Fluid } from "../lib/fluid.ts";
 import { SILENT, follow, type Sound, type Three } from "../lib/follow.ts";
 import type { Rhythm } from "../lib/rhythm.ts";
 import type { Hues, ThemeName, Tone } from "../lib/theme.ts";
+import { FINGERS } from "../lib/touch.ts";
 
 type Props = { hues: Hues; theme: ThemeName; tone: Tone; playing: boolean; analyser: () => AnalyserNode | null;
   rhythm: Rhythm | null; heard: () => number; onUnsupported: () => void };
@@ -24,9 +25,10 @@ export function Water({ hues, theme, tone, playing, analyser, rhythm, heard, onU
 
   useEffect(() => {
     const el = canvas.current!;
+    const small = matchMedia(FINGERS).matches, least = small ? 24 : 12;      // ms: 60 to 80 pictures a second are plenty, and on a phone, where they cost the most, 30 to 40
     let water: Fluid;
     try {
-      water = new Fluid(el, (navigator.hardwareConcurrency ?? 8) <= 4, live.current.hues, live.current.theme === "dark");
+      water = new Fluid(el, (navigator.hardwareConcurrency ?? 8) <= 4 || small, live.current.hues, live.current.theme === "dark");
     } catch (e) {
       console.warn("no fluid effect:", e);
       live.current.onUnsupported();
@@ -35,10 +37,10 @@ export function Water({ hues, theme, tone, playing, analyser, rhythm, heard, onU
     fluid.current = water;
     water.setLook(live.current.hues, live.current.theme === "dark", live.current.tone);
     const finder = new BeatFinder(), bands = new Uint8Array(1024);
-    let request = 0, last = 0, rest = 4, slow = 0, lead = 0;
+    let request = 0, waits: ReturnType<typeof setTimeout>, last = 0, rest = 4, slow = 0, lead = 0;
 
     const frame = (now: number) => {
-      if (now > last && now - last < 12) { request = requestAnimationFrame(frame); return; }   // 60 to 80 a second is plenty
+      if (now > last && now - last < least) { request = requestAnimationFrame(frame); return; }
       const real = (now - last) / 1000, dt = frameTime(now, last);
       last = now;
       let sound: Sound = SILENT;
@@ -62,7 +64,9 @@ export function Water({ hues, theme, tone, playing, analyser, rhythm, heard, onU
       slow = real > 1 / 38 && real < 0.5 ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 90 && !water.light) { water.setLight(true); slow = 0; }
       rest = live.current.playing ? 4 : rest - dt;
-      request = rest > 0 ? requestAnimationFrame(frame) : 0;
+      // a picture is asked for a little before it is due, so a fast screen is not kept awake for all of its own
+      request = rest > 0 ? 1 : 0;
+      if (request) waits = setTimeout(() => { request = requestAnimationFrame(frame); }, least - 6);
     };
     const wake = () => {
       rest = 4;
@@ -75,7 +79,7 @@ export function Water({ hues, theme, tone, playing, analyser, rhythm, heard, onU
     const lost = (e: Event) => { e.preventDefault(); live.current.onUnsupported(); };
     el.addEventListener("webglcontextlost", lost);
     return () => {
-      cancelAnimationFrame(request);
+      clearTimeout(waits); cancelAnimationFrame(request);
       size.disconnect();
       el.removeEventListener("webglcontextlost", lost);
       live.current.wake = () => {};

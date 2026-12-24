@@ -2,19 +2,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { activeLine, stepsAway, type Line } from "../lib/lrc.ts";
 import { EASE, GLIDE, wait } from "../lib/glide.ts";
+import { follow } from "../lib/pace.ts";
 import { Reading } from "../lib/reading.ts";
 import { Dots } from "./Dots.tsx";
 import { calm } from "./kept.ts";
 
-/** The line being sung, followed frame by frame. It is told a little early, so its move is over when the voice is there. */
+/** The line being sung. It is told a little early, so its move is over when the voice is there. */
 export function useNow(lines: { time: number }[] | null, heard: () => number, early = 0.3): number {
   const [now, setNow] = useState(-1);
   useEffect(() => {
     if (!lines) { setNow(-1); return; }
-    let request = 0;
-    const look = () => { setNow(activeLine(lines, heard() + early)); request = requestAnimationFrame(look); };
-    look();
-    return () => cancelAnimationFrame(request);
+    return follow(heard, (time) => setNow(activeLine(lines, time + early)), 40);
   }, [lines, heard, early]);
   return now;
 }
@@ -46,23 +44,23 @@ const SCROLLS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "
 export function Words({ look = "glow", lines, plain, heard, onSeek }: { look?: "glow" | "flow"; lines: Line[] | null; plain: string | null; heard: () => number; onSeek: (time: number) => void }) {
   const box = useRef<HTMLDivElement>(null), reader = useRef(new Reading()), back = useRef(0), now = useNow(lines, heard);
   const steps = useMemo(() => stepsAway(lines ?? [], now), [lines, now]);
-  const follow = useCallback(() => {
+  const settle = useCallback(() => {
     const el = box.current, at = Math.max(0, now), line = el?.querySelector<HTMLElement>(`[data-line="${at}"]`);
     if (!line || !el || reader.current.left(performance.now())) return;
     const top = el.scrollTop, high = el.clientHeight;
     el.scrollTop = line.offsetTop + line.offsetHeight / 2 - high * (look === "flow" ? 0.4 : 0.5);
     const by = Math.max(-high * 0.6, Math.min(high * 0.6, el.scrollTop - top)), from = el.scrollTop - high * 0.7, to = el.scrollTop + high * 1.7;
     if (!by || calm()) return;
-    // the column is at its new place at once, and each line glides there from where it was seen
-    for (const each of el.querySelectorAll<HTMLElement>("[data-line]")) {
-      if (each.offsetTop + each.offsetHeight < from || each.offsetTop > to) continue;
-      const still = parseFloat(getComputedStyle(each).translate.split(" ")[1] ?? "0") || 0;      // it may still be on its way
+    // the column is at its new place at once, and each line glides there from where it was seen. All are measured before any is moved: the browser lays the page out once then
+    const seen = [...el.querySelectorAll<HTMLElement>("[data-line]")].filter((each) => each.offsetTop + each.offsetHeight >= from && each.offsetTop <= to)
+      .map((each) => ({ each, still: parseFloat(getComputedStyle(each).translate.split(" ")[1] ?? "0") || 0 }));      // it may still be on its way
+    for (const { each, still } of seen) {
       each.getAnimations().filter((a) => a.id === "glide").forEach((a) => a.cancel());
       each.animate({ translate: [`0 ${by + still}px`, "0 0"] }, { id: "glide", duration: GLIDE, delay: wait(Number(each.dataset.line) - at), easing: EASE, fill: "backwards" });
     }
   }, [now, look]);
-  const latest = useRef(follow);
-  useEffect(() => { latest.current = follow; follow(); }, [follow, lines]);
+  const latest = useRef(settle);
+  useEffect(() => { latest.current = settle; settle(); }, [settle, lines]);
 
   // someone reading ahead is left alone, and a few seconds after their last scroll the song's own line comes back, also while it is paused
   const wake = useCallback(() => {

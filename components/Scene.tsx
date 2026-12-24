@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Line } from "../lib/lrc.ts";
+import { follow } from "../lib/pace.ts";
 import { ANY, LOOK, SPOTS, WIDE_SPOTS, heldWord, planLine, strengthOf, studyOf, type Plan, type Study } from "../lib/scene.ts";
 import { singing } from "../lib/singing.ts";
 import { Dots } from "./Dots.tsx";
@@ -64,17 +65,13 @@ function Shown({ shot, line, next, gone, heard }: { shot: Shot; line: Line; next
   const parts = useMemo(() => singing(line.text, line.time, next ?? line.time + 8, line.words), [line, next]), held = useMemo(() => heldWord(parts), [parts]);
   useEffect(() => {
     if (gone || line.until) return;
-    let request = 0;
-    const draw = () => {
-      const time = heard() + 0.12, el = box.current;
+    return follow(heard, (at) => {
+      const time = at + 0.12, el = box.current;
       if (el) {
         for (const layer of el.children) parts.forEach((p, i) => { (layer.children[i] as HTMLElement).dataset.here = String(time >= p.from); });
         el.dataset.over = String(time > parts.at(-1)!.to + LINGER);
       }
-      request = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(request);
+    }, 33);
   }, [parts, heard, gone, line]);
   const { x, y, w, h } = (shot.narrow ? WIDE_SPOTS : SPOTS)[shot.spot], percent = (v: number) => `${v * 100}%`;
   const place = { left: percent(x), top: percent(y), width: percent(w), height: percent(h), "--fit": Math.sqrt(weight(line.text)).toFixed(2), "--wide": w, "--shade": percent(Number(strengthOf(shot.shade).toFixed(3))), ...(shot.hue !== null && { "--hue": shot.hue.toFixed(0) }) } as CSSProperties;

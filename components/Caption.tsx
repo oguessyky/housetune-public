@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { captions } from "../lib/caption.ts";
 import type { Line } from "../lib/lrc.ts";
+import { follow } from "../lib/pace.ts";
 import { singing } from "../lib/singing.ts";
 import { Dots } from "./Dots.tsx";
 import { useNow } from "./Words.tsx";
@@ -12,14 +13,11 @@ export function Caption({ lines, heard, translate }: { lines: Line[]; heard: () 
   const first = all.findIndex((l) => l.text || l.until), at = now < 0 ? first : now, line = all[at], following = all[at + 1]?.time;
   const parts = useMemo(() => (line?.text ? singing(line.text, line.time, following ?? line.time + 8, line.words) : []), [line, following]);
   useEffect(() => {
-    let request = 0;
-    const draw = () => {
-      const time = heard() + 0.05;
+    if (!parts.length) return;
+    return follow(heard, (at) => {
+      const time = at + 0.05;
       parts.forEach((p, i) => (box.current?.children[i] as HTMLElement | undefined)?.style.setProperty("--sung", String(Math.min(1, Math.max(0, (time - p.from) / (p.to - p.from))))));
-      request = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(request);
+    }, 16);
   }, [parts, heard, line]);
   if (!line) return null;
   return (

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.5",
+    "date": "2026-12-25",
+    "server": [
+      "Jumping back in a song goes on after about a second: what was played is kept, and not loaded a second time.",
+      "The page works much less while a song plays, and hardly at all while it is paused. This is easier on a phone's battery.",
+      "Who listens stays signed in: the 90 days begin again each time Housetune is opened.",
+      "On a phone the words of Scene come without a blur, and the lyrics are drawn in a lighter way."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-24",
     "server": [

@@ -2,12 +2,12 @@
 // ready before the player asks for it. A browser by itself has some 10 seconds of a video. What it holds is in memory only.
 (() => {
   const PIECE = 1024 * 1024, AHEAD = 60, FIRST = 25, BEHIND = 10;      // bytes; seconds of what plays, of the next song, and of what was just heard
-  const MOST = 40 * PIECE, MOST_NEXT = 12 * PIECE, TRIES = 4;
+  const MOST = 40 * PIECE, MOST_NEXT = 12 * PIECE, HOLD = 96 * PIECE, TRIES = 4;      // HOLD: all of it, with what was played, for whoever jumps back (D125)
 
   /** `rest`: how long to wait before it is asked again. `quiet`: after how long without a word the player stands still. */
   self.makeAhead = ({ fetch, rest, quiet, late = 5000 }) => {
     const files = new Map();      // address -> { size, type, tag, pieces: number -> piece }
-    let wish = { now: [], next: [] }, told = 0, waited = 0, running = null;
+    let wish = { now: [], next: [] }, told = 0, waited = 0, running = null, ahead = null;
 
     const fileOf = (url) => { let f = files.get(url); if (!f) files.set(url, (f = { url, size: null, type: "", tag: null, pieces: new Map(), gone: false, asked: 0, near: 0 })); return f; };
     const drop = (f) => { for (const p of f.pieces.values()) p.stop.abort(); f.pieces.clear(); if (files.get(f.url) === f) files.delete(f.url); };
@@ -58,6 +58,8 @@
       if (!m) return null;
       const from = Number(m[1]), f = fileOf(url);
       f.asked = Date.now(); f.near = Math.floor(from / PIECE);
+      // after a jump the line is for the new place: what is still on its way for the old one is given up
+      if (ahead && !f.pieces.has(f.near) && (ahead.f === f ? Math.abs(ahead.n - f.near) > 1 : !wish.now.some((w) => w.url === ahead.f.url))) ahead.p.stop.abort();
       try { if (f.size === null) await wanted(f, Math.floor(from / PIECE), () => f.size !== null); } catch { if (f.size === null) files.delete(url); return null; }
       if (from >= f.size) return null;
       const to = Math.min(m[2] ? Number(m[2]) : f.size - 1, f.size - 1), headers = { "content-type": f.type, "accept-ranges": "bytes", "content-length": String(to - from + 1), "content-range": `bytes ${from}-${to}/${f.size}`, "cache-control": "no-store", ...(f.tag && { etag: f.tag }) };
@@ -111,15 +113,18 @@
       }
       return null;
     }
-    /** Lets go of what was played, and of songs that are not to come. */
+    const held = () => [...files.values()].reduce((n, f) => n + [...f.pieces.values()].reduce((m, p) => m + p.length, 0), 0);
+    /** Lets go of songs that are not to come, and of what is farthest from the place once it is too much. */
     function tidy() {
-      const { now, next } = spans(), all = [...now, ...next];
+      const { now, next } = spans(), all = [...now, ...next], far = [];
       for (const f of [...files.values()]) {
         const s = all.find((w) => w.url === f.url);
         if (!s) { if (Date.now() - f.asked > 3000) drop(f); continue; }      // a song that just began is asked for before it is told of
         const now = Date.now() - f.asked < 3000;      // after a jump the player is there before the page says so
-        for (const [n, p] of f.pieces) if (p.done && (n < s.first || n > s.last + 1) && !(now && Math.abs(n - f.near) <= 1)) f.pieces.delete(n);
+        for (const [n, p] of f.pieces) if (p.done && (n < s.first || n > s.last + 1) && !(now && Math.abs(n - f.near) <= 1)) far.push({ f, n, p, by: s.ahead ? Math.abs(s.ahead(n)) : Infinity });
       }
+      let much = held();
+      for (const { f, n, p } of far.sort((a, b) => b.by - a.by)) { if (much <= HOLD) break; f.pieces.delete(n); much -= p.length; }
     }
 
     function run() {
@@ -130,15 +135,15 @@
           const it = choose();
           if (!it) return;
           const p = piece(it.f, it.n);
-          await p.job;
-          if (!p.failed) missed = 0;
+          ahead = { ...it, p }; await p.job; ahead = null;
+          if (!p.failed) { missed = 0; tidy(); }
           else if (p.failed.final) it.f.gone = true;
           else { missed++; await rest(missed); }
         }
       })().finally(() => { running = null; });
     }
     function tell(what) { wish = what; told = Date.now(); tidy(); run(); }
-    return { answer, tell, idle: async () => { while (running) await running; }, held: () => [...files.values()].reduce((n, f) => n + [...f.pieces.values()].reduce((m, p) => m + p.length, 0), 0) };
+    return { answer, tell, idle: async () => { while (running) await running; }, held };
   };
 
   if (!self.clients) return;

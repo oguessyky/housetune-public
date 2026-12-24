@@ -41,11 +41,13 @@ export function door({ method, path, headers, secret, names, session: came, now,
   const why = refusal(method, headers, names);
   if (why) return { status: 403, error: why };
   const reads = method === "GET" || method === "HEAD", who = session?.person ?? `from ${homeOf(headers)}`, inside = session && { pass: session.person, session: session.id };
-  if (!path.startsWith("/api/")) return reads && (FILES.has(path) || isPage(path, "listen")) ? late(limits, "call", who, now) ?? { status: 200, ...inside } : NOT_HERE;
+  /** Whoever opens a page begins their days anew in this browser too: `until` in the database moves on by itself (D123). */
+  const stays = session && !guests && { cookie: cookieFor(sessionIn(headers)!, headers) };
+  if (!path.startsWith("/api/")) return reads && (FILES.has(path) || isPage(path, "listen")) ? late(limits, "call", who, now) ?? { status: 200, ...inside, ...(!FILES.has(path) && stays) } : NOT_HERE;
   if (OPEN[reads ? "GET" : method]?.test(path)) return { status: 200, ...inside };      // tries to sign in are counted where they are looked at
 
   if (!session) return { status: 401, error: "Sign in first." };
-  if (reads && path === (guests ? "/api/party/guest/session" : "/api/session")) return late(limits, "call", who, now) ?? { status: 200, ...inside };
+  if (reads && path === (guests ? "/api/party/guest/session" : "/api/session")) return late(limits, "call", who, now) ?? { status: 200, ...inside, ...stays };
   const media = reads && MEDIA.test(path);
   if (!media && !(guests ? GUESTS[reads ? "GET" : method] : reads ? READS : SENDS[method])?.test(path)) return NOT_HERE;
   if (!media && !tokenFits(secret, session.id, headers.get("authorization"), now)) return { status: 401, error: "This was not asked for by Housetune's own page. Open the page again." };

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { EASE, GLIDE } from "../lib/glide.ts";
 import type { Line } from "../lib/lrc.ts";
+import { follow } from "../lib/pace.ts";
 import { turnsOf, turnsShown } from "../lib/voices.ts";
 import { Dots } from "./Dots.tsx";
 import { calm } from "./kept.ts";
@@ -30,15 +31,12 @@ export function Karaoke({ lines, heard }: { lines: Line[]; heard: () => number }
   }, [shown]);
 
   useEffect(() => {
-    let request = 0;
     const parts = turns[at]?.rows.flatMap((r) => r.parts) ?? [];
-    const draw = () => {
-      const time = heard() + 0.05, words = box.current?.querySelectorAll<HTMLElement>('[data-is="now"] [data-text]');
+    if (!parts.length) return;
+    return follow(heard, (place) => {
+      const time = place + 0.05, words = box.current?.querySelectorAll<HTMLElement>('[data-is="now"] [data-text]');
       parts.forEach((p, i) => words?.[i]?.style.setProperty("--sung", String(Math.min(1, Math.max(0, (time - p.from) / (p.to - p.from))))));
-      request = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(request);
+    }, 16);
   }, [turns, at, heard]);
 
   return (

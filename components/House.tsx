@@ -205,7 +205,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const theme = themeOf(lit, tone), other: ThemeName = theme === "dark" ? "light" : "dark", times = timesOf(tone);
   const isAt = (to: string) => (to === "/" ? here : path === to || path.startsWith(`${to}/`));
   return (
-    <main ref={house} className="house" style={style} data-full={full} data-idle={idle} data-next={next} data-here={here} data-bare={bare} data-party={!!party.party}>
+    <main ref={house} className="house" style={style} data-full={full} data-idle={idle} data-playing={playing} data-next={next} data-here={here} data-bare={bare} data-party={!!party.party}>
       <nav className="nav" aria-label="Pages">
         <p className="brand">Housetune</p>
         {PLACES.map(([to, icon, name], i) => (
