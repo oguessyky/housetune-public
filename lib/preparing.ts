@@ -14,3 +14,5 @@ export function stateOf({ away, total, ready, waiting }: Counts): string {
   if (away && waiting) return `${said} The listener is not answering just now. The rest goes on when it is back.`;
   return waiting ? said : `${said} ${total - ready} ${total - ready === 1 ? "was" : "were"} not asked for yet.`;
 }
+/** Whether the page asks again by itself: as long as songs wait. One that is away comes back without a word, so then too. */
+export const looksAgain = (now: Counts | null) => !!now?.waiting;

@@ -9,6 +9,7 @@ import { artistPage, isNow, pageOf } from "../lib/pages.ts";
 import { paletteOf } from "../lib/palette.ts";
 import type { Song } from "../lib/songs.ts";
 import { COLD, apart, restingOf, songHues, themeOf, timesOf, toneOf, type Hues, type ThemeName, type Tone, type ToneName } from "../lib/theme.ts";
+import { FINGERS } from "../lib/touch.ts";
 import { backgroundOf, styleOf, type Background, type Style } from "../lib/settings.ts";
 import { ADMIN } from "../lib/side.ts";
 import { Artists, OneArtist } from "./Artists.tsx";
@@ -192,8 +193,8 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const reads = !!song && (words || karaoke) && !!(lines || lyrics?.plain), scene = look === "scene" && !!lines && !karaoke, low = look === "caption" && !!lines && !karaoke, column = !karaoke && (look !== "flow" || !lines) && !scene && !low;
   /** Nothing to read, and no video or fluid to see: on a phone the cover is the picture then (D100). With a subtitle there is room for both. */
   const bare = here && !next && !!song && !showFilm && behind === "cover" && (low ? reads : words || karaoke ? !!lyrics && !reads : true);
-  /** The picture is a large play button; what stands on it has its own use. */
-  const onPress = (e: React.MouseEvent) => { if (!song || (e.target as HTMLElement).closest("button, a, input, label, .tools, .note")) return;
+  /** With a mouse the picture is a large play button; what stands on it has its own use. On a phone only the button at the bottom is one (D102). */
+  const onPress = (e: React.MouseEvent) => { if (!song || matchMedia(FINGERS).matches || (e.target as HTMLElement).closest("button, a, input, label, .tools, .note")) return;
     setPressed((p) => ({ n: (p?.n ?? 0) + 1, plays: !playing })); void toggle(); };
   const theme = themeOf(lit, tone), other: ThemeName = theme === "dark" ? "light" : "dark", times = timesOf(tone);
   const isAt = (to: string) => (to === "/" ? here : path === to || path.startsWith(`${to}/`));

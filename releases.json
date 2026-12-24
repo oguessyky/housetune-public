@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.2",
+    "date": "2026-12-24",
+    "server": [
+      "A line that the published lyrics skip is taken from the subtitles of the song's own video.",
+      "On a phone only the button at the bottom plays and pauses. A press on the picture does nothing there.",
+      "Settings notices by itself when the listener is back."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.1",
     "date": "2026-12-24",
     "server": [

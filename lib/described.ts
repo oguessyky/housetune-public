@@ -1,6 +1,8 @@
+import { pinyin } from "pinyin-pro";
 import type { Line } from "./lrc.ts";
 import { piecesOf } from "./singing.ts";
 import { voiced, type Stretch } from "./align.ts";
+import { inSimple, isSimple } from "./simple.ts";
 
 // Below a video there are often its lyrics, between links and thanks. Whether they are what is sung is told by lib/lyrics.ts.
 
@@ -38,4 +40,50 @@ export function everyLine(written: Line[], heard: Line[], sung: Stretch[] | null
     if (at >= 0 && sung?.some(([from, to]) => at >= from - 0.5 && at < to)) more.push({ time: at, text });      // before the first or after the last: only where someone sings
   });
   return [...heard, ...more].sort((a, b) => a.time - b.time).filter((l, i, all) => !i || l.time > all[i - 1].time);
+}
+
+/** A line as it sounds, piece by piece: a Chinese sign may be written in two ways, or be another one that sounds the same. A remark in brackets is left out. */
+function soundsOf(text: string): string[] {
+  const own = text.replace(/[(（[][^)）\]]*[)）\]]/gu, " ");
+  return piecesOf(/[\p{L}\p{N}]/u.test(own) ? own : text).flatMap((p) => {
+    const k = p.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    return /^\p{Script=Han}+$/u.test(k) ? pinyin(inSimple(k), { toneType: "none", type: "array" }) : k ? [k] : [];
+  });
+}
+/** How many pieces two lines have in common, in their order. */
+function shared(a: string[], b: string[]): number {
+  const row = new Uint16Array(b.length + 1);
+  for (const one of a) for (let j = 1, last = 0; j <= b.length; j++) { const was = row[j]; row[j] = one === b[j - 1] ? last + 1 : Math.max(was, row[j - 1]); last = was; }
+  return row[b.length];
+}
+const within = (a: string[], b: string[]) => a.length > 0 && b.length > 0 && ` ${b.join(" ")} `.includes(` ${a.join(" ")} `);
+/** Whether two lines are the same words, also when one of them is a part of the other. */
+const alike = (a: string[], b: string[]) => within(a, b) || within(b, a) || shared(a, b) >= Math.max(1, Math.max(a.length, b.length) * 0.6);
+/** Whether most of a line stands in another one. */
+const stands = (a: string[], b: string[]) => !a.length || alike(a, b) || shared(a, b) >= a.length * 0.6;
+
+/** Published lyrics that fit, with the lines they skip: the subtitles of the song's own video have them (D103). Only one that stands between two
+ *  lines both have, where the published ones have nothing, where someone sings, and where there is room. */
+export function withMissing(found: Line[], written: Line[], sung: Stretch[] | null): Line[] {
+  const theirs = written.filter((l) => l.text), ours = found.filter((l) => l.text), n = theirs.length, m = ours.length, [say, are] = [theirs, ours].map((of) => of.map((l) => soundsOf(l.text)));
+  const same = say.map((a) => are.map((b) => alike(a, b))), most = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) most[i][j] = Math.max(most[i + 1][j], most[i][j + 1], same[i][j] ? most[i + 1][j + 1] + 1 : 0);
+  if (most[0][0] < Math.max(4, Math.min(n, m) * 0.6)) return found;                 // other words, or a translation
+  const both: [number, number][] = [];
+  for (let i = 0, j = 0; i < n && j < m;) if (same[i][j] && most[i][j] === most[i + 1][j + 1] + 1) both.push([i++, j++]); else if (most[i + 1][j] >= most[i][j + 1]) i++; else j++;
+  const more: Line[] = [], simple = isSimple(ours.map((l) => l.text).join(""));
+  for (const [k, [i, j]] of both.entries()) {
+    const [to, next] = both[k + 1] ?? [];
+    if (to === undefined || to === i + 1 || next !== j + 1) continue;
+    const a = ours[j], b = ours[next], pace = (b.time - a.time) / Math.max(0.01, theirs[to].time - theirs[i].time);
+    let end = Math.max(a.time, a.words?.at(-1)?.at ?? 0) + 0.2;
+    for (let t = i + 1; t < to; t++) {
+      const { text, time } = theirs[t], at = Math.max(end, a.time + (time - theirs[i].time) * pace);
+      if (!isLine(text) || /^[(（[].*[)）\]]$/u.test(text) || stands(say[t], are[j]) || stands(say[t], are[next]) || b.time - at < Math.max(0.6, piecesOf(text).length * 0.12)) continue;
+      if (sung && !sung.some(([from, till]) => Math.min(till, b.time) - Math.max(from, at - 0.3) > 0.3)) continue;
+      more.push({ time: at, text: simple ? inSimple(text) : text });
+      end = at + 0.5;
+    }
+  }
+  return more.length ? [...found, ...more].sort((x, y) => x.time - y.time) : found;
 }

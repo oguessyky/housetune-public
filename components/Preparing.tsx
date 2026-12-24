@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doing, stateOf, type Prepared, type Preparing as Listening } from "../lib/preparing.ts";
+import { doing, looksAgain, stateOf, type Prepared, type Preparing as Listening } from "../lib/preparing.ts";
 import { ask } from "./kept.ts";
 
 type Learned = { on: boolean; before: number; after: number; lines: number; songs: number; learning: boolean; needs: { lines: number; songs: number } };
@@ -33,7 +33,7 @@ function Progress({ of }: { of: Listening }) {
 
 /** What the listening AI does, in the settings of the admin's side. In a file of its own, so listeners are not sent it. */
 export function Preparing() {
-  const [ears, setEars] = useState<Listening | null>(null), busy = !!ears?.waiting && !ears.away;
+  const [ears, setEars] = useState<Listening | null>(null), busy = looksAgain(ears);
   useEffect(() => {
     let gone = false;
     const look = () => void ask<Listening>("/api/listen").then((a) => { if (!gone && a) setEars(a); });

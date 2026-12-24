@@ -1,5 +1,5 @@
 import { agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
-import { everyLine, lyricsIn } from "./described.ts";
+import { everyLine, lyricsIn, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 import { inSimple } from "./simple.ts";
 import { piecesOf } from "./singing.ts";
@@ -15,7 +15,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 10;
+export const FOUND_BY = 11;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const MOST_SEARCHES = 10, LIBRARY = "https://lrclib.net/api";
 const NOISE = /\b(official|music video|lyrics?( video)?|audio|video|mv|m\/v|visuali[sz]er|hd|hq|4k|full( ver(sion)?)?|live( at .*)?|concert|best|performance|ost|soundtrack|(ep|episode|ver(sion)?)\.?\s*\d+(\.\d+)*|(feat|ft)\.? .*)(?=\W|$)/gi;
@@ -124,7 +124,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }) };
     };
     if (own) return whole("video", await others(own));
-    if (found) return whole("lrclib", await others(found.lines));
+    if (found) return whole("lrclib", await others(subtitles ? withMissing(found.lines, subtitles, sung) : found.lines));
 
     const named = (e: Entry) => {
       const its = fold(e.trackName ?? "");

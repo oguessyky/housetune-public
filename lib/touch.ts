@@ -10,3 +10,6 @@ export function swipeOf(x: number, y: number, ms: number): "left" | "right" | "u
   if (far < 45 || aside > far * 0.6 || ms > 800) return null;
   return Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
 }
+
+/** Where the song is held in a hand: the layout for phones, and whatever has no mouse. The picture is no play button there (D102). */
+export const FINGERS = "(hover: none), (max-width: 860px)";
