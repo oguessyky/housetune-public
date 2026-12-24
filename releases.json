@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.1",
+    "date": "2026-12-24",
+    "server": [
+      "A new layout on phones: the words in the middle, a large cover without them, and one player that is easy to press.",
+      "On a phone Lyrics, Karaoke and Party no longer fade, so a press on them never pauses the song.",
+      "Settings says step by step how to set up a computer that helps."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-24",
     "server": [

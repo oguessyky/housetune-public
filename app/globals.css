@@ -192,6 +192,17 @@ button { cursor: pointer; }
 .mini[data-mini="pastel"] { background: radial-gradient(circle at 24% 30%, oklch(0.92 0.09 90) 0 0.5rem, transparent 0.56rem), radial-gradient(circle at 30% 120%, oklch(0.88 0.075 150) 1.9rem, transparent 1.95rem), radial-gradient(circle at 78% 130%, oklch(0.88 0.07 340) 2.5rem, transparent 2.55rem), oklch(0.95 0.035 220); }
 .option input { appearance: none; width: 1.25rem; height: 1.25rem; margin: 0.12rem 0 0; border: 2px solid var(--soft); border-radius: 50%; cursor: inherit; }
 .option input:checked { border: 0.4rem solid var(--lamp); }
+/* a guide inside the app: numbered steps, with what each one needs in it */
+.steps { display: grid; gap: 1.5rem; margin: 0; padding: 1rem 0; list-style: none; counter-reset: step; line-height: 1.6; }
+.steps > li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.9rem; counter-increment: step; }
+.steps > li::before { content: counter(step); display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--rail); font-weight: 700; line-height: 1; }
+.steps > li > div { display: grid; gap: 0.35rem; min-width: 0; }
+.steps > li > div > b { font-size: 1.05rem; line-height: 1.9rem; }
+.window { display: grid; gap: 0.2rem; margin: 0.6rem 0 0; padding: 2.2rem 1rem 1rem; border: 1px solid var(--rail); border-radius: 10px; background: linear-gradient(var(--rail) 1.4rem, var(--wall) 0); font-size: 0.875rem; }
+.window samp, .window strong { font-family: ui-monospace, Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+.window strong { margin-top: 0.5rem; font-size: 1.15rem; }
+.window i { font-style: normal; font-weight: 600; color: var(--lamp); }
+.window i + samp { margin-top: 0.5rem; }
 /* ---- people, and what they ask for ---- */
 .someone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; min-height: 3.5rem; padding: 0.5rem 0; border-top: 1px solid var(--rail); }
 .wish { display: grid; gap: 0.2rem; padding: 0.6rem 0; border-top: 1px solid var(--rail); }
@@ -216,7 +227,7 @@ button { cursor: pointer; }
 .record header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.1rem; padding: 0.5rem 0 0.75rem; }
 .search {
   width: 100%; background: transparent; border: 0; border-bottom: 2px solid var(--rail); padding: 0.6rem 0;
-  font-size: 1.05rem;
+  font-size: 1.05rem; text-overflow: ellipsis;
 }
 textarea.search { resize: vertical; }
 .search::placeholder { color: var(--soft); opacity: 1; }
@@ -368,6 +379,9 @@ textarea.search { resize: vertical; }
 .under[data-next="true"] { color: color-mix(in srgb, var(--ink) 62%, transparent); }
 .stage[data-low="true"] .veil, .stage[data-low="true"] .shade { mask-image: linear-gradient(0deg, black 42%, transparent 78%); }
 .stage[data-low="true"] .sleeve { left: 50%; top: 36%; width: min(30cqw, 46cqh); }
+/* a song without a cover: a quiet one, on a phone, where the cover is the picture */
+.sleeve.none { display: none; place-items: center; background: var(--rail); color: var(--soft); }
+.which { display: contents; }
 
 /* ---- karaoke ---- */
 .karaoke { --side: clamp(1.5rem, 6cqw, 6rem); --big: clamp(2.1rem, 6.4cqw, 5.6rem); --wide: min(18 * var(--big), 100cqw - 2 * var(--side)); position: absolute; inset: 0; display: grid; align-content: center; gap: 1.4rem; padding: 4rem var(--side); }
@@ -462,64 +476,147 @@ textarea.search { resize: vertical; }
 .house[data-full="true"][data-idle="true"] .transport:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; }
 
+/* ---- on a phone (D100): one picture from edge to edge, and the player under it without a bar of its own ---- */
 @media (max-width: 860px) {
   .house, .house[data-next="true"] { grid-template: "view" minmax(0, 1fr) "transport" auto "nav" auto / minmax(0, 1fr); }
-  .upnext { grid-area: view; z-index: 1; padding: 1rem 1rem 1.5rem; }
+  .upnext { grid-area: view; z-index: 1; padding: 1.25rem 1.25rem 1.5rem; }
   .gate { grid-template: "view" minmax(5rem, 1fr) "way" auto / minmax(0, 1fr); }
   .welcome { justify-content: flex-start; padding: 1.5rem 1.5rem max(2rem, env(safe-area-inset-bottom)); }
   .welcome .brand { display: block; margin: 0; }
-  .place .badge { position: absolute; margin: -0.35rem 0 0 1.4rem; }
-  .place { position: relative; }
-  .nav { flex-direction: row; justify-content: space-around; gap: 0; padding: 0.25rem 0.5rem max(0.25rem, env(safe-area-inset-bottom)); }
+  /* pages: the three used most, and the menu */
+  .nav { background: var(--floor); flex-direction: row; justify-content: space-around; gap: 0; padding: 0.25rem 0.5rem max(0.35rem, env(safe-area-inset-bottom)); }
   .brand, .going { display: none; }
-  .place { flex-direction: column; justify-content: center; gap: 0.1rem; min-height: 48px; padding: 0.2rem 0.25rem; font-size: clamp(0.65rem, 3vw, 0.75rem); white-space: nowrap; }
+  .place { position: relative; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.25rem; padding: 0.2rem 0.25rem; font-size: 0.75rem; line-height: 1.2; white-space: nowrap; }
+  .place svg { width: 1.5rem; height: 1.5rem; }
   .place[aria-current="page"] { background: none; }
-  .sheet { padding: 1.25rem 1rem 2rem; }
-  .pick { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .place .badge { position: absolute; margin: -0.35rem 0 0 1.4rem; }
+  .place.rare, .place.theme { display: none; }
+  .place.rest-of { display: flex; }
+  .sheet { padding: 1.5rem 1.25rem 2rem; }
+  .sheet h1, .title { font-size: 2rem; }
+  .head .search { min-height: 3rem; padding: 0 1rem; font-size: 1rem; border-color: transparent; border-radius: 12px; background: var(--wall); }
+  .head .search:focus { border-color: var(--lamp); }
+  .pick, .brought .pick, .record .pick { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .page .pick .cover { width: 48px !important; height: 48px !important; }
   .album { display: none; }
+  .pick .length { display: none; }
   .paste-row .switch.strong { margin-left: auto; }
   .getting { white-space: normal; max-width: 5.5rem; text-align: right; }
+  .quiet { min-height: 44px; }
+  .chooser { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .preview { position: relative; top: 0; }
   /* a menu comes up from the edge the thumb is at */
   .menu { left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto; max-height: 75dvh !important; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 1rem 0.75rem max(1rem, env(safe-area-inset-bottom)); }
   .menu::backdrop { background: oklch(0.1 0.01 235 / 0.45); }
   .choice { min-height: 50px; }
-  .house[data-full="true"] { --up: calc(11rem + var(--ground, 0rem)); }
-  .singer { left: 0.75rem; max-width: calc(100% - 1.5rem); }
-  .transport { grid-template-columns: minmax(0, 1fr) auto; padding: 0.7rem 1rem 1rem; }
+
+  /* the player: what plays, its line, and the buttons with play in the middle */
+  .transport { position: relative; }
   .volume { display: none; }
-  .playing-now { grid-column: 1 / -1; }
   .playing-now > .key { margin-left: auto; }
-  .controls { justify-self: start; }
-  /* away from the song itself the player is one slim row: what plays, pause and next */
-  .house[data-here="false"] .transport { grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.5rem; padding: 0 0.75rem 0.5rem; }
-  .house[data-here="false"] .seek { grid-template-columns: 1fr; }
+  .house[data-here="true"] .transport { grid-template-columns: minmax(0, 1fr) auto; gap: 0; padding: 0.25rem max(1.25rem, calc((100% - 34rem) / 2)) 0.9rem; }
+  .house[data-here="true"] .playing-now { grid-area: 1 / 1; gap: 0.85rem; min-height: 3.5rem; }
+  .house[data-here="true"] .playing-now p:first-child { font-family: var(--font-lyric); font-weight: 700; font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.015em; }
+  .house[data-here="true"] .playing-now p + p { font-size: 1rem; }
+  .house[data-here="true"] .more { grid-area: 1 / 2; margin-right: -0.6rem; }
+  .house[data-here="true"] .seek { grid-area: 2 / 1 / auto / -1; grid-template: "box box" auto "from to" auto / 1fr 1fr; gap: 0; padding-top: 0.35rem; }
+  .house[data-here="true"] .seek-box { grid-area: box; }
+  .house[data-here="true"] .seek > :first-child { grid-area: from; text-align: left; }
+  .house[data-here="true"] .seek > :last-child { grid-area: to; text-align: right; }
+  .house[data-here="true"] .controls { grid-area: 3 / 1 / auto / -1; justify-content: space-between; margin: 0.5rem -0.5rem 0; }
+  .house[data-here="true"] .controls .key { width: 3.25rem; height: 3.25rem; }
+  .house[data-here="true"] .controls .key > svg { width: 1.9rem; height: 1.9rem; }
+  .house[data-here="true"] .controls .mark > svg { width: 1.4rem; height: 1.4rem; }
+  .house[data-here="true"] .key.play { width: 4.25rem; height: 4.25rem; }
+  .house[data-here="true"] .key.play > svg { width: 2.1rem; height: 2.1rem; }
+  /* the quiet themes: the picture runs into the player. The others have ground of their own there, and draw it themselves */
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .house[data-here="true"] { --ground: 1.5rem; }
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .house[data-here="true"][data-next="false"] .transport::before { content: ""; position: absolute; inset: auto 0 100%; height: 6rem; background: linear-gradient(transparent, color-mix(in srgb, var(--floor) 18%, transparent) 30%, color-mix(in srgb, var(--floor) 62%, transparent) 65%, var(--floor)); pointer-events: none; }
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .row[data-now="true"] { background: var(--wall); color: var(--ink); }
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .row[data-now="true"] :is(.font-semibold, .has) { color: var(--lamp); }
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .row[data-now="true"] :is(.soft, .key) { color: var(--soft); }
+
+  /* away from the song the player is one thin row: what plays, pause and next. A press on it opens the song */
+  .house[data-here="false"] .transport { grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.5rem; padding: 0.5rem 0.75rem; }
+  .house[data-here="false"] .playing-now .cover { width: 44px !important; height: 44px !important; }
+  .house[data-here="false"] .controls { grid-area: 1 / 2; }
+  .house[data-here="false"] .playing-now > .key, .house[data-here="false"] .controls .mark, .house[data-here="false"] .controls [aria-label="Previous song"], .house[data-here="false"] .more { display: none; }
+  .house[data-here="false"] .key.play { width: 2.75rem; height: 2.75rem; margin: 0; }
+  :root:is([data-tone="ocean"], [data-tone="pastel"], [data-tone="starlight"], [data-tone="galaxy"]) .house[data-here="false"] .key.play { scale: 0.76; margin: -0.55rem; }      /* theirs are pictures, drawn larger */
+  .house[data-here="false"] .seek { grid-area: auto; position: absolute; left: 0; right: 0; bottom: 0; display: block; pointer-events: none; }
   .house[data-here="false"] .seek > :not(.seek-box), .house[data-here="false"] .shape { display: none; }
-  .house[data-here="false"] .seek-box { height: 22px; }
-  .house[data-here="false"] .playing-now { grid-column: 1; }
-  .house[data-here="false"] .controls .mark, .house[data-here="false"] .controls [aria-label="Previous song"], .house[data-here="false"] .more { display: none; }
-  .house[data-here="false"] .key.play { width: 2.75rem; height: 2.75rem; }
+  .house[data-here="false"] .seek-box, .house[data-here="false"] .seek .slider { display: block; height: 3px; }
+  .house[data-here="false"] .seek .slider { --size: 0px; }
+  .house[data-here="false"] .seek .slider::-webkit-slider-runnable-track { height: 3px; border-radius: 0; }
   /* there the button is near the edge */
   .house[data-here="false"] .go-on { --tail: 4.125rem; left: auto; right: -2.75rem; translate: none; }
-  .quiet { min-height: 44px; }
+
+  /* the picture: the words in the middle of it, and without words the cover */
   .stage { --column: 100%; }
   .frame { display: none; }
-  .words { padding: 0 1.5rem 0 2.5rem; }
-  .words.flow { padding: 0 1.25rem; }
+  .words:not(.flow) { padding: 0 2.1rem; }
+  .words:not(.flow) .lyric { margin-inline: auto; text-align: center; transform-origin: center; font-size: clamp(1.6rem, 7.6cqw, 2.6rem); }
+  .words:not(.flow) .rest:has(.dots) { justify-content: center; }
+  .words.flow { padding: 0 1.5rem; }
+  .words, .words.flow { mask-image: linear-gradient(transparent 3.75rem, black max(8rem, 28%), black 74%, transparent 96%); }
+  .resting-words { padding: 0 1.5rem; }
+  .resting-words span { justify-content: center; }
   .sleeve { display: none; }
-  .place.rare, .place.theme { display: none; }
-  .place.rest-of { display: flex; }
-  .chooser { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .preview { position: relative; top: 0; }
+  /* in the middle of what is free: under the buttons, and over the ground or what is said there */
+  .house[data-bare="true"] .stage:has(.note) { --foot: 5rem; }
+  .house[data-bare="true"] .sleeve { display: grid; left: 50%; top: calc((100% + 3.5rem - var(--foot, 0rem) - var(--ground, 0rem)) / 2); width: min(80cqw, calc(100cqh - 6.5rem - var(--foot, 0rem) - var(--ground, 0rem))); }
+  .house[data-bare="true"] .stage[data-low="true"] .sleeve { top: calc(33% + 1.5rem); width: min(62cqw, 48cqh); }
+  .house[data-bare="true"] .playing-now .art { display: none; }
   .spot { left: 5% !important; width: 90% !important; }
-  .scene { font-size: clamp(1.5rem, calc(62cqw / var(--fit)), 9cqw); }
-  .tools { top: 0.6rem; left: 0.6rem; max-width: calc(100% - 1.2rem); gap: 0; }
-  .tools .switch { padding: 0.3rem 0.55rem; min-height: 40px; }
+  .scene { font-size: clamp(1.5rem, calc(62cqw / var(--fit)), min(9cqw, 18cqh)); }
+  .karaoke { --big: clamp(2.1rem, 9.6cqw, 4rem); }
+  .house[data-party="true"] .karaoke { padding-bottom: calc(8.5rem + var(--ground, 0rem)); }
+  .singer { left: 1.25rem; right: 1.25rem; max-width: 34rem; margin-inline: auto; }
+  .singer .slider { flex: 1; width: auto; min-width: 0; }
+  .note { left: 1.25rem; right: 1.25rem; max-width: none; width: fit-content; margin-inline: auto; border-radius: 1.25rem; text-align: center; text-wrap: balance; }
+
+  /* what is shown: one control over the whole width. It stays, so a press where one is always presses it */
+  .tools { top: max(0.75rem, env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; justify-content: space-between; padding: 0; background: none; pointer-events: none; }
+  .house:not([data-full="true"][data-idle="true"]) .tools > * { pointer-events: auto; }
+  .house[data-full="false"][data-idle="true"] .tools:not(:has(:focus-visible)) { opacity: 1; pointer-events: none; }
+  .which, .tools > .key { background: color-mix(in srgb, var(--floor) 80%, transparent); }
+  .which { display: flex; border-radius: 99px; }
+  .tools .switch { min-height: 2.75rem; padding: 0 clamp(0.6rem, 3.4vw, 1rem); border-width: 4px; background-clip: padding-box; }
+  .tools .switch[aria-pressed="true"] { border-color: transparent; background-color: var(--rail); color: var(--ink); font-weight: 600; }
+  .tools > .key { width: 2.75rem; height: 2.75rem; }
+  .tools > .timing { display: none; }
+  .house[data-full="true"] { --up: calc(12.75rem + var(--ground, 0rem)); }
+}
+/* on its side there is little height: the player is one row with the line over it, and the pages stand beside it */
+@media (max-width: 860px) and (max-height: 520px) {
+  .house, .house[data-next="true"] { grid-template: "nav view" minmax(0, 1fr) "nav transport" auto / 5rem minmax(0, 1fr); }
+  .nav { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.25rem; }
+  .place { flex: none; font-size: 0.7rem; }
+  .karaoke { --big: clamp(1.6rem, 15cqh, 3rem); gap: 0.6rem; padding: 4rem 1.5rem 0.5rem; }
+  .house[data-party="true"] .karaoke { padding-bottom: 0.5rem; }
+  .house .join:not([data-alone="true"]) { bottom: calc(0.5rem + var(--ground, 0rem)); }
+  .singer { top: 0.75rem; bottom: auto; left: 23rem; right: 4.25rem; margin: 0; }
+  :root .house[data-here="true"][data-next="false"] .transport::before { max-height: 3rem; }
+  .house[data-here="true"] .transport { grid-template-columns: minmax(0, 1fr) auto auto; padding: 0 1.25rem 0.35rem; }
+  .house[data-here="true"] .seek { grid-area: 1 / 1 / auto / -1; grid-template: "from box to" auto / 3rem 1fr 3rem; padding: 0; }
+  .house[data-here="true"] .playing-now { grid-area: 2 / 1; }
+  .house[data-here="true"] .controls { grid-area: 2 / 2; margin: 0; }
+  .house[data-here="true"] .controls .key { width: 2.75rem; height: 2.75rem; }
+  .house[data-here="true"] .more { grid-area: 2 / 3; }
+  .house[data-full="true"] { --up: calc(7rem + var(--ground, 0rem)); }
 }
 @media (pointer: coarse) {
   .tools .key, .tools .switch { min-width: 44px; min-height: 44px; height: 44px; }
   .chips button, .segments span, .switch, .quiet { min-height: 44px; }
   .segments span { display: grid; align-items: center; }
   .slider { height: 32px; }
+}
+/* a finger does not hover, but the last thing it pressed would stay lit as if it did */
+@media (hover: none) {
+  .key:hover:not(:disabled), .row .key:hover:not(:disabled), .menu .key:hover:not(:disabled) { background: none; }
+  .tools > .key:hover:not(:disabled) { background: color-mix(in srgb, var(--floor) 80%, transparent); }
+  .tools .switch:hover:not(:disabled):not([aria-pressed="true"]) { background-color: transparent; color: var(--soft); }
+  .key.play:hover:not(:disabled) { background: var(--lamp); }
 }
 @media (prefers-reduced-motion: reduce) {
   .house, .lyric, .words .lyric, .spark, .spot, .scene, .scene span, .sing, .film, .veil, .tools, .transport, .dots i { transition: none; }

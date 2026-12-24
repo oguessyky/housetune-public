@@ -26,8 +26,8 @@ function Spark() {
     const words = document.createRange(), line = box.current!.parentElement!;
     words.selectNodeContents(line); words.setStartAfter(box.current!);
     const fit = () => {
-      const wide = words.getBoundingClientRect().width / (line.getBoundingClientRect().width / line.offsetWidth);
-      if (box.current) box.current.style.left = `${Math.max(0, line.offsetWidth - wide)}px`;
+      const w = words.getBoundingClientRect(), l = line.getBoundingClientRect(), scale = l.width / line.offsetWidth;
+      if (box.current) { box.current.style.left = `${Math.max(0, (w.left - l.left) / scale)}px`; box.current.style.right = `${Math.max(0, (l.right - w.right) / scale)}px`; }
     };
     fit();
     const sized = new ResizeObserver(fit);

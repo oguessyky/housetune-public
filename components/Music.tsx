@@ -24,7 +24,7 @@ export function Music({ on, player, version, finder, go, onMenu }: Props) {
       <div className="sheet">
         <header className="head">
           <h1>Music</h1>
-          <input ref={finder} className="search" type="search" placeholder="Search by name or by sound: gunjo, yueliang" aria-label="Search your music" title="Search (/)"
+          <input ref={finder} className="search" type="search" placeholder="Search by name or sound: gunjo, yueliang" aria-label="Search your music" title="Search (/)"
             value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setSearch(""); e.currentTarget.blur(); } }} />
           <div className="flex gap-4 text-sm" role="group" aria-label="Order">
             <button className="quiet" aria-pressed={sort === "artist"} onClick={() => order("artist")}>By artist</button>

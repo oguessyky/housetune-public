@@ -190,13 +190,15 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
   const flip = (key: string, on: boolean, set: (to: boolean) => void) => () => { set(!on); save(key, on ? "off" : "on"); };
   const lines = lyrics?.lines ?? null, says = lyrics?.note ?? (karaoke && lyrics && !lines ? "These lyrics have no times, so karaoke cannot follow them. Here they are to read." : null);
   const reads = !!song && (words || karaoke) && !!(lines || lyrics?.plain), scene = look === "scene" && !!lines && !karaoke, low = look === "caption" && !!lines && !karaoke, column = !karaoke && (look !== "flow" || !lines) && !scene && !low;
+  /** Nothing to read, and no video or fluid to see: on a phone the cover is the picture then (D100). With a subtitle there is room for both. */
+  const bare = here && !next && !!song && !showFilm && behind === "cover" && (low ? reads : words || karaoke ? !!lyrics && !reads : true);
   /** The picture is a large play button; what stands on it has its own use. */
   const onPress = (e: React.MouseEvent) => { if (!song || (e.target as HTMLElement).closest("button, a, input, label, .tools, .note")) return;
     setPressed((p) => ({ n: (p?.n ?? 0) + 1, plays: !playing })); void toggle(); };
   const theme = themeOf(lit, tone), other: ThemeName = theme === "dark" ? "light" : "dark", times = timesOf(tone);
   const isAt = (to: string) => (to === "/" ? here : path === to || path.startsWith(`${to}/`));
   return (
-    <main ref={house} className="house" style={style} data-full={full} data-idle={idle} data-next={next} data-here={here} data-party={!!party.party}>
+    <main ref={house} className="house" style={style} data-full={full} data-idle={idle} data-next={next} data-here={here} data-bare={bare} data-party={!!party.party}>
       <nav className="nav" aria-label="Pages">
         <p className="brand">Housetune</p>
         {PLACES.map(([to, icon, name], i) => (
@@ -248,12 +250,14 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         )}
         <PartyScreen here={party} queue={player.queue} />
         <div className="tools" role="group" aria-label="What is shown">
+          <span className="which">
           {song && <button className="switch" aria-pressed={words && !karaoke} onClick={() => { if (karaoke) { setKaraoke(false); save("karaoke", "off"); setWords(true); save("lyrics", "on"); } else flip("lyrics", words, setWords)(); }}>Lyrics</button>}
           {song && <button className="switch" aria-pressed={karaoke} onClick={flip("karaoke", karaoke, setKaraoke)}>Karaoke</button>}
           {song?.video && <button className="switch" aria-pressed={showFilm} disabled={noFilm === song.id}
             title={noFilm === song.id ? "This browser cannot play this video" : undefined} onClick={() => player.setFilm(!showFilm)}>Video</button>}
           <button className="switch" aria-pressed={!!party.party} onClick={(e) => setPartyAt(e.currentTarget)}>Party</button>
-          {ADMIN && song && (words || karaoke) && lines && <button className="key" aria-label="Timing of the lyrics" title="Lyrics too early or too late?" onClick={(e) => setMenu({ is: "timing", song, at: e.currentTarget })}><Icon name="timing" size={20} /></button>}
+          </span>
+          {ADMIN && song && (words || karaoke) && lines && <button className="key timing" aria-label="Timing of the lyrics" title="Lyrics too early or too late?" onClick={(e) => setMenu({ is: "timing", song, at: e.currentTarget })}><Icon name="timing" size={20} /></button>}
           <button className="key" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen (F)" : "Full screen (F)"}
             onClick={toggleFull}><Icon name={full ? "smaller" : "larger"} size={20} /></button>
         </div>

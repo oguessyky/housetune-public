@@ -10,10 +10,10 @@
 name: housetune
 
 x-fill-in:
-  # 1. An auth key from https://login.tailscale.com/admin/settings/keys, with "Reusable" on, because two devices use it.
+  # 1. An auth key from https://console.tailscale.com/admin/settings/keys, with "Reusable" on, because two devices use it.
   #    It is used once. When both devices are there, it may be deleted, here and at Tailscale.
   auth-key: &auth-key tskey-auth-PUT-YOURS-HERE
-  # 2. Your tailnet's name, from https://login.tailscale.com/admin/dns. It looks like tail1a2b3.ts.net
+  # 2. Your tailnet's name, from https://console.tailscale.com/admin/dns. It looks like tail1a2b3.ts.net
   tailnet: &tailnet PUT-YOURS-HERE.ts.net
 
   # Your own music, which is only read. Another folder of the NAS works too, such as /volume1/Music

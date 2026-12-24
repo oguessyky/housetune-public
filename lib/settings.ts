@@ -2,7 +2,7 @@
 // one more line here, and one more case in components/Backdrop.tsx or components/Lines.tsx.
 
 export const STYLES = [
-  { id: "glow", name: "Glow", says: "A slim column at one side. The line being sung glows, and the picture keeps the rest." },
+  { id: "glow", name: "Glow", says: "A slim column. The line being sung glows, and the picture keeps the rest." },
   { id: "flow", name: "Flow", says: "Large lines from the left that move up as they are sung, like the big music apps." },
   { id: "scene", name: "Scene", says: "One line at a time, set into the calm part of the picture. Each word arrives as it is sung." },
   { id: "caption", name: "Subtitle", says: "At the bottom, like in a music video, filled in as it is sung. The only one with room for a translation." },

@@ -31,7 +31,7 @@ export function SongRow({ song, current, playing, onPick, onMenu, under, childre
         {under}
       </span>
       <span className="album soft truncate text-sm">{song.album}</span>
-      <span className="soft tabular-nums text-sm">{clock(song.duration)}</span>
+      <span className="length soft tabular-nums text-sm">{clock(song.duration)}</span>
     </button>
     <span className="flex">{children}
       {onMenu && <button className="key" aria-label={`What to do with ${song.title}`} title="More" onClick={(e) => onMenu(song, e.currentTarget)}><Icon name="menu" size={20} /></button>}</span>

@@ -40,7 +40,7 @@ function Preview({ language, look, background, theme, tone, hues, song, noFlow }
     return () => fit.disconnect();
   }, []);
   const sample = useMemo(() => sampleIn(look === "caption" ? language?.id ?? null : null), [look, language]);
-  const [w, h] = wide && wide < 480 ? [400, 420] : [960, 540], cover = background === "cover" && !!song?.cover, source = useCallback(() => picture.current, []);
+  const [w, h] = wide && wide < 480 ? [400, 330] : [960, 540], cover = background === "cover" && !!song?.cover, source = useCallback(() => picture.current, []);
   return (
     <div ref={box} className="preview" style={{ aspectRatio: `${w} / ${h}` }} role="img" aria-label="A preview of the lyrics and the background, with a made-up song">
       <div className="stage" inert data-low={look === "caption"} data-film={cover} data-ready="true" style={{ width: w, height: h, scale: String(wide / w) } as CSSProperties}>
