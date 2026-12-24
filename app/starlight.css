@@ -1,0 +1,81 @@
+/* The starlight theme (D80, D81): a clear night in the mountains, as a camera sees it when it is left open for a while.
+   The sky, the mountains, the pines and the moon are pictures that tools/night.py paints; nothing on them is drawn as a line.
+   What is chosen has the pale gold of the moon, whatever the song. The player is the dark ground in front, with the
+   pines on its edge. There is only a dark one. */
+
+:root[data-tone="starlight"] .house, :root[data-tone="starlight"] .stage {
+  --floor: oklch(0.16 0.045 var(--hue));
+  --wall: oklch(0.205 0.05 var(--hue));
+  --rail: oklch(0.33 0.055 var(--hue));
+  --ink: oklch(0.985 0.012 var(--hue));
+  --soft: oklch(0.78 0.035 var(--hue));
+  --lamp: oklch(0.89 0.07 86);
+  --glow: oklch(0.88 0.07 86 / 0.55);
+}
+:root[data-tone="starlight"] { background: oklch(0.16 0.045 var(--hue)); }
+/* the same sky lies far behind the lists, too dark to be in the way of a word */
+:root[data-tone="starlight"] .house { overflow: clip; background: linear-gradient(oklch(0.155 0.04 var(--hue) / 0.8), oklch(0.16 0.045 var(--hue) / 0.9)), url("./starlight/sky.webp") 50% 0 / cover, var(--floor); }
+:root[data-tone="starlight"] .tabs { background: oklch(0.15 0.04 var(--hue)); }
+
+/* ---- the sky, which turns slowly, and the mountains, which do not ---- */
+:root[data-tone="starlight"] .nav { background: linear-gradient(oklch(0.18 0.045 var(--hue) / 0.75), oklch(0.13 0.032 var(--hue) / 0.75)); }
+:root[data-tone="starlight"] .still { background: linear-gradient(oklch(0.15 0.05 266), oklch(0.27 0.06 240)); }
+:root[data-tone="starlight"] .still::before {
+  content: ""; position: absolute; inset: -13% -9%; background: url("./starlight/sky.webp") 50% 100% / cover no-repeat;
+  animation: turn 420s linear infinite alternate;
+}
+@keyframes turn { from { transform: rotate(2.6deg); } to { transform: rotate(-2.6deg); } }
+:root[data-tone="starlight"] .still::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(16.4cqw, 9rem); background: url("./starlight/land.webp") 50% 100% / cover no-repeat;
+}
+/* the sky steps back where words lie on it */
+:root[data-tone="starlight"] .stage:has([data-wide="true"], .scene) .still::before { opacity: 0.45; }
+:root[data-tone="starlight"] .sleeve { border-radius: 6px; box-shadow: 0 1.5rem 4rem oklch(0.08 0.03 264 / 0.8); }
+
+/* ---- the ground in front: the player, and on a phone the row of pages under it ---- */
+:root[data-tone="starlight"] .transport { --floor: oklch(0.125 0.026 var(--hue)); --wall: oklch(0.19 0.04 var(--hue)); position: relative; background: linear-gradient(var(--floor), oklch(0.105 0.022 var(--hue))); }
+:root[data-tone="starlight"] { --ground: 3.75rem; }
+:root[data-tone="starlight"] .transport::before {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(100% - 1px); height: 60px; pointer-events: none;
+  background: var(--floor); mask: url("./starlight/pines.webp") 40% 100% / 1000px 60px repeat-x;
+}
+/* play is the moon, the place in the song a bright star */
+:root[data-tone="starlight"] .key.play { width: 4.1rem; height: 4.1rem; margin: -0.3rem; border-radius: 50%; color: oklch(0.15 0.035 264); background: url("./starlight/moon.webp") center / 100% no-repeat; box-shadow: 0 0 1.6rem 0.1rem oklch(0.85 0.05 86 / 0.32), 0 0 4rem 0.6rem oklch(0.75 0.05 250 / 0.16); }
+:root[data-tone="starlight"] .key.play:hover:not(:disabled) { background-color: transparent; filter: brightness(1.1); }
+:root[data-tone="starlight"] .slider { --knob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z' fill='oklch(0.985 0.025 90)'/%3E%3C/svg%3E") center / contain no-repeat; --size: 22px; --round: 0; filter: drop-shadow(0 0 0.3rem oklch(0.9 0.06 86 / 0.85)); }
+
+/* ---- moonlight: what is chosen ---- */
+:root[data-tone="starlight"] .place[aria-current="page"] { color: var(--lamp); background: oklch(0.9 0.05 86 / 0.1); }
+:root[data-tone="starlight"] .row:hover { background: oklch(0.8 0.05 var(--hue) / 0.09); }
+:root[data-tone="starlight"] .row[data-now="true"] { background: oklch(0.89 0.07 86 / 0.15); color: var(--ink); }
+:root[data-tone="starlight"] .row[data-now="true"] .soft { color: var(--soft); }
+:root[data-tone="starlight"] .row[data-now="true"] .has { color: var(--lamp); }
+:root[data-tone="starlight"] .row[data-now="true"] .key:hover:not(:disabled) { background: var(--rail); }
+:root[data-tone="starlight"] .option:has(:checked) { background: oklch(0.89 0.07 86 / 0.1); }
+:root[data-tone="starlight"] .dots i { background: var(--lamp); box-shadow: 0 0 0.35em oklch(0.88 0.07 86 / 0.8); }
+:root[data-tone="starlight"] .orbit { fill: var(--lamp); color: var(--lamp); }
+
+/* ---- after a refresh: words in the night over the moon, and a star that falls towards it ---- */
+:root[data-tone="starlight"] .go-on { bottom: calc(100% + 2.1rem); border-radius: 99px; color: oklch(0.95 0.045 88); background: oklch(0.14 0.035 var(--hue)); box-shadow: 0 0 0 1px oklch(0.88 0.07 86 / 0.55), 0 0 1.4rem oklch(0.85 0.06 86 / 0.28); }
+:root[data-tone="starlight"] .go-on::before { top: calc(100% + 0.65rem); width: 20px; height: 20px; background: oklch(0.95 0.06 88); clip-path: path("M10 0Q10.900 9.100 20 10 10.900 10.900 10 20 9.100 10.900 0 10 9.100 9.100 10 0Z"); }
+:root[data-tone="starlight"] .go-on::after { content: ""; position: absolute; top: 100%; right: var(--tail); translate: 50% 0; width: 2px; height: 1rem; background: linear-gradient(transparent, oklch(0.93 0.07 86)); }
+
+/* ---- a phone's menu: the pages are the stars of one sign ---- */
+:root[data-tone="starlight"] .burger .run { stroke-width: 0.8; opacity: 0.75; }
+:root[data-tone="starlight"] .places { border-color: oklch(0.88 0.07 86 / 0.35); background: linear-gradient(oklch(0.15 0.04 var(--hue) / 0.72), oklch(0.13 0.035 var(--hue) / 0.9)), url("./starlight/sky-phone.webp") 50% 30% / cover, var(--floor); }
+:root[data-tone="starlight"] .places .choice { position: relative; }
+:root[data-tone="starlight"] .places .choice:nth-of-type(even) { padding-left: 2.6rem; }
+:root[data-tone="starlight"] .places .choice > svg { color: var(--lamp); filter: drop-shadow(0 0 0.4rem oklch(0.88 0.07 86 / 0.7)); }
+/* the line to the next star, from the middle of this one: every other one stands a little to the right */
+:root[data-tone="starlight"] .places .choice:not(:last-child)::after { content: ""; position: absolute; left: 1.45rem; top: calc(50% + 0.9rem); width: 1px; height: calc(100% - 1.55rem); transform-origin: 50% 0; rotate: -38deg; background: oklch(0.88 0.07 86 / 0.5); }
+:root[data-tone="starlight"] .places .choice:nth-of-type(even):not(:last-child)::after { left: 3.2rem; rotate: 38deg; }
+
+@media (max-width: 860px) {
+  :root[data-tone="starlight"] .house { background: linear-gradient(oklch(0.155 0.04 var(--hue) / 0.8), oklch(0.16 0.045 var(--hue) / 0.9)), url("./starlight/sky-phone.webp") 50% 0 / cover, var(--floor); }
+  :root[data-tone="starlight"] .nav { background: oklch(0.105 0.022 var(--hue)); }
+  :root[data-tone="starlight"] .still::before { background-image: url("./starlight/sky-phone.webp"); }
+  :root[data-tone="starlight"] .stage:has([data-wide]) .still::before { opacity: 0.6; }
+  :root[data-tone="starlight"] { --ground: 2.8rem; }
+  :root[data-tone="starlight"] .transport::before { height: 45px; mask-size: 750px 45px; }
+}
+@media (prefers-reduced-motion: reduce) { :root[data-tone="starlight"] .still::before { animation: none; } }

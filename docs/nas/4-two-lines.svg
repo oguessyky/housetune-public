@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" role="img" aria-label="The two lines at the top of the file docker-compose.yaml that you fill in: the auth key and the name of your tailnet." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>The two lines at the top of the file docker-compose.yaml that you fill in: the auth key and the name of your tailnet.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="330" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="270" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">docker-compose.yaml, near the top</text>
+<text x="80" y="104" font-size="16" fill="#22303c" class="m">x-fill-in:</text>
+<rect x="98" y="122" width="680" height="36" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="112" y="146" font-size="16" fill="#22303c" class="m">auth-key: &amp;auth-key</text>
+<text x="305" y="146" font-size="16" fill="#14708f" font-weight="650" class="m">tskey-auth-...</text>
+<circle cx="70" cy="140" r="14" fill="#14708f"/>
+<text x="70" y="145.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<rect x="98" y="182" width="680" height="36" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="112" y="206" font-size="16" fill="#22303c" class="m">tailnet: &amp;tailnet</text>
+<text x="287" y="206" font-size="16" fill="#14708f" font-weight="650" class="m">tail1a2b3.ts.net</text>
+<circle cx="70" cy="200" r="14" fill="#14708f"/>
+<text x="70" y="205.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<text x="98" y="256" font-size="14" fill="#5b6b78">Change only the blue words. Everything before them stays as it is.</text>
+</svg>

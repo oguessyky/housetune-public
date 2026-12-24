@@ -1,0 +1,49 @@
+/* A party (D87): what the room sees on the big screen, and the page on a guest's phone. */
+
+/* ---- the big screen ---- */
+.join {
+  position: absolute; right: clamp(1rem, 2.5cqw, 2.5rem); bottom: calc(clamp(1rem, 2.5cqw, 2.5rem) + var(--ground, 0rem)); display: flex; align-items: center; gap: 1.1rem;
+  padding: 0.8rem 1.25rem 0.8rem 0.8rem; border-radius: 14px; background: var(--floor); color: var(--ink);
+}
+.join > :only-child { padding-left: 0.45rem; }
+/* dark on light in every theme, for the cameras */
+.qr { width: clamp(6.5rem, 11cqw, 11rem); flex: none; border-radius: 8px; background: oklch(0.985 0.006 235); fill: oklch(0.17 0.03 235); }
+.join-says { color: var(--soft); font-size: clamp(0.85rem, 1.25cqw, 1.2rem); }
+.join-code { font-family: var(--font-lyric); font-weight: 700; font-size: clamp(1.7rem, 3.3cqw, 3.4rem); line-height: 1.15; letter-spacing: 0.06em; color: var(--lamp); white-space: nowrap; }
+.join-code span { font-size: 0.5em; }
+.join-at { font-size: clamp(0.85rem, 1.25cqw, 1.2rem); overflow-wrap: anywhere; }
+/* before the first song it is all there is to see */
+.join[data-alone="true"] { right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; gap: clamp(1.25rem, 4cqw, 4rem); width: max-content; max-width: calc(100% - 2rem); padding: clamp(1rem, 3cqw, 2.5rem); }
+.join[data-alone="true"] .qr { width: min(24cqw, 48cqh); }
+.join[data-alone="true"] .join-code { font-size: clamp(2.6rem, 8cqw, 8rem); }
+.join[data-alone="true"] :is(.join-says, .join-at) { font-size: clamp(1rem, 2.2cqw, 2.2rem); }
+.turns { position: absolute; top: 1rem; right: clamp(1rem, 2.5cqw, 2.5rem); max-width: min(55cqw, 40rem); padding: 0.6rem 1.25rem; border-radius: 14px; background: var(--floor); color: var(--ink); font-size: clamp(1rem, 1.7cqw, 1.7rem); line-height: 1.35; text-align: right; }
+.turns p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turns .soft { font-size: 0.8em; }
+
+/* ---- a guest's phone ---- */
+.guest { display: flex; flex-direction: column; align-items: center; }
+.guest > * { width: 100%; max-width: 34rem; }
+.guest .welcome { flex: 1; background: none; }
+.guest .welcome .brand { display: block; }
+.search.code { font-family: var(--font-lyric); font-weight: 700; font-size: 1.9rem; letter-spacing: 0.14em; }
+.guest-head { display: grid; gap: 0.6rem; padding: 0.75rem 1rem 0.75rem; }
+.guest-now { min-height: 4.1rem; display: grid; align-content: center; padding: 0.6rem 1rem; border-radius: 12px; background: var(--wall); }
+.guest-now[data-mine="true"] { background: var(--lamp); color: var(--floor); }
+.guest .segments { display: grid; grid-template-columns: 1fr 1fr; }
+.guest .segments span { text-align: center; min-height: 44px; display: grid; place-items: center; }
+.guest-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem max(5rem, env(safe-area-inset-bottom)); scrollbar-color: var(--rail) transparent; }
+.guest .someone { flex-wrap: nowrap; min-height: 4rem; gap: 1rem; }
+.guest .someone > :last-child:not(:first-child) { flex: none; }
+.guest-song { min-width: 0; flex: 1; }
+.guest-note { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: 0.7rem 1.2rem; border-radius: 14px; background: var(--ink); color: var(--floor); }
+.guest-note[data-on="false"] { visibility: hidden; }
+
+@media (max-width: 860px) {
+  .turns { top: 4.2rem; left: 0.75rem; right: auto; max-width: calc(100% - 1.5rem); text-align: left; padding: 0.45rem 0.9rem; }
+  .join { right: 0.75rem; bottom: calc(4.6rem + var(--ground, 0rem)); padding: 0.5rem 0.9rem; }
+  .join:not([data-alone="true"]) :is(.qr, .join-says) { display: none; }
+  .join > div { padding-left: 0; }
+  .join[data-alone="true"] { flex-direction: column; text-align: center; }
+  .join[data-alone="true"] .qr { width: min(60cqw, 45cqh); }
+}

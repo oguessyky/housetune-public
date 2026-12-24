@@ -1,0 +1,16 @@
+/** What the listening AI does with a song: the singer is taken out, the words are heard, once more where only one listener heard them, those drawn into its video are read when nobody has published them, and the lyrics are put in time. */
+export type Step = "part" | "hear" | "again" | "read" | "place";
+export type Prepared = { id: string; title: string; artist: string };
+/** `ready` of `total` are done, `waiting` were asked for, `left` have never been listened to. */
+export type Counts = { on: boolean; away: boolean; total: number; ready: number; waiting: number; left: number };
+export type Preparing = Counts & { now: (Prepared & { step: Step }) | null; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
+
+export const doing = (step: Step) => ({ part: "taking the singer out", hear: "listening to the words", again: "listening once more, to be sure", read: "reading the words in its video", place: "putting the lyrics in time" })[step];
+
+export function stateOf({ away, total, ready, waiting }: Counts): string {
+  if (!total) return "There are no songs yet.";
+  if (ready >= total) return "Every song is ready.";
+  const said = `${ready} of ${total} ${total === 1 ? "song is" : "songs are"} ready.`;
+  if (away && waiting) return `${said} The listener is not answering just now. The rest goes on when it is back.`;
+  return waiting ? said : `${said} ${total - ready} ${total - ready === 1 ? "was" : "were"} not asked for yet.`;
+}

@@ -1,0 +1,95 @@
+/* The pastel theme (D77): a picture of cut paper on a bright morning. Sheets lie on each other with soft shadows, the player
+   is the front one with an edge cut into clouds, and what is chosen is taped on. It has its own light colours, sweeter
+   than the others made weaker would be; the dark ones are only for words over a video. lib/theme.ts has the same numbers. */
+
+:root[data-tone="pastel"] .house, :root[data-tone="pastel"] .stage {
+  --floor: light-dark(oklch(0.972 0.016 var(--hue)), oklch(0.17 0.014 var(--hue)));
+  --wall: light-dark(oklch(0.94 0.032 var(--hue)), oklch(0.215 0.018 var(--hue)));
+  --rail: light-dark(oklch(0.865 0.055 var(--hue)), oklch(0.32 0.025 var(--hue)));
+  --lamp: light-dark(oklch(0.46 0.095 var(--hue)), oklch(0.83 0.052 var(--hue)));
+  --ink: light-dark(oklch(0.27 0.05 var(--hue)), oklch(0.985 0.0033 var(--hue)));
+  --soft: light-dark(oklch(0.45 0.045 var(--hue)), oklch(0.76 0.0165 var(--hue)));
+  --waiting: light-dark(color-mix(in srgb, var(--ink) 55%, transparent), color-mix(in srgb, var(--ink) 48%, transparent));
+  --peach: oklch(0.86 0.085 calc(var(--hue) + 150));
+  --under: oklch(0.45 0.06 var(--hue) / 0.2);
+}
+:root[data-tone="pastel"] { background: oklch(0.972 0.016 var(--hue)); }
+:root[data-tone="pastel"] .house { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0.55 -0.29'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px, var(--floor); }
+
+/* ---- the sheets ---- */
+:root[data-tone="pastel"] .nav { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0.55 -0.29'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px, var(--wall); box-shadow: 0.2rem 0 0.9rem var(--under); z-index: 1; }
+:root[data-tone="pastel"] .transport { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0.55 -0.29'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px, oklch(0.985 0.012 var(--hue)); z-index: 1; }
+:root[data-tone="pastel"] { --ground: 1.3rem; }
+:root[data-tone="pastel"] .transport::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 1.05rem; pointer-events: none; background: oklch(0.985 0.012 var(--hue));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V20A11 11 0 0 1 22 17 14 14 0 0 1 50 15 10 10 0 0 1 70 17 16 16 0 0 1 102 15 11 11 0 0 1 124 17 13 13 0 0 1 149 16 9 9 0 0 1 160 20V26Z'/%3E%3C/svg%3E") 0 0 / 9rem 100% repeat-x;
+}
+:root[data-tone="pastel"] .transport::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: calc(100% + 0.25rem); height: 1.05rem; pointer-events: none; background: var(--under); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V20A11 11 0 0 1 22 17 14 14 0 0 1 50 15 10 10 0 0 1 70 17 16 16 0 0 1 102 15 11 11 0 0 1 124 17 13 13 0 0 1 149 16 9 9 0 0 1 160 20V26Z'/%3E%3C/svg%3E") 3rem 0 / 9rem 100% repeat-x; filter: blur(2px); }
+
+/* ---- the picture: a sun, clouds and hills ---- */
+:root[data-tone="pastel"] .still {
+  background:
+    radial-gradient(circle at 20% 24%, oklch(0.93 0.085 90) 0 4.2rem, oklch(0.95 0.05 90 / 0.55) 4.3rem 6.4rem, transparent 6.5rem),
+    linear-gradient(oklch(0.92 0.045 var(--hue)), oklch(0.965 0.03 calc(var(--hue) + 40)) 75%);
+}
+:root[data-tone="pastel"] .still::before {
+  content: ""; position: absolute; inset: 4% -14% auto; height: 46%; filter: drop-shadow(0 0.4rem 0.35rem oklch(0.45 0.06 250 / 0.14));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 300' %3E%3Cg fill='oklch(0.99 0.008 90)'%3E%3Cpath transform='translate(40 60) scale(1.5)' d='M10 40A16 16 0 0 1 24 14 24 24 0 0 1 68 10 18 18 0 0 1 100 20 12 12 0 0 1 104 40Z'/%3E%3Cpath transform='translate(330 20) scale(1)' d='M10 40A16 16 0 0 1 24 14 24 24 0 0 1 68 10 18 18 0 0 1 100 20 12 12 0 0 1 104 40Z'/%3E%3Cpath transform='translate(520 130) scale(1.9)' d='M10 40A16 16 0 0 1 24 14 24 24 0 0 1 68 10 18 18 0 0 1 100 20 12 12 0 0 1 104 40Z'/%3E%3Cpath transform='translate(790 50) scale(0.9)' d='M10 40A16 16 0 0 1 24 14 24 24 0 0 1 68 10 18 18 0 0 1 100 20 12 12 0 0 1 104 40Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; animation: drift 80s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+:root[data-tone="pastel"] .still::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 40%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 150C160 60 300 60 470 130S820 40 960 70 1120 130 1200 110V300H0Z' fill-opacity='.5'/%3E%3Cpath d='M0 230C140 170 330 170 520 220S900 150 1200 210V300H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  background: linear-gradient(90deg, oklch(0.88 0.065 var(--hue2)), oklch(0.89 0.06 var(--hue)));
+}
+/* the cover is a photograph taped to it */
+:root[data-tone="pastel"] .sleeve { border: 0.75rem solid oklch(0.985 0.008 90); border-bottom-width: 2.6rem; border-radius: 3px; rotate: -2deg; box-sizing: content-box; box-shadow: 0 0.9rem 2rem oklch(0.2 0.03 var(--hue) / 0.35); }
+
+/* ---- taped, cut and pressed ---- */
+:root[data-tone="pastel"] .place[aria-current="page"] {
+  background: repeating-linear-gradient(115deg, transparent 0 0.5rem, oklch(0.99 0.01 90 / 0.4) 0.5rem 0.75rem), var(--peach); color: var(--ink); border-radius: 2px; rotate: -1deg;
+  clip-path: polygon(0 0, 100% 0, 98.6% 12%, 100% 25%, 98.6% 38%, 100% 50%, 98.6% 62%, 100% 75%, 98.6% 88%, 100% 100%, 0 100%, 1.4% 88%, 0 75%, 1.4% 62%, 0 50%, 1.4% 38%, 0 25%, 1.4% 12%);
+}
+:root[data-tone="pastel"] .key.play { width: 4rem; height: 4rem; margin: -0.25rem; background: none; color: oklch(0.985 0.012 var(--hue)); isolation: isolate; }
+:root[data-tone="pastel"] .key.play::before { content: ""; grid-area: 1 / 1; width: 4rem; height: 4rem; z-index: -1; background: var(--lamp); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' %3E%3Cpath d='M58 32A7 7 0 0 1 54.5 45A7 7 0 0 1 45 54.5A7 7 0 0 1 32 58A7 7 0 0 1 19 54.5A7 7 0 0 1 9.5 45A7 7 0 0 1 6 32A7 7 0 0 1 9.5 19A7 7 0 0 1 19 9.5A7 7 0 0 1 32 6A7 7 0 0 1 45 9.5A7 7 0 0 1 54.5 19A7 7 0 0 1 58 32Z' fill='black'/%3E%3C/svg%3E") center / 100%; transition: rotate 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+:root[data-tone="pastel"] .key.play > * { grid-area: 1 / 1; }
+:root[data-tone="pastel"] .key.play:hover:not(:disabled) { background: none; }
+:root[data-tone="pastel"] .key.play:hover:not(:disabled)::before { rotate: 30deg; }
+:root[data-tone="pastel"] :is(.switch, .chips button, .segments) { border-color: transparent; background-color: oklch(0.985 0.012 var(--hue)); box-shadow: 0 2px 0 var(--rail), 0 4px 0.6rem var(--under); }
+:root[data-tone="pastel"] .switch.strong { background: var(--lamp); box-shadow: 0 2px 0 color-mix(in srgb, var(--lamp) 60%, var(--ink)), 0 4px 0.6rem var(--under); }
+:root[data-tone="pastel"] .switch.strong:hover:not(:disabled) { background: var(--ink); }
+:root[data-tone="pastel"] .switch[aria-pressed="true"] { background: var(--wall); }
+:root[data-tone="pastel"] .chips button[aria-pressed="true"] { background: var(--peach); color: var(--ink); }
+:root[data-tone="pastel"] .chips button[aria-pressed="true"] span { color: inherit; }
+:root[data-tone="pastel"] .stage[data-film="true"] .switch { background-color: var(--floor); }
+:root[data-tone="pastel"] .row[data-now="true"] { background: linear-gradient(90deg, var(--peach), color-mix(in srgb, var(--peach) 35%, transparent)); color: var(--ink); border-radius: 0.4rem 1.6rem 0.8rem 1.2rem; }
+:root[data-tone="pastel"] .slider { --knob: radial-gradient(circle, oklch(0.985 0.03 90) 0 3.2px, oklch(0.7 0.13 calc(var(--hue) + 150)) 3.8px); --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12.0' cy='5.4' r='4.9'/%3E%3Ccircle cx='18.3' cy='10.0' r='4.9'/%3E%3Ccircle cx='15.9' cy='17.3' r='4.9'/%3E%3Ccircle cx='8.1' cy='17.3' r='4.9'/%3E%3Ccircle cx='5.7' cy='10.0' r='4.9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3C/svg%3E") center / contain no-repeat; --size: 22px; --round: 0; filter: drop-shadow(0 1px 1.5px oklch(0.4 0.06 var(--hue) / 0.45)); }
+:root[data-tone="pastel"] .spark, :root[data-tone="pastel"] .dots i { color: oklch(0.6 0.13 calc(var(--hue) + 150)); }
+:root[data-tone="pastel"] .dots i { background: currentColor; }
+
+/* ---- after a refresh: a paper note over the play button, held by a strip of tape ---- */
+:root[data-tone="pastel"] .go-on { padding: 0.9rem 1.2rem 0.75rem; border-radius: 0.5rem 1.3rem 0.8rem 1.1rem; rotate: -1.5deg; color: oklch(0.27 0.05 var(--hue)); background: var(--peach); filter: drop-shadow(0 3px 4px var(--under)); }
+:root[data-tone="pastel"] .go-on::before { width: 1.7rem; height: 0.95rem; clip-path: path("M2 0C6 8 11 13 19 15 18 10 20 5 26 0Z"); }
+:root[data-tone="pastel"] .go-on::after { content: ""; position: absolute; top: -0.55rem; left: 50%; width: 3.2rem; height: 1rem; translate: -50% 0; rotate: 3deg; background: repeating-linear-gradient(115deg, oklch(0.99 0.01 90 / 0.85) 0 5px, oklch(0.84 0.08 var(--hue) / 0.85) 5px 10px); }
+
+/* ---- a phone's menu: strips of coloured paper under a cloud's edge, and a button in crayon ---- */
+:root[data-tone="pastel"] .burger .run { stroke-width: 3; }
+:root[data-tone="pastel"] .burger g:nth-child(1) { color: oklch(0.62 0.12 calc(var(--hue) + 150)); }
+:root[data-tone="pastel"] .burger g:nth-child(2) { color: oklch(0.6 0.11 calc(var(--hue) + 40)); }
+:root[data-tone="pastel"] .burger g:nth-child(3) { color: oklch(0.58 0.11 var(--hue)); }
+:root[data-tone="pastel"] .places { border: 0; border-radius: 0; padding-top: 2.4rem; background: oklch(0.985 0.012 var(--hue)); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V20A11 11 0 0 1 22 17 14 14 0 0 1 50 15 10 10 0 0 1 70 17 16 16 0 0 1 102 15 11 11 0 0 1 124 17 13 13 0 0 1 149 16 9 9 0 0 1 160 20V26Z'/%3E%3C/svg%3E") 0 0 / 9rem 1.1rem repeat-x, linear-gradient(black, black) 0 1.05rem / 100% 100% no-repeat; }
+:root[data-tone="pastel"] .places > div { gap: 0.6rem; padding-inline: 0.35rem !important; }
+:root[data-tone="pastel"] .places .choice { color: var(--ink); background: oklch(0.9 0.06 calc(var(--hue) + 150)); border-radius: 0.4rem 1.4rem 0.7rem 1.1rem; box-shadow: 0 2px 5px var(--under); rotate: -0.5deg; }
+:root[data-tone="pastel"] .places .choice > svg { color: inherit; }
+:root[data-tone="pastel"] .places .choice:nth-of-type(2) { background: oklch(0.91 0.06 calc(var(--hue) + 40)); border-radius: 1.2rem 0.5rem 1.3rem 0.6rem; rotate: 0.6deg; }
+:root[data-tone="pastel"] .places .choice:nth-of-type(3) { background: oklch(0.9 0.055 var(--hue)); rotate: -0.3deg; }
+:root[data-tone="pastel"] .places .choice:nth-of-type(4) { background: oklch(0.92 0.065 calc(var(--hue) + 95)); border-radius: 0.7rem 1.2rem 0.5rem 1.5rem; rotate: 0.4deg; }
+:root[data-tone="pastel"] .places .choice[aria-current="page"] { outline: 2px solid var(--lamp); outline-offset: 1px; }
+
+@media (max-width: 860px) {
+  :root[data-tone="pastel"] .nav { box-shadow: none; }
+  :root[data-tone="pastel"] .place[aria-current="page"] { rotate: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-tone="pastel"] .still::before { animation: none; }
+  :root[data-tone="pastel"] .key.play::before { transition: none; }
+}

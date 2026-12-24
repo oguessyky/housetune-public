@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" role="img" aria-label="Open the address of your side on a device with Tailscale, and choose your password." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Open the address of your side on a device with Tailscale, and choose your password.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="400" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="340" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Your browser, on a device with Tailscale</text>
+<rect x="98" y="84" width="692" height="36" rx="18" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="118" y="108" font-size="15" fill="#22303c" class="m">https://housetune-admin.tail1a2b3.ts.net</text>
+<circle cx="70" cy="102" r="14" fill="#14708f"/>
+<text x="70" y="107.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<rect x="270" y="146" width="320" height="196" rx="14" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="430" y="182" font-size="18" fill="#22303c" font-weight="650" text-anchor="middle">Choose a password</text>
+<rect x="300" y="204" width="260" height="36" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="316" y="229" font-size="15" fill="#22303c">•••• ••••• •••••</text>
+<circle cx="270" cy="222" r="14" fill="#14708f"/>
+<text x="270" y="227.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<rect x="300" y="264" width="260" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
+<text x="430.0" y="286.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Open Housetune</text>
+</svg>

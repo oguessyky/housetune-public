@@ -1,0 +1,92 @@
+# Housetune on this PC only (step 1 of D19). Copy .env.example to .env and fill it in first.
+services:
+  # The admin side: everything there is. It is only ever opened on this PC (D9).
+  app:
+    build: { context: ., target: admin }
+    image: housetune
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HOUSETUNE_PORT:-3000}:3000"]     # this PC alone can open it
+    environment:
+      DATABASE_URL: postgres://housetune:${DB_PASSWORD:?set DB_PASSWORD in .env}@db:5432/housetune
+      HOUSETUNE_LYRICS_ONLINE: ${LYRICS_ONLINE:-on}
+      HOUSETUNE_EARS: ${EARS_URL:-http://ears:8000}       # several, with a comma between: the first that is on is asked
+      HOUSETUNE_EARS_KEY: ${EARS_KEY:-}                   # without one, nothing is listened to
+      HOUSETUNE_CACHE_MB: ${CACHE_MB:-256}                # memory for lately played songs, so the disk can rest
+      HOUSETUNE_DOWNLOADS_A_DAY: ${DOWNLOADS_A_DAY:-200}
+      HOUSETUNE_LISTEN_ADDRESS: ${LISTEN_ADDRESS:-}       # only to write the invite links with
+      HOUSETUNE_LISTEN_PORT: ${LISTEN_PORT:-3001}
+      HOUSETUNE_API_KEY: ${API_KEY:-}                     # for programs of your own; the page needs none
+    volumes:
+      - type: bind
+        source: ${MUSIC_FOLDER:-./data/music}
+        target: /music
+        read_only: true                                   # the app can never change your music
+      - ${DATA_FOLDER:-./data}:/data                      # added and imported songs, and links.json
+    depends_on: { db: { condition: service_healthy } }
+    networks: [default, ears]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  # The listening side, for the people the admin invites (D83). It is built without the admin's pages and calls, has a user of
+  # its own in the database that sees only what they may hear, only reads the music, and cannot reach the admin side.
+  listen:
+    build: { context: ., target: listen, args: { SIDE: listen } }
+    image: housetune-listen
+    restart: unless-stopped
+    ports: ["127.0.0.1:${LISTEN_PORT:-3001}:3000"]        # this PC alone, until Tailscale Funnel is pointed at it
+    environment:
+      DATABASE_URL: postgres://housetune_listen@db:5432/housetune
+      HOUSETUNE_LISTEN_ADDRESS: ${LISTEN_ADDRESS:-}
+      HOUSETUNE_CACHE_MB: ${CACHE_MB:-256}
+    volumes:
+      - { type: bind, source: "${MUSIC_FOLDER:-./data/music}", target: /music, read_only: true }
+      - ${DATA_FOLDER:-./data}/added:/data/added:ro       # the songs and pictures, and not the keys, links or lists beside them
+      - ${DATA_FOLDER:-./data}/converted:/data/converted:ro
+      - ${DATA_FOLDER:-./data}/covers:/data/covers:ro
+      - ${DATA_FOLDER:-./data}/parts:/data/parts:ro
+      - ${DATA_FOLDER:-./data}/videos:/data/videos:ro
+      - ${DATA_FOLDER:-./data}/listen:/data/listen:ro
+    depends_on: { app: { condition: service_healthy } }   # which makes those folders, and lets it into the database
+    networks: [front, door]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  # The listening AI (D42), which times the lyrics. It is there when .env has COMPOSE_PROFILES=ears and an EARS_KEY.
+  # It reaches nothing but the app: no internet, no music, no database.
+  ears:
+    build: ./ears
+    image: housetune-ears
+    profiles: [ears]
+    restart: unless-stopped
+    environment: { EARS_KEY: "${EARS_KEY:-}", EARS_THREADS: "${EARS_THREADS:-}", EARS_REST: "${EARS_REST:-}" }
+    networks: [ears]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 3g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: housetune
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes: ["db:/var/lib/postgresql"]
+    networks: [default, front]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U housetune"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  ears: { internal: true }
+  front: { internal: true }                               # the listening side and the database, and nothing else
+  door:                                                   # what the listening side is opened through
+
+volumes:
+  db:

@@ -1,0 +1,152 @@
+import { agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
+import { everyLine, lyricsIn } from "./described.ts";
+import { parseLyrics, type Line } from "./lrc.ts";
+import { inSimple } from "./simple.ts";
+import { piecesOf } from "./singing.ts";
+
+export type SongDetails = { title: string; artist: string; album: string; duration: number | null };
+/** "video" is what someone wrote for the song's own video, below it or as its subtitles. "heard" is what YouTube or the listening AI wrote down, for a song nobody else has the words of.
+ *  `unsure`: some of it only one listener heard, so it was left out until a second one has listened too. */
+export type FoundLyrics = { source: "file" | "lrclib" | "video" | "heard" | "none"; raw: string | null; unsure?: true };
+type Sources = { embedded: string | null; sidecar: string | null; online: boolean; fetch?: typeof fetch;
+  heard?: (() => Promise<(Heard & By & { line?: number })[]>) | null; /** what a second listener heard; null when there was none yet */ again?: (() => Promise<Heard[] | null>) | null; sung?: (() => Promise<Stretch[] | null>) | null;
+  /** What stands below its video, and its subtitles in the language that is sung. */ said?: (() => Promise<string | null>) | null; subtitles?: (() => Promise<Line[] | null>) | null;
+  /** What is drawn into its picture, for a song nobody has published the words of. */ pictured?: (() => Promise<(Line & { parts?: string[] })[] | null>) | null };
+type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
+
+/** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
+export const FOUND_BY = 10;
+const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
+const MOST_SEARCHES = 10, LIBRARY = "https://lrclib.net/api";
+const NOISE = /\b(official|music video|lyrics?( video)?|audio|video|mv|m\/v|visuali[sz]er|hd|hq|4k|full( ver(sion)?)?|live( at .*)?|concert|best|performance|ost|soundtrack|(ep|episode|ver(sion)?)\.?\s*\d+(\.\d+)*|(feat|ft)\.? .*)(?=\W|$)/gi;
+
+const fold = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+const SAYS_VIDEO = /官方|高清|完整|正式|動態|动态|歌詞|歌词|字幕|中字|首播|現場|现场|演唱會|演唱会|伴奏|翻唱|[女男]生版|版本?|(公式|フル)(?=\W|$)/g;
+/** What stands in 【 】 or 《 》 is often the song itself, in two languages one after the other. */
+const inBrackets = (title: string) => [...title.matchAll(/【([^】]+)】|《([^》]+)》/g)].flatMap((m) => {
+  const name = (m[1] ?? m[2]).replace(NOISE, " ").replace(SAYS_VIDEO, " ").replace(/(?<=\p{Script=Han}) +(?=\p{Script=Han})/gu, "").trim(), own = /^[^A-Za-z]*\p{Script=Han}[^A-Za-z]*(?= [A-Za-z])/u.exec(name)?.[0].trim();
+  return own ? [own, name.slice(own.length)] : [name];
+});
+
+/** The names in a video's title, without what says it is a video. What stands in quotes comes first. */
+export function namesIn(title: string): string[] {
+  const quoted = [...title.matchAll(/「([^」]+)」|『([^』]+)』|“([^”]+)”|"([^"]+)"/g)].map((m) => m.slice(1).find(Boolean)!);
+  const rest = title.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/g, " | ").replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|（[^）]*）/g, " ").replace(/《[^》]*》/g, " ").split(/[|｜•/：×✕]|\s[-–—~]\s|[–—]/);
+  const names = [...quoted, ...inBrackets(title), ...rest].map((n) => n.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, "")).filter((n) => fold(n).length > 1);
+  return [...new Map(names.map((n) => [fold(n), n])).values()].slice(0, 5);
+}
+
+/** The file first, then LRCLIB (D12), in time with the recording where what was heard in it tells how. Null
+ *  means the answer is not known yet: ask again later. */
+export async function findLyrics(song: SongDetails, from: Sources): Promise<FoundLyrics | null> {
+  const inFile = [from.embedded, from.sidecar].filter((l): l is string => !!l?.trim());
+  const best = inFile.find((l) => parseLyrics(l).timed) ?? inFile[0];
+  if (best) return { source: "file", raw: best };
+  if (!from.online || !song.title || !song.artist) return null;
+
+  const get = async (path: string, asked: Record<string, string>): Promise<unknown> => {
+    const url = new URL(LIBRARY + path);
+    for (const [k, v] of Object.entries(asked)) url.searchParams.set(k, v);
+    const answer = await (from.fetch ?? fetch)(url, { headers: { "user-agent": "self-hosted-music-player" }, signal: AbortSignal.timeout(10_000) });
+    if (answer.status === 404) return null;
+    if (!answer.ok) throw new Error(`lrclib said ${answer.status}`);
+    return answer.json();
+  };
+  const text = (l: string | null | undefined) => (typeof l === "string" && l.trim() ? l : null);
+  try {
+    const exact = (await get("/get", { track_name: song.title, artist_name: song.artist, ...(song.album && { album_name: song.album }),
+      ...(song.duration && { duration: String(Math.round(song.duration)) }) })) as Entry | null;
+    const known = text(exact?.syncedLyrics) ?? text(exact?.plainLyrics), heard = from.heard ? await from.heard() : [], sung = from.sung ? await from.sung() : null;
+    if (known && !heard.length) return { source: "lrclib", raw: known };
+
+    const fit = (entry: Entry, ears: Heard[], piece = false) => {
+      const timed = text(entry.syncedLyrics) && parseLyrics(entry.syncedLyrics!).timed;
+      const lines = timed && align(timed, ears, song.duration, sung, piece ? "some" : null), known = lines ? lines.filter((l) => l.words) : [];
+      return lines && known.length ? { lines, sure: known.length / timed.filter((l) => l.text).length, count: known.length, from: known[0].time, to: known.at(-1)!.words!.at(-1)!.at } : null;
+    };
+    type Fit = NonNullable<ReturnType<typeof fit>>;
+
+    // under a video's title it is not known by that name, so it is searched for by the names in it
+    const names = namesIn(song.title), artist = song.artist.split(/[,(&、]| - Topic/)[0].trim(), entries: Entry[] = exact ? [exact] : [], seen = new Set(entries.map((e) => e.syncedLyrics ?? e.plainLyrics));
+    const pairs = names.flatMap((a, i) => names.slice(i + 1).map((b) => `${a} ${b}`));
+    const searches = [...new Set([...names.slice(0, 1).map((n) => `${n} ${artist}`), ...pairs.slice(0, 4), ...names.flatMap((n) => (inSimple(n) !== n ? [inSimple(n)] : [])), ...names.slice(1).map((n) => `${n} ${artist}`), ...names])].slice(0, MOST_SEARCHES);
+    const search = async (): Promise<boolean> => {
+      const q = searches.shift();
+      if (!q) return false;
+      const more = ((await get("/search", { q })) ?? []) as Entry[];
+      for (const entry of Array.isArray(more) ? more : []) {
+        const id = entry.syncedLyrics ?? entry.plainLyrics ?? "";
+        if (id && !seen.has(id)) { seen.add(id); entries.push(entry); }
+      }
+      return true;
+    };
+    /** The entry with the most lines that were heard; it stops looking once one fits well. */
+    const best = async (ears: Heard[], piece = false): Promise<Fit | null> => {
+      let found: Fit | null = null;
+      for (let n = 0; ;) {
+        for (; n < entries.length; n++) { const f = fit(entries[n], ears, piece); if (f && f.count > (found?.count ?? 0)) found = f; }
+        if ((found && (piece ? found.count >= PART.lines + 2 : found.sure >= 0.4)) || !(await search())) return found;
+      }
+    };
+    /** A concert or a medley holds more than one song: a long part that none of these lines cover is looked for by itself. */
+    const others = async (lines: Line[]): Promise<Line[]> => {
+      const spans = lines.filter((l) => l.words).map((l) => [l.time - 1, l.words!.at(-1)!.at + 1]), free = (at: number) => !spans.some(([a, b]) => at > a && at < b);
+      const parts: Heard[][] = [[]];
+      let turn = 0;
+      for (const h of heard) {
+        const now = spans.filter(([a]) => a <= h.at).length;
+        if (now !== turn) { parts.push([]); turn = now; }
+        if (free(h.at) && (h.p ?? 1) >= 0.3) parts.at(-1)!.push(h);
+      }
+      const more: Line[] = [];
+      for (const part of parts) {
+        if (part.length < PART.words || part.at(-1)!.at - part[0].at < PART.seconds) continue;
+        const its = await best(part, true), a = part[0].at - 3, b = part.at(-1)!.at + 3;
+        if (its && its.count >= PART.lines) more.push(...its.lines.filter((l) => l.time >= Math.max(a, its.from) && l.time <= Math.min(b, its.to) && free(l.time)));
+      }
+      if (!more.length) return lines;
+      return [...lines.filter((l) => l.words || !more.some((m) => m.words && l.time > m.time - 1.5 && l.time < m.words.at(-1)!.at + 0.3)), ...more].sort((a, b) => a.time - b.time);
+    };
+    const found = heard.length ? await best(heard) : null;
+    // words that someone wrote for this very recording are better, when more of them is sung in it, or as much and none of their lines is lost
+    const size = (lines: Line[]) => lines.reduce((n, l) => n + piecesOf(l.text).length, 0), much = (lines: Line[]) => size(lines.filter((l) => l.words));
+    const [said, subtitles] = heard.length ? await Promise.all([from.said?.() ?? null, from.subtitles?.() ?? null]) : [null, null];
+    let own: Line[] | null = null;
+    for (const written of [subtitles, ...lyricsIn(said ?? "").map((t) => roughly(t, heard))]) {
+      const lines = written && align(written, heard, song.duration, sung), than = own ?? found?.lines ?? [], all = lines && everyLine(written, lines, sung);
+      if (all && (much(lines) > much(than) * 1.1 || (much(lines) >= much(than) * 0.9 && size(all) > size(than) * 1.1))) own = all;
+    }
+    // what nobody wrote down is only shown when two listeners heard the same
+    const other = heard.length && from.again ? await from.again() : undefined, second = other === undefined ? heard : [...(other ?? []), ...heard.filter((h) => h.by)];
+    const whole = (source: "lrclib" | "video", known: Line[]): FoundLyrics => {
+      const lines = once(known), all = filled(lines, heard, sung, second), unsure = other === null && toLrc(filled(lines, heard, sung)) !== toLrc(all);
+      return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }) };
+    };
+    if (own) return whole("video", await others(own));
+    if (found) return whole("lrclib", await others(found.lines));
+
+    const named = (e: Entry) => {
+      const its = fold(e.trackName ?? "");
+      return e !== exact && names.some((n) => its === fold(n) || (its.includes(fold(n)) && fold(n).length > 3)) && fold(`${e.artistName} ${e.trackName}`).includes(fold(artist));
+    };
+    const same = () => text(entries.find((e) => named(e) && text(e.syncedLyrics) && song.duration && Math.abs((e.duration ?? 0) - song.duration) <= 2)?.syncedLyrics);
+    if (!known) while (!same() && await search());
+    // what fits nothing was heard badly; the same song at the same length is still the same song
+    const words = known ?? same() ?? text(entries.find((e) => named(e) && text(e.plainLyrics))?.plainLyrics);
+    if (words) {
+      const placed = heard.length && !parseLyrics(words).timed ? timePlain(words, heard, song.duration, sung) : null;
+      return { source: "lrclib", raw: placed ? toLrc(placed) : words };
+    }
+    // a picture has signs and titles too: it is only believed when most of what it says is sung, and enough of it
+    const drawn = (heard.length ? await from.pictured?.() ?? null : null)?.map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null, sure = drawn && align(drawn, heard, song.duration, sung), its = sure?.filter((l) => l.words) ?? [];
+    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) return whole("video", everyLine(drawn, sure, sung));
+    const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
+    if (clear.length < 30) return { source: "none", raw: null };
+    if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };
+    const sureOf = linesOf(clear).filter(agreed(clear, second));
+    return size30(sureOf) ? { source: "heard", raw: toLrc(sureOf) } : { source: "none", raw: null };
+  } catch {
+    return null;
+  }
+}

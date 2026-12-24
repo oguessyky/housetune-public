@@ -1,0 +1,107 @@
+/* The neon profile (D63): signs at night, on a brick wall. It is nearly black and takes a little of the light that falls on it. What
+   can be pressed or is chosen is a glass tube: an outline with a white-hot core, never a filled shape. There are two
+   tubes: the first in the song's colour, the second far across from it, for what is less important.
+   There is only a dark one: a tube does not shine on a white wall.
+   Only what matters glows; words to read do not. Nothing flickers. lib/theme.ts has the floor and the ink too. */
+
+:root[data-tone="neon"] .house, :root[data-tone="neon"] .stage {
+  --floor: oklch(0.115 0.03 var(--hue));
+  --wall: oklch(0.15 0.042 var(--hue));
+  --rail: oklch(0.29 0.1 var(--hue));
+  --ink: oklch(0.985 0.012 var(--hue));
+  --soft: oklch(0.77 0.06 var(--hue));
+  --lamp: oklch(0.84 0.17 var(--hue));
+  --lamp2: oklch(0.8 0.19 var(--hue2));
+  --gas: oklch(0.66 0.26 var(--hue));
+  --gas2: oklch(0.66 0.26 var(--hue2));
+  --glow: var(--gas);
+  --core: oklch(0.97 0.04 var(--hue));
+  /* a tube: its glass, the shine around it, and what falls inside */
+  --tube: 0 0 0.35rem var(--gas), 0 0 1.1rem color-mix(in srgb, var(--gas) 55%, transparent), inset 0 0 0.5rem color-mix(in srgb, var(--gas) 45%, transparent);
+  --tube2: 0 0 0.35rem var(--gas2), 0 0 1.1rem color-mix(in srgb, var(--gas2) 55%, transparent), inset 0 0 0.5rem color-mix(in srgb, var(--gas2) 45%, transparent);
+  --sign: 0 0 0.08em var(--gas), 0 0 0.35em var(--gas), 0 0 0.9em color-mix(in srgb, var(--gas) 70%, transparent);
+  --sign2: 0 0 0.08em var(--gas2), 0 0 0.35em var(--gas2), 0 0 0.9em color-mix(in srgb, var(--gas2) 70%, transparent);
+}
+:root[data-tone="neon"] { background: oklch(0.115 0.03 var(--hue)); }
+
+/* ---- signs: the name, the page, and what is sung ---- */
+:root[data-tone="neon"] .brand { color: var(--core); text-shadow: var(--sign2); }
+:root[data-tone="neon"] :is(.sheet h1, .title, .upnext h2) { color: var(--core); text-shadow: var(--sign); }
+
+/* ---- the wall ---- */
+:root[data-tone="neon"] .nav { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' width='96' height='48'%3E%3Cpath d='M0 .5H96M0 24.5H96M24.5 0V24M72.5 0V24M.5 24V48M48.5 24V48' stroke='oklch(0.42 0.08 285 / 0.3)' fill='none'/%3E%3C/svg%3E"), linear-gradient(200deg, color-mix(in srgb, var(--gas2) 9%, var(--wall)), var(--wall) 45%); }
+:root[data-tone="neon"] .transport { border-top: 2px solid var(--lamp2); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' width='96' height='48'%3E%3Cpath d='M0 .5H96M0 24.5H96M24.5 0V24M72.5 0V24M.5 24V48M48.5 24V48' stroke='oklch(0.42 0.08 285 / 0.3)' fill='none'/%3E%3C/svg%3E"), linear-gradient(color-mix(in srgb, var(--gas2) 13%, var(--floor)), var(--floor) 3.5rem); box-shadow: 0 0 0.35rem var(--gas2), 0 0 1.1rem color-mix(in srgb, var(--gas2) 50%, transparent); z-index: 1; }
+:root[data-tone="neon"] .still {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' width='96' height='48'%3E%3Cpath d='M0 .5H96M0 24.5H96M24.5 0V24M72.5 0V24M.5 24V48M48.5 24V48' stroke='oklch(0.42 0.08 285 / 0.3)' fill='none'/%3E%3C/svg%3E"),
+    radial-gradient(60% 55% at 80% 14%, oklch(0.4 0.2 var(--hue)), transparent),
+    radial-gradient(60% 65% at 8% 96%, oklch(0.36 0.19 var(--hue2)), transparent),
+    var(--floor);
+}
+:root[data-tone="neon"] .backdrop { background: oklch(0.115 0.03 var(--hue)); }
+:root[data-tone="neon"] .far { filter: blur(44px) saturate(1.7) brightness(0.5); }
+:root[data-tone="neon"] .sleeve { outline: 2px solid var(--core); outline-offset: 10px; box-shadow: 0 0 0 10px transparent, 0 0 2.2rem 0.6rem color-mix(in srgb, var(--gas) 60%, transparent); }
+:root[data-tone="neon"] .frame::before { border-color: var(--lamp); box-shadow: 0 0 0.8rem var(--gas); }
+:root[data-tone="neon"] .frame::after { border-color: var(--lamp2); box-shadow: 0 0 0.8rem var(--gas2); }
+
+/* ---- tubes: what is chosen, and what can be pressed ---- */
+:root[data-tone="neon"] .place[aria-current="page"] { background: none; color: var(--core); box-shadow: inset 0 0 0 2px var(--lamp), var(--tube); }
+:root[data-tone="neon"] .place[aria-current="page"] svg { color: var(--lamp); }
+:root[data-tone="neon"] .key.play { background: transparent; color: var(--core); border: 2px solid var(--lamp); box-shadow: var(--tube); }
+:root[data-tone="neon"] .key.play:hover:not(:disabled) { background: color-mix(in srgb, var(--gas) 30%, transparent); }
+:root[data-tone="neon"] .key.mark[aria-pressed="true"] { color: var(--lamp2); filter: drop-shadow(0 0 0.3rem var(--gas2)); }
+:root[data-tone="neon"] :is(.switch.strong, .tools .switch.strong) { background: transparent; border-color: var(--lamp); color: var(--core); box-shadow: var(--tube); }
+:root[data-tone="neon"] .switch.strong:hover:not(:disabled) { background: color-mix(in srgb, var(--gas) 30%, transparent); border-color: var(--lamp); color: var(--ink); }
+:root[data-tone="neon"] .switch[aria-pressed="true"] { border-color: var(--lamp2); color: var(--ink); box-shadow: var(--tube2); }
+:root[data-tone="neon"] .chips button { border: 2px solid transparent; }
+:root[data-tone="neon"] .chips button[aria-pressed="true"] { background: transparent; border-color: var(--lamp2); color: var(--ink); box-shadow: var(--tube2); }
+:root[data-tone="neon"] .segments :checked + span { background: transparent; box-shadow: inset 0 0 0 2px var(--lamp2), var(--tube2); }
+:root[data-tone="neon"] .option:has(:checked) { background: transparent; box-shadow: inset 0 0 0 2px var(--rail); }
+:root[data-tone="neon"] .option input:checked { border-color: var(--lamp2); box-shadow: 0 0 0.6rem var(--gas2); }
+:root[data-tone="neon"] .onoff { background: transparent; box-shadow: inset 0 0 0 2px var(--rail); }
+:root[data-tone="neon"] .onoff:checked { background: transparent; box-shadow: inset 0 0 0 2px var(--lamp2), var(--tube2); }
+:root[data-tone="neon"] .onoff:checked::after { background: var(--core); }
+:root[data-tone="neon"] :is(.field, .search, .title):focus { border-color: var(--lamp); box-shadow: 0 0.3rem 0.9rem -0.3rem var(--gas); }
+:root[data-tone="neon"] .menu { border: 2px solid var(--lamp2); box-shadow: 0 0 1.4rem color-mix(in srgb, var(--gas2) 45%, transparent); }
+
+/* ---- the song that plays, in a list ---- */
+:root[data-tone="neon"] .row[data-now="true"] { background: color-mix(in srgb, var(--gas) 10%, transparent); color: var(--ink); box-shadow: inset 0 0 0 2px var(--lamp), inset 0 0 0.9rem color-mix(in srgb, var(--gas) 45%, transparent); }
+:root[data-tone="neon"] .row[data-now="true"] .key:hover:not(:disabled) { background: var(--rail); }
+:root[data-tone="neon"] .has { color: var(--lamp2); }
+
+/* ---- time and volume: a tube that fills ---- */
+:root[data-tone="neon"] .slider { --knob: var(--core); --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 1 4.5 13.6H11L9 23 19.5 10H13Z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; --size: 22px; --round: 0; filter: drop-shadow(0 0 0.25rem color-mix(in srgb, var(--gas) 80%, transparent)); }
+:root[data-tone="neon"] .shape.done { filter: drop-shadow(0 0 1px var(--gas)); }
+
+/* ---- lyrics ---- */
+:root[data-tone="neon"] .words .lyric.now { text-shadow: var(--sign); }
+:root[data-tone="neon"] .spark { color: var(--lamp2); filter: drop-shadow(0 0 0.25rem var(--gas2)); }
+:root[data-tone="neon"] :is(.said, .sing) span::after { text-shadow: var(--sign); clip-path: inset(-0.9em calc((1 - var(--sung, 0)) * 100% - 0.9em * max(0, var(--sung, 0) * 8 - 7)) -0.9em calc(-0.9em * min(1, var(--sung, 0) * 8))); }
+:root[data-tone="neon"] .sing[data-is="now"] { z-index: 1; }
+:root[data-tone="neon"] .sing p[data-voice="2"] span { color: color-mix(in srgb, var(--lamp2) 58%, transparent); }
+:root[data-tone="neon"] .sing p[data-voice="2"] span::after { color: var(--core); text-shadow: var(--sign2); }
+:root[data-tone="neon"] :is(.orbit, .dots i) { filter: drop-shadow(0 0 0.3rem var(--gas2)); }
+:root[data-tone="neon"] .orbit { fill: var(--lamp2); color: var(--lamp2); }
+:root[data-tone="neon"] .dots i { background: var(--lamp2); }
+:root[data-tone="neon"] .scene span[data-held="true"] { text-shadow: var(--sign2); }
+
+/* ---- after a refresh: a lit sign over the play button, with an arrow ---- */
+:root[data-tone="neon"] .go-on { border-radius: 8px; color: var(--core); background: oklch(0.115 0.03 var(--hue)); border: 2px solid var(--lamp2); box-shadow: var(--tube2); text-shadow: var(--sign2); bottom: calc(100% + 1.6rem); }
+:root[data-tone="neon"] .go-on::before { top: calc(100% + 0.3rem); width: 0.8rem; height: 0.8rem; clip-path: none; background: none; border: solid var(--lamp2); border-width: 0 3px 3px 0; border-radius: 2px; rotate: 45deg; filter: drop-shadow(0 0 0.3rem var(--gas2)); }
+
+/* ---- a phone's menu: signs on the wall, one colour after the other ---- */
+:root[data-tone="neon"] .burger .run { stroke-width: 1.5; }
+:root[data-tone="neon"] .burger { overflow: visible; filter: drop-shadow(0 0 0.25rem var(--gas)); }
+:root[data-tone="neon"] .burger g:nth-child(2) { color: var(--lamp2); }
+:root[data-tone="neon"] .places { border-width: 2px 0 0; background: oklch(0.135 0.035 var(--hue)); box-shadow: 0 0 1.8rem color-mix(in srgb, var(--gas2) 60%, transparent); }
+:root[data-tone="neon"] .places > div { gap: 0.7rem; padding-inline: 0.5rem !important; }
+:root[data-tone="neon"] .places .choice { border-radius: 99px; color: var(--core); box-shadow: inset 0 0 0 2px var(--lamp), var(--tube); }
+:root[data-tone="neon"] .places .choice > svg { color: var(--lamp); filter: drop-shadow(0 0 0.3rem var(--gas)); }
+:root[data-tone="neon"] .places .choice:nth-of-type(even) { box-shadow: inset 0 0 0 2px var(--lamp2), var(--tube2); }
+:root[data-tone="neon"] .places .choice:nth-of-type(even) > svg { color: var(--lamp2); filter: drop-shadow(0 0 0.3rem var(--gas2)); }
+:root[data-tone="neon"] .places .choice[aria-current="page"] { background: color-mix(in srgb, var(--gas) 24%, transparent); }
+
+@media (max-width: 860px) {
+  :root[data-tone="neon"] .place[aria-current="page"] { box-shadow: none; }
+  :root[data-tone="neon"] .place[aria-current="page"] svg { filter: drop-shadow(0 0 0.35rem var(--gas)); }
+}

@@ -1,0 +1,13 @@
+.git
+.claude
+.next
+node_modules
+data
+plan
+site
+docs
+tests
+.env
+.env.*
+*.md
+!THIRD-PARTY.md

@@ -1,0 +1,75 @@
+Housetune licence: personal, non-commercial use only
+
+Copyright 2026 oguessyky
+
+Housetune is a music player that people run for themselves, at home. This licence says in plain
+words what you may do with it.
+
+
+1. What you may do
+
+You may, free of charge and for your own personal, non-commercial use:
+
+- run Housetune on your own devices;
+- make the copies you need for that, such as a backup;
+- read how it is made, and change it for yourself.
+
+Letting your own family or friends listen on the Housetune you run, without asking for money, is
+personal use too. Section 3 still applies to the music they hear.
+
+
+2. What you may not do
+
+No commercial use is allowed. You may not:
+
+- sell or rent Housetune, or a changed version of it;
+- ask for money, or earn money in any other way, by running it or letting others use it;
+- use it in or for a business.
+
+Giving copies of Housetune to others, or putting it or a changed version online for others to take,
+is not part of this licence. Ask the author first, at https://github.com/oguessyky/housetune-public.
+
+
+3. What you put in or download is your own responsibility
+
+Housetune comes with no music, no videos and no lyrics. Whatever you add to it, import into it or
+download with it, from YouTube or from anywhere else, belongs to the people who made it. This
+licence gives you no right to any of it.
+
+- Downloads are for your personal use only, and never for commercial use.
+- It is your own responsibility to have the right to use what you add or download, and to follow the
+  law where you live and the terms of the site it comes from.
+- Personal use does not by itself make a download allowed. YouTube's terms may still ask for
+  permission.
+
+
+4. The work of others
+
+Housetune is built with software, fonts and AI models made by other people. They stay under their
+own licences, which this one does not change or limit. THIRD-PARTY.md lists them.
+
+One file written for Housetune is not under this licence: ears/ears.py, the program that runs the
+listening AI. It is under the GNU General Public License, version 3 or later (GPL-3.0-or-later),
+because it works together with software under the GPL. The text is in ears/COPYING.
+
+
+5. No warranty
+
+Housetune is given as it is. There is no warranty of any kind: nobody promises that it works, that
+it suits what you want it for, or that it has no mistakes. As far as the law allows, the author is
+not responsible for any loss or damage that comes from using it, or from not being able to use it.
+That includes lost music, lost data, and claims by others about what you added or downloaded.
+
+Keep your own copy of anything you would not want to lose.
+
+
+6. If you do not keep to this
+
+Your permission to use Housetune ends if you do not keep to this licence. It comes back when you
+put that right.
+
+
+7. Anything else
+
+Whatever this licence does not name is not allowed without the author's permission. If a part of it
+does not hold under the law where you live, the rest still does.

@@ -1,0 +1,7 @@
+# Run on Linux (the server, a NAS): a carriage return in one stops it starting
+*.sh text eol=lf
+*.command text eol=lf
+*.cmd text eol=crlf
+.github/** text eol=lf
+deploy/server/** text eol=lf
+.claude/skills/release/templates/** text eol=lf

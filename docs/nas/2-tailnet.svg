@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" role="img" aria-label="On the DNS page of Tailscale: copy the name of your tailnet, and turn on HTTPS certificates." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>On the DNS page of Tailscale: copy the name of your tailnet, and turn on HTTPS certificates.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="330" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="270" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Tailscale, page DNS</text>
+<text x="110" y="100" font-size="13" fill="#5b6b78">Tailnet name</text>
+<rect x="110" y="108" width="430" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="122" y="130" font-size="14" fill="#22303c" class="m">tail1a2b3.ts.net</text>
+<circle cx="76" cy="125" r="14" fill="#14708f"/>
+<text x="76" y="130.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<text x="560" y="130" font-size="14" fill="#5b6b78">Write this down</text>
+<text x="110" y="196" font-size="15" fill="#22303c" font-weight="650">HTTPS Certificates</text>
+<text x="110" y="220" font-size="14" fill="#5b6b78">Lets a browser open your two addresses safely</text>
+<rect x="110" y="238" width="150" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
+<text x="185.0" y="260.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Enable HTTPS</text>
+<circle cx="76" cy="255" r="14" fill="#14708f"/>
+<text x="76" y="260.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+</svg>

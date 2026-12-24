@@ -1,0 +1,198 @@
+// The help site: `node site/build.mjs [folder]` writes it as plain pages, into site/out when no folder is named. It needs nothing from npm.
+// .github/workflows/pages.yml puts it on GitHub Pages from the public repository. Its words are in site/pages, and what is said elsewhere
+// already is taken from there: the guide for the NAS (docs/nas.md), the file to paste, the list of versions, and the licence papers.
+// The words link to files as they are in this repository, so they can be read there as well. Every link inside the site is relative, so it also
+// works from a folder on this computer.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, ".."), out = path.resolve(process.argv[2] ?? path.join(here, "out"));
+const HOME = "https://oguessyky.github.io/housetune-public/", CODE = "https://github.com/oguessyky/housetune-public";
+const read = (...at) => readFileSync(path.join(root, ...at), "utf8").replaceAll("\r\n", "\n");
+const releases = JSON.parse(read("releases.json")), version = releases[0].version;
+const zip = (kind) => `${CODE}/releases/download/v${version}/housetune-${version}-${kind}.zip`;
+
+/** A page of site/pages: a few `name: value` lines, an empty one, and its words. */
+function own(slug) {
+  const text = read("site", "pages", `${slug}.md`), end = text.indexOf("\n\n");
+  return { slug, ...Object.fromEntries(text.slice(0, end).split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1).trim()])), text: text.slice(end) };
+}
+/** One of the project's own papers: its first heading is the page's. */
+const paper = (slug, file, more) => ({ slug, ...more, text: read(...file.split("/")).replace(/^# .*\n/, "") });
+const said = (v) => [["On the NAS", v.server], ["The helper", v.helper]].map(([side, list]) => `**${side}**\n\n${list.length ? list.map((l) => `- ${l}`).join("\n") : "Nothing changed."}`).join("\n\n");
+
+const GROUPS = [["Set up", [
+  paper("nas", "docs/nas.md", { title: "Housetune on a NAS", nav: "On a NAS", about: "Paste one file, fill in two lines", description: "Set up Housetune on a NAS in about 20 minutes, step by step and with pictures: paste one file into the Docker app and fill in two lines." }),
+  own("helper")]], ["Use", [own("start"), own("sing"), own("invite")]], ["Help", [own("troubleshooting"),
+  { slug: "versions", title: "What is new", nav: "What is new", about: "What each version changed", description: "Every version of Housetune and what it changed, on the NAS and in the helper that a PC or Mac can run.",
+    text: `To update, press **Update** in the Docker app of your NAS. What you have stays.\n\n${releases.map((v) => `## ${v.version}\n\n${v.date}\n\n${said(v)}`).join("\n\n")}` },
+  paper("privacy", "PRIVACY.md", { title: "What Housetune keeps and sends", nav: "Privacy", about: "What is stored, and what leaves your home", description: "What Housetune stores and where, what it asks on the internet, and what Tailscale can see. Nothing is sent to whoever made it." })]]];
+const PAPERS = [
+  { slug: "licence", title: "The licence", nav: "Licence", description: "Housetune is for personal, non-commercial use only. What you may do with it, what you may not do, and what you download with it.",
+    text: read("LICENSE").replace(/^Housetune licence.*\n/, "").replace(/^(\d+)\. (.+)$/gm, "## $1. $2") },
+  paper("made-with", "THIRD-PARTY.md", { title: "What Housetune is made with", nav: "Made with", description: "The software, fonts and AI models by other people that Housetune is built from, each with its licence and where its source is." })];
+const pages = [...GROUPS.flatMap(([, list]) => list), ...PAPERS];
+
+// ---- words into pages
+const safe = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const anchor = (t) => t.replace(/[*`]/g, "").trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
+const PLACES = { LICENSE: "licence", "THIRD-PARTY.md": "made-with", "PRIVACY.md": "privacy", "docs/nas.md": "nas" };
+function leads(to, up) {
+  if (/^(https?:|#)/.test(to)) return to;
+  const [at, part] = to.replace(/^(\.\.\/)+/, "").split("#"), slug = PLACES[at] ?? (pages.some((p) => p.slug === at) ? at : null), hash = part ? `#${part}` : "";
+  return slug ? `${up}${slug}/${hash}` : `${CODE}/blob/main/${at}${hash}`;
+}
+function sizeOf(file) {
+  const data = readFileSync(file);
+  if (file.endsWith(".svg")) return /viewBox="0 0 (\d+) (\d+)"/.exec(data.toString("latin1")).slice(1).map(Number);
+  const kind = data.toString("latin1", 12, 16);                                  // a WebP says its size in one of three ways
+  if (kind === "VP8X") return [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1];
+  if (kind === "VP8L") { const b = data.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1]; }
+  return [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff];
+}
+const fileOf = (name) => (name.startsWith("nas/") ? path.join(root, "docs", name) : path.join(here, "assets", name));
+function picture(name, alt, up, more = 'loading="lazy"') {
+  const [w, h] = sizeOf(fileOf(name)), at = name.startsWith("nas/") ? `pictures/${path.basename(name)}` : name;
+  return `<img src="${up}${at}" alt="${safe(alt)}" width="${w}" height="${h}" ${more}>`;
+}
+function inline(text, up) {
+  return text.split(/(`[^`]+`)/).map((part) => part.startsWith("`") && part.length > 1 ? `<code>${safe(part.slice(1, -1))}</code>`
+    : safe(part).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => `<a href="${leads(to, up)}">${words}</a>`)
+      .replace(/&lt;(https?:\/\/.+?)&gt;/g, '<a href="$1">$1</a>').replace(/(^|\s)(https:\/\/[^\s<]+[^\s<.,])/g, '$1<a href="$2">$2</a>')
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")).join("");
+}
+const button = (kind) => `<p class="get"><a class="button" href="${zip(kind)}">Download ${kind === "nas" ? "the file for the NAS" : "the helper"}</a> <span>Version ${version}, a small zip</span></p>`;
+const toPaste = () => `<div class="paste"><div><b>docker-compose.yaml</b><button type="button" data-copy="file">Copy</button></div>
+<pre id="file" tabindex="0">${safe(read("deploy/server/docker-compose.yaml").trim())}</pre></div>`;
+
+function words(text, up) {
+  const done = [], heads = [], lines = text.replace(/<!-- dev-only -->[\s\S]*?<!-- \/dev-only -->\n?/g, "").replace(/<!--[\s\S]*?-->/g, "").split("\n");
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => inline(c.trim(), up));
+  for (let i = 0; i < lines.length;) {
+    const line = lines[i], head = /^(##+) (.+)$/.exec(line), image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line), item = /^(-|\d+\.) /.exec(line), tool = /^\{\{download (\w+)\}\}$/.exec(line);
+    if (!line.trim()) { i++; continue; }
+    if (tool) { done.push(button(tool[1])); i++; continue; }
+    if (head) {
+      const deep = head[1].length, id = anchor(head[2]), step = deep === 2 && /^(\d+)\. (.+)$/.exec(head[2]);
+      if (deep === 2) heads.push([id, head[2]]);
+      done.push(step ? `<h2 class="step" id="${id}"><span>${step[1]}</span> ${inline(step[2], up)}</h2>` : `<h${deep} id="${id}">${inline(head[2], up)}</h${deep}>`); i++; continue;
+    }
+    if (image) { done.push(`<p class="picture">${picture(image[2].replace("../assets/", ""), image[1], up)}</p>`); i++; continue; }
+    if (line.startsWith("|")) {
+      const rows = []; while (lines[i]?.startsWith("|")) rows.push(cells(lines[i++]));
+      done.push(`<div class="table" tabindex="0"><table><thead><tr>${rows[0].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.slice(2).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); continue;
+    }
+    if (item) {
+      const kind = item[1] === "-" ? "ul" : "ol", list = [], starts = kind === "ul" ? /^- / : /^\d+\. /;
+      while (lines[i]?.trim() && (starts.test(lines[i]) || /^\s+/.test(lines[i]) || !/^(#|\||!\[)/.test(lines[i]))) { if (starts.test(lines[i])) list.push(lines[i].replace(starts, "")); else list[list.length - 1] += ` ${lines[i].trim()}`; i++; }
+      done.push(`<${kind}>${list.map((l) => `<li>${inline(l, up)}</li>`).join("")}</${kind}>`); continue;
+    }
+    const some = []; while (lines[i]?.trim() && !/^(#|\||!\[|- |\d+\. )/.test(lines[i])) some.push(lines[i++].trim());
+    if (!some.length) some.push(lines[i++].trim());
+    done.push(`<p>${inline(some.join(" "), up)}</p>`);
+  }
+  return { html: done.join("\n"), heads };
+}
+
+// ---- what every page has around it
+const link = (p, up, now) => `<a href="${up}${p.slug}/"${p.slug === now ? ' aria-current="page"' : ""}><b>${safe(p.nav ?? p.title)}</b>${p.about ? `<small>${safe(p.about)}</small>` : ""}</a>`;
+function around({ slug, title, description, body, kind = "", up = slug ? "../" : "./", lost = false }) {
+  const at = HOME + (slug ? `${slug}/` : ""), whole = slug ? `${title} · Housetune` : title;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>${safe(whole)}</title>
+<meta name="description" content="${safe(description)}">
+${lost ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${at}">`}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Housetune">
+<meta property="og:url" content="${at}">
+<meta property="og:title" content="${safe(title)}">
+<meta property="og:description" content="${safe(description)}">
+<meta property="og:image" content="${HOME}pictures/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Housetune, playing a song with its lyrics">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="oguessyky">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="${up}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${up}site.css">
+<script src="${up}site.js" defer></script>
+</head>
+<body${kind && ` class="${kind}"`}>
+<a class="skip" href="#words">To the page</a>
+<header>
+<a class="brand" href="${up}">Housetune</a>
+<nav aria-label="Pages">${GROUPS.map(([name, list]) => `<details name="group"${""}><summary${list.some((p) => p.slug === slug) ? ' class="here"' : ""}>${name}</summary><div>${list.map((p) => link(p, up, slug)).join("")}</div></details>`).join("")}</nav>
+<a class="code" href="${CODE}">GitHub</a>
+</header>
+<main id="words">
+${body}
+</main>
+<footer>
+<p><b>Copyright 2026 oguessyky.</b> Housetune is for personal, non-commercial use only. What you download with it belongs to the people who made it.</p>
+<p>${PAPERS.map((p) => `<a href="${up}${p.slug}/"${p.slug === slug ? ' aria-current="page"' : ""}>${safe(p.nav)}</a>`).join("")}<a href="${CODE}/issues">Ask on GitHub</a></p>
+</footer>
+</body>
+</html>
+`;
+}
+
+function one(p) {
+  const up = "../"; let { html, heads } = words(p.text, up);
+  if (p.slug === "nas") {
+    const file = '<h2 class="step" id="4-make-the-project">'; if (!html.includes(file)) throw new Error("docs/nas.md has no step 4 any more, which the file to paste stands before");
+    html = html.replace(file, `${button("nas")}\n<p>Or copy the whole file here, and fill the two lines in afterwards.</p>\n${toPaste()}\n${file}`);
+  }
+  const all = pages.filter((q) => !PAPERS.includes(q)), after = all[all.indexOf(p) + 1];
+  return around({ ...p, body: `<div class="page"><article>
+<h1>${safe(p.title)}</h1>
+${html}
+${all.includes(p) && after ? `<p class="onward"><a href="${up}${after.slug}/"><small>Next</small>${safe(after.title)}</a></p>` : ""}
+</article>
+${heads.length > 1 ? `<aside><h2>On this page</h2><ol>${heads.map(([id, name]) => `<li><a href="#${id}">${inline(name, up).replace(/<\/?a\b[^>]*>/g, "")}</a></li>`).join("")}</ol></aside>` : ""}</div>` });
+}
+
+const LINES = ["Your own music.", "Every word on time.", "In your own house."];
+const home = () => around({ slug: "", title: "Housetune: your own music, with every word on time", kind: "home",
+  description: "A music player you host yourself, on a NAS at home: lyrics that follow the song word by word, karaoke with the singer turned down, and parties.",
+  body: `<section class="first">
+<div><h1>${LINES.map((l) => `<span class="line">${l.split(" ").map((w) => `<span>${w}</span>`).join(" ")}</span>`).join(" ")}</h1>
+<p>Housetune plays the music you have, from a NAS at home. The lyrics follow the song word by word, the singer steps aside for karaoke, and there are no ads and nobody who counts what you play.</p>
+<p class="get"><a class="button" href="./nas/">Set it up</a><a class="button quiet" href="${zip("nas")}">Download ${version}</a></p>
+<p class="small">Free for personal use. About 20 minutes, and nothing to type on the NAS.</p></div>
+<div class="shots">${picture("pictures/playing.webp", "Housetune on a computer: a song plays, and the line being sung is lit", "./", 'fetchpriority="high"')}${picture("pictures/phone.webp", "The same song on a phone, in the theme Galaxy", "./", 'class="phone"')}</div>
+</section>
+<section class="ways">
+<h2>What you need</h2>
+<ol>
+<li><b>A NAS with a Docker app.</b> UGREEN, Synology, QNAP and others have one. It needs about 4 GB of memory free.</li>
+<li><b>Tailscale, which is free for personal use.</b> It makes your own devices find the NAS from anywhere, and keeps everybody else out.</li>
+<li><b>A faster computer, if you like.</b> <a href="./helper/">Any PC or Mac can help</a> to prepare the songs. The NAS also does it alone.</li>
+</ol>
+</section>
+<section class="part"><div><h2>Sing it yourself</h2><p>Turn the singer down, or off. Drums and bass stay whole, and the words fill with colour as they are sung.</p><p><a href="./sing/">Lyrics, karaoke and parties</a></p></div>${picture("pictures/karaoke.webp", "Karaoke: the line to sing fills with colour, word by word", "./")}</section>
+<section class="part other"><div><h2>Make it look like yours</h2><p>A beach by day, a night sky, neon on a dark wall, cut paper in the morning. Everybody who listens picks their own.</p><p><a href="./start/">Your first songs</a></p></div>${picture("pictures/themes.webp", "The same page in four themes: Ocean, Galaxy, Neon and Pastel", "./")}</section>
+<section class="part"><div><h2>Friends hear it too</h2><p>Send a link, and they have a side of their own. Your side is never on the internet, and they cannot change anything.</p><p><a href="./invite/">Inviting people</a></p></div>${picture("nas/1-two-doors.svg", "The NAS has two doors: your devices reach your side, and the people you invite reach theirs", "./")}</section>` });
+
+// ---- and out
+if (existsSync(out) && readdirSync(out).length && !existsSync(path.join(out, ".nojekyll"))) throw new Error(`${out} holds something else`);
+rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+cpSync(path.join(here, "assets"), out, { recursive: true });
+for (const name of readdirSync(path.join(root, "docs", "nas"))) cpSync(path.join(root, "docs", "nas", name), path.join(out, "pictures", name));
+const put = (name, text) => { mkdirSync(path.dirname(path.join(out, name)), { recursive: true }); writeFileSync(path.join(out, name), text); };
+put("index.html", home());
+for (const p of pages) put(`${p.slug}/index.html`, one(p));
+// a page that is not there may be asked for at any depth, so this one alone names whole addresses
+put("404.html", around({ slug: "", title: "This page is not here · Housetune", description: "This page of the Housetune help is not here. The start page leads to everything else.", up: HOME, lost: true,
+  body: `<div class="page"><article><h1>This page is not here</h1><p>It may have moved. <a href="${HOME}">The start page</a> leads to everything else.</p></article></div>` })
+  .replaceAll("'self'", "https://oguessyky.github.io"));
+put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...pages.map((p) => `${p.slug}/`)].map((p) => `<url><loc>${HOME}${p}</loc><lastmod>${releases[0].date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+put("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`);
+put(".nojekyll", "");
+console.log(`${pages.length + 1} pages in ${out}`);

@@ -1,0 +1,18 @@
+# The listening AI by itself, on a PC that is stronger than the server Housetune runs on (D79). It is not needed when
+# Housetune and the AI are on the same computer: then the compose.yaml one folder up starts both.
+# Beside this file, .env needs two lines:
+#   EARS_KEY=   the same long password as in Housetune's own .env
+#   EARS_ON=    this PC's own address in your home or in Tailscale, such as 100.64.0.7. Only there it can be reached
+name: housetune-ears-pc
+services:
+  ears:
+    build: .
+    image: housetune-ears
+    restart: unless-stopped
+    ports: ["${EARS_ON:?put the address of this PC in .env}:${EARS_PORT:-8000}:8000"]
+    environment: { EARS_KEY: "${EARS_KEY:?put the same EARS_KEY as in Housetune in .env}", EARS_THREADS: "${EARS_THREADS:-}", EARS_REST: "${EARS_REST:-}" }
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 3g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

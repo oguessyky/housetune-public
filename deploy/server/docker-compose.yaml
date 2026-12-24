@@ -1,0 +1,151 @@
+# Housetune on a NAS. Paste this whole file into your NAS's Docker app:
+#   Project, Create
+#   Name:                  housetune
+#   Storage path:          an empty folder. Everything Housetune keeps will be in it
+#   Compose configuration: this file, with the two lines below filled in
+#   Deploy
+# Then open https://housetune-admin.<your tailnet>.ts.net on a device that is in your tailnet, and choose your password.
+# The guide with pictures: https://github.com/oguessyky/housetune-public/blob/main/docs/nas.md
+# Copyright 2026 oguessyky. For personal, non-commercial use only: https://github.com/oguessyky/housetune-public/blob/main/LICENSE
+name: housetune
+
+x-fill-in:
+  # 1. An auth key from https://login.tailscale.com/admin/settings/keys, with "Reusable" on, because two devices use it.
+  #    It is used once. When both devices are there, it may be deleted, here and at Tailscale.
+  auth-key: &auth-key tskey-auth-PUT-YOURS-HERE
+  # 2. Your tailnet's name, from https://login.tailscale.com/admin/dns. It looks like tail1a2b3.ts.net
+  tailnet: &tailnet PUT-YOURS-HERE.ts.net
+
+  # Your own music, which is only read. Another folder of the NAS works too, such as /volume1/Music
+  music: &music ./music
+  # Who can open the listeners' side: home.json is for your tailnet only, internet.json is for everyone you invite, anywhere.
+  # Change it when you have chosen your password. Your own side can never be on the internet.
+  listeners: &listeners /config/home.json
+
+x-tailscale: &tailscale
+  TS_AUTHKEY: *auth-key
+  TS_AUTH_ONCE: "true"
+  TS_USERSPACE: "true"
+  TS_STATE_DIR: /var/lib/tailscale
+  TS_NO_LOGS_NO_SUPPORT: "true"                           # its own log is not sent to its makers
+x-careful: &careful
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  # Your side: everything there is. Reached only through way-admin
+  app:
+    <<: *careful
+    image: ghcr.io/oguessyky/housetune:${HOUSETUNE_VERSION:-latest}
+    user: "0:0"                                           # for a moment: it takes over its folders, and is an ordinary user after that
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      DATABASE_URL: postgres://housetune@db:5432/housetune
+      HOUSETUNE_DATABASE_PASSWORD_FILE: /keys/database
+      HOUSETUNE_TAILNET: *tailnet
+      HOUSETUNE_ADMIN_NAME: housetune-admin               # the only name this side answers to
+      HOUSETUNE_LISTEN_NAME: housetune
+      HOUSETUNE_TAILNET_WAY: http://way-admin:1055        # to a PC of yours that helps, when Settings has one
+      HOUSETUNE_EARS: http://ears:8000
+      HOUSETUNE_EARS_KEY: own
+      HOUSETUNE_LYRICS_ONLINE: "on"                       # "off" stops looking for missing lyrics on lrclib.net and YouTube
+    volumes:
+      - { type: bind, source: *music, target: /music, read_only: true, bind: { create_host_path: true } }
+      - ./data:/data
+      - ./keys:/keys:ro
+    depends_on: { db: { condition: service_healthy } }
+    networks: [out, rooms, listening]
+
+  # The side for the people you invite. It has no way out, cannot reach your side, and changes no song
+  listen:
+    <<: *careful
+    image: ghcr.io/oguessyky/housetune-listen:${HOUSETUNE_VERSION:-latest}
+    user: "0:0"
+    cap_add: [SETGID, SETUID]
+    environment:
+      DATABASE_URL: postgres://housetune_listen@db:5432/housetune
+      HOUSETUNE_TAILNET: *tailnet
+      HOUSETUNE_LISTEN_NAME: housetune
+    volumes:
+      - { type: bind, source: *music, target: /music, read_only: true, bind: { create_host_path: true } }
+      - ./data/added:/data/added:ro
+      - ./data/converted:/data/converted:ro
+      - ./data/covers:/data/covers:ro
+      - ./data/parts:/data/parts:ro
+      - ./data/videos:/data/videos:ro
+      - ./data/listen:/data/listen:ro
+    depends_on: { app: { condition: service_healthy } }
+    networks: [front, porch]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+
+  # The way to your side: a device of its own in your tailnet, named housetune-admin
+  way-admin:
+    <<: *careful
+    image: ghcr.io/oguessyky/housetune-door:${HOUSETUNE_VERSION:-latest}
+    hostname: way-admin
+    cap_add: [DAC_OVERRIDE]
+    environment:
+      <<: *tailscale
+      TS_HOSTNAME: housetune-admin
+      TS_SERVE_CONFIG: /config/admin.json
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: way-admin:1055       # on the inside only: said with its name, it is not open to the tailnet
+    volumes: ["./tailscale-admin:/var/lib/tailscale"]
+    networks: [out]
+
+  # The way to the listeners' side: another device, named housetune. It cannot reach your side
+  way-listen:
+    <<: *careful
+    image: ghcr.io/oguessyky/housetune-door:${HOUSETUNE_VERSION:-latest}
+    cap_add: [DAC_OVERRIDE]
+    environment:
+      <<: *tailscale
+      TS_HOSTNAME: housetune
+      TS_SERVE_CONFIG: *listeners
+    volumes: ["./tailscale-listen:/var/lib/tailscale"]
+    networks: [street, porch]
+
+  # The listening AI, for lyrics and karaoke. It works when no PC helps, and reaches nothing but your side
+  ears:
+    <<: *careful
+    image: ghcr.io/oguessyky/housetune-ears:${HOUSETUNE_VERSION:-latest}
+    environment: { EARS_KEY_FILE: /key/key }
+    volumes: ["./data/ears:/key:ro"]
+    depends_on: { app: { condition: service_healthy } }
+    networks: [listening]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 3g
+
+  # The database. It makes its own password on the first start
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        [ -s /keys/database ] || (umask 077; od -An -v -N32 -tx1 /dev/urandom | tr -d ' \n' > /keys/database)
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_USER: housetune
+      POSTGRES_PASSWORD_FILE: /keys/database
+    volumes:
+      - ./database:/var/lib/postgresql
+      - ./keys:/keys
+      - ./move-in:/docker-entrypoint-initdb.d:ro          # read once, on the very first start: a Housetune that moves here from a PC
+    networks: [rooms, front]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U housetune"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+networks:
+  out:                                                    # your side and its way in, with a way to the internet
+  street:                                                 # what the listeners' way in is on
+  rooms: { internal: true }                               # your side and the database
+  front: { internal: true }                               # the listeners' side and the database
+  porch: { internal: true }                               # the listeners' side and its way in
+  listening: { internal: true }                           # your side and the listening AI

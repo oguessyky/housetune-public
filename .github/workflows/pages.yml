@@ -1,0 +1,31 @@
+# The help site (D98): site/build.mjs writes it as plain pages, and GitHub Pages shows it at https://oguessyky.github.io/housetune-public/
+# Built again whenever something it is made of changes on main. In the private repository the `if` keeps this from doing anything.
+name: help site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/**", "releases.json", "LICENSE", "PRIVACY.md", "THIRD-PARTY.md", "deploy/server/docker-compose.yaml", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: { group: pages, cancel-in-progress: true }
+
+jobs:
+  site:
+    if: github.repository == 'oguessyky/housetune-public'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.there.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: node site/build.mjs site/out
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site/out }
+      - id: there
+        uses: actions/deploy-pages@v4

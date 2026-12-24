@@ -1,0 +1,40 @@
+The AI models in this image, made by others and unchanged.
+
+Whisper "small"        /model/model.bin, config.json, tokenizer.json, vocabulary.txt
+                       Copyright (c) 2022 OpenAI. MIT License, below.
+                       In the form of https://huggingface.co/Systran/faster-whisper-small
+Demucs "htdemucs"      /model/parts.onnx
+                       Copyright (c) Meta Platforms, Inc. and affiliates. MIT License, below.
+                       In the form of https://huggingface.co/StemSplitio/htdemucs-onnx
+                       Whether what this model has learned may be used commercially is
+                       not clear. Use it for personal use only.
+PP-OCRv5 "mobile"      /model/find.onnx, read.onnx, read.yml
+                       By PaddlePaddle. Apache License 2.0: /usr/share/common-licenses/Apache-2.0
+                       From https://huggingface.co/PaddlePaddle
+
+The program /ears.py is under the GNU General Public License, version 3 or later: COPYING,
+beside this file. Its source is itself. Each Python package has its licence in its own
+folder, in /usr/local/lib/python3.13/site-packages/<package>.dist-info.
+Where the source of the parts under the GPL is: THIRD-PARTY.md in
+https://github.com/oguessyky/housetune-public
+
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
