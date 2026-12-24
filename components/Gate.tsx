@@ -1,5 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { passwordProblem } from "../lib/password-rules.ts";
+import { Rules } from "./Rules.tsx";
 
 const LOST = "Housetune does not answer just now. Try again in a moment.";
 type Props = { join?: { code: string; name: string | null } | "old" };
@@ -10,6 +12,8 @@ export function Gate({ join }: Props) {
   const [name, setName] = useState(again ?? ""), [password, setPassword] = useState(""), [seen, setSeen] = useState(false), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const enter = async (e: FormEvent) => {
     e.preventDefault();
+    const wrong = invite && passwordProblem(password, name);
+    if (wrong) { setNote(wrong); return; }
     setBusy(true); setNote(null);
     const answer = await fetch(invite ? "/api/join" : "/api/sign-in", { method: "POST", body: JSON.stringify({ code: invite?.code, name, password }) }).catch(() => null);
     if (answer?.ok) { if (invite || join) location.replace("/"); else location.reload(); return; }      // the page they came for opens now
@@ -30,7 +34,8 @@ export function Gate({ join }: Props) {
           <form onSubmit={enter}>
             {!again && <label><span className="soft text-sm">Name</span><input className="search" name="username" autoComplete="username" autoCapitalize="words" maxLength={40} required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></label>}
             {again && <input type="hidden" name="username" autoComplete="username" value={again} />}
-            <label><span className="soft text-sm">{invite ? "Password, at least 8 letters" : "Password"}</span><input className="search" name="password" type={seen ? "text" : "password"} autoComplete={invite ? "new-password" : "current-password"} minLength={invite ? 8 : undefined} maxLength={200} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            <label><span className="soft text-sm">{invite ? "New password" : "Password"}</span><input className="search" name="password" type={seen ? "text" : "password"} autoComplete={invite ? "new-password" : "current-password"} aria-describedby={invite ? "rules" : undefined} maxLength={200} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            {invite && <Rules id="rules" password={password} name={name} />}
             <label className="flex items-center gap-3 text-sm soft"><input type="checkbox" className="onoff" role="switch" checked={seen} onChange={(e) => setSeen(e.target.checked)} />Show the password</label>
             <p role="alert" className="wrong">{note}</p>
             <button className="switch strong" disabled={busy}>{busy ? "One moment" : invite ? again ? "Save and listen" : "Join and listen" : "Sign in"}</button>

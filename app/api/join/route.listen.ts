@@ -1,5 +1,6 @@
 import { cookieFor } from "../../../lib/door.ts";
-import { nameProblem, passwordProblem } from "../../../lib/password.ts";
+import { passwordProblem } from "../../../lib/password-rules.ts";
+import { nameProblem } from "../../../lib/password.ts";
 import { invited, join } from "../../../lib/people.ts";
 import { tooOften } from "../../../lib/secret.ts";
 

@@ -1,6 +1,6 @@
 import { changePassword, choosePassword, isPassword, stampNow } from "../../../lib/admin-password.ts";
 import { enterCookie, inFor } from "../../../lib/guard.ts";
-import { passwordProblem } from "../../../lib/password.ts";
+import { passwordProblem } from "../../../lib/password-rules.ts";
 import { secret, tooOften } from "../../../lib/secret.ts";
 
 export const dynamic = "force-dynamic";

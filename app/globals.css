@@ -219,6 +219,11 @@ button { cursor: pointer; }
 .welcome form { display: grid; gap: 1.1rem; padding: 1.75rem 0 1.5rem; }
 .welcome .switch.strong { min-height: 44px; }
 .wrong { color: var(--lamp); min-height: 1.5rem; }
+.rules { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--soft); }
+.rules li { display: flex; align-items: center; gap: 0.5rem; }
+.rules svg { flex: none; }
+.rules [data-met="true"] { color: var(--ink); }
+.rules [data-met="true"] svg { color: var(--lamp); }
 /* ---- artists ---- */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; }
 .record { padding: 0.75rem 0 1.5rem; }
