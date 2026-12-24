@@ -7,16 +7,18 @@ import { piecesOf } from "./singing.ts";
 export type SongDetails = { title: string; artist: string; album: string; duration: number | null };
 /** "own" is what the admin wrote (D113). "video" is what someone wrote for the song's own video, below it or as its subtitles. "heard" is what YouTube or the listening AI wrote down, for a song nobody else has the words of.
  *  `unsure`: some of it only one listener heard, so it was left out until a second one has listened too. */
-export type FoundLyrics = { source: "own" | "file" | "lrclib" | "video" | "heard" | "none"; raw: string | null; unsure?: true };
+export type FoundLyrics = { source: "own" | "file" | "lrclib" | "video" | "heard" | "none"; raw: string | null; unsure?: true;
+  /** Someone sings for a while where none of these lines was understood: a version with words of its own, which may stand in its video (D126). */ gap?: true };
 type Sources = { embedded: string | null; sidecar: string | null; online: boolean; fetch?: typeof fetch;
   heard?: (() => Promise<(Heard & By & { line?: number })[]>) | null; /** what a second listener heard; null when there was none yet */ again?: (() => Promise<Heard[] | null>) | null; sung?: (() => Promise<Stretch[] | null>) | null;
   /** What stands below its video, and its subtitles in the language that is sung. */ said?: (() => Promise<string | null>) | null; subtitles?: (() => Promise<Line[] | null>) | null;
-  /** What is drawn into its picture, for a song nobody has published the words of. */ pictured?: (() => Promise<(Line & { parts?: string[] })[] | null>) | null };
+  /** What is drawn into its picture: for a song nobody has published the words of, or that has words of its own in a part. */ pictured?: (() => Promise<(Line & { parts?: string[] })[] | null>) | null };
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 11;
+export const FOUND_BY = 12;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
+const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const MOST_SEARCHES = 10, LIBRARY = "https://lrclib.net/api";
 const NOISE = /\b(official|music video|lyrics?( video)?|audio|video|mv|m\/v|visuali[sz]er|hd|hq|4k|full( ver(sion)?)?|live( at .*)?|concert|best|performance|ost|soundtrack|(ep|episode|ver(sion)?)\.?\s*\d+(\.\d+)*|(feat|ft)\.? .*)(?=\W|$)/gi;
 
@@ -35,6 +37,18 @@ export function namesIn(title: string): string[] {
   const rest = title.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/g, " | ").replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|（[^）]*）/g, " ").replace(/《[^》]*》/g, " ").split(/[|｜•/：×✕]|\s[-–—~]\s|[–—]/);
   const names = [...quoted, ...inBrackets(title), ...rest].map((n) => n.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, "")).filter((n) => fold(n).length > 1);
   return [...new Map(names.map((n) => [fold(n), n])).values()].slice(0, 5);
+}
+
+/** Seconds of singing between lines that were understood, where it is more than a line or two. `all`: a line counts that was not understood, too. */
+export function unexplained(lines: Line[], sung: Stretch[] | null, all = false): number {
+  if (!sung) return 0;
+  const spans = lines.filter((l) => l.text && (l.words || all)).map((l): Stretch => [l.time - 0.5, (l.words?.at(-1)!.at ?? l.time + piecesOf(l.text).length * 0.35) + 1]).sort((a, b) => a[0] - b[0]);
+  let total = 0, from = -Infinity;
+  for (const [a, b] of [...spans, [Infinity, Infinity] as Stretch]) {
+    if (a > from) { const free = sung.reduce((n, [s, e]) => n + Math.max(0, Math.min(e, a) - Math.max(s, from)), 0); if (free >= OWN_PART) total += free; }
+    from = Math.max(from, b);
+  }
+  return total;
 }
 
 /** The file first, then LRCLIB (D12), in time with the recording where what was heard in it tells how. Null
@@ -117,11 +131,19 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       const lines = written && align(written, heard, song.duration, sung), than = own ?? found?.lines ?? [], all = lines && everyLine(written, lines, sung);
       if (all && (much(lines) > much(than) * 1.1 || (much(lines) >= much(than) * 0.9 && size(all) > size(than) * 1.1))) own = all;
     }
+    // what stands in its picture was written for this very recording. It goes before the published words where it explains a part that those do not, and the rest just as well
+    const drawn = (heard.length ? await from.pictured?.() ?? null : null)?.map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null, sure = drawn && align(drawn, heard, song.duration, sung), its = sure ? sure.filter((l) => l.words) : [];
+    const than = own ?? found?.lines ?? null, missing = than ? unexplained(than, sung) : 0;
+    let gap = missing > 0;
+    if (than && gap && drawn && sure && its.length >= drawn.length * 0.6 && much(sure) >= much(than) * 0.9) {
+      const all = everyLine(drawn, sure, sung);
+      if (unexplained(all, sung, true) < missing / 2) { own = all; gap = false; }
+    }
     // what nobody wrote down is only shown when two listeners heard the same
     const other = heard.length && from.again ? await from.again() : undefined, second = other === undefined ? heard : [...(other ?? []), ...heard.filter((h) => h.by)];
     const whole = (source: "lrclib" | "video", known: Line[]): FoundLyrics => {
       const lines = once(known), all = filled(lines, heard, sung, second), unsure = other === null && toLrc(filled(lines, heard, sung)) !== toLrc(all);
-      return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }) };
+      return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }), ...(gap && { gap: true as const }) };
     };
     if (own) return whole("video", await others(own));
     if (found) return whole("lrclib", await others(subtitles ? withMissing(found.lines, subtitles, sung) : found.lines));
@@ -139,7 +161,6 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       return { source: "lrclib", raw: placed ? toLrc(placed) : words };
     }
     // a picture has signs and titles too: it is only believed when most of what it says is sung, and enough of it
-    const drawn = (heard.length ? await from.pictured?.() ?? null : null)?.map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null, sure = drawn && align(drawn, heard, song.duration, sung), its = sure?.filter((l) => l.words) ?? [];
     if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) return whole("video", everyLine(drawn, sure, sung));
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };

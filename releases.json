@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.6",
+    "date": "2026-12-25",
+    "server": [
+      "A cover with words of its own, for example a new rap, shows the words that stand in its video, not the first version's.",
+      "After the update the lyrics of all songs are looked for once more, by themselves."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.5",
     "date": "2026-12-25",
     "server": [

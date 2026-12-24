@@ -34,7 +34,7 @@ function common(a: string[], b: string[]): number {
 }
 
 const SURE = 0.6, ALIKE = 0.6, APART = 1, TOGETHER = 0.75, STANDS = 15, SHARE = 0.3;
-type Track = { from: number; to: number; x: number; y: number; high: number; is: string[]; read: Map<string, number> };
+type Track = { from: number; to: number; x: number; y: number; wide: number; high: number; is: string[]; read: Map<string, number> };
 
 /** `parts` are the texts it was put together from, when there is more than one: some may be signs that nobody sings. */
 export type Drawn = Subtitle & { parts?: string[] };
@@ -49,18 +49,18 @@ export function writtenIn({ every, seen }: Seen, language: string): Drawn[] {
   const open: Track[] = [], done: Track[] = [];
   for (const [at, boxes] of seen) {
     const taken = new Set<Track>();
-    for (const [x, y, , high, text, sure] of boxes) {
+    for (const [x, y, wide, high, text, sure] of boxes) {
       if (sure < SURE || !ours(text) || (often.get(fold(text))! > seen.length * SHARE && often.get(fold(text))! * every > STANDS)) continue;
       const is = pieces(text, dense);
       if (!is.length) continue;
       // the same text in the picture before: near there, or anywhere when it moves
       const [near] = open.filter((t) => !taken.has(t)).map((t) => ({ t, like: common(t.is, is), far: Math.hypot(t.x - x, t.y - y) })).filter((o) => o.like >= ALIKE).sort((a, b) => b.like - a.like || a.far - b.far);
       let track = near?.t;
-      if (!track) { track = { from: at, to: at, x, y, high, is, read: new Map() }; open.push(track); }
+      if (!track) { track = { from: at, to: at, x, y, wide, high, is, read: new Map() }; open.push(track); }
       taken.add(track);
       track.to = at + every;
       track.read.set(text, (track.read.get(text) ?? 0) + sure);
-      if (is.length > track.is.length) Object.assign(track, { is, x, y, high });
+      if (is.length > track.is.length) Object.assign(track, { is, x, y, wide, high });
     }
     for (let i = open.length - 1; i >= 0; i--) if (at - open[i].to >= APART) done.push(...open.splice(i, 1));
   }
@@ -87,7 +87,9 @@ export function writtenIn({ every, seen }: Seen, language: string): Drawn[] {
       const row = rows.at(-1), last = row?.at(-1);
       if (last && Math.abs(last.y + last.high / 2 - t.y - t.high / 2) < Math.max(last.high, t.high) * 0.7) row!.push(t); else rows.push([t]);
     }
-    const parts = rows.flatMap((r) => r.sort((a, b) => a.x - b.x).map(best)).map((text) => text.replace(/^[\s\-–—_~·•|]+|[\s\-–—_~·•|]+$/g, "")).filter(Boolean);
+    // a line with a space in it is found as two texts: they come and go together, and stand hardly farther apart than its signs do
+    const one = (a: Track, b: Track) => Math.abs(a.from - b.from) <= every && Math.abs(a.to - b.to) <= every && Math.abs(a.high - b.high) < Math.max(a.high, b.high) * 0.35 && b.x - a.x - a.wide < (a.wide / a.is.length) * (dense ? 1.5 : 0.5);
+    const parts = rows.flatMap((r) => r.sort((a, b) => a.x - b.x).reduce<{ last: Track; text: string }[]>((all, t) => { const before = all.at(-1); if (before && one(before.last, t)) { before.last = t; before.text += ` ${best(t)}`; } else all.push({ last: t, text: best(t) }); return all; }, []).map((p) => p.text)).map((text) => text.replace(/^[\s\-–—_~·•|]+|[\s\-–—_~·•|]+$/g, "")).filter(Boolean);
     return { from, to, text: parts.join(" "), ...(parts.length > 1 && { parts }) };
   });
   const plain = (language === "zh" || language === "yue") && isSimple(all.map((l) => l.text).join(""));      // written like most of it is

@@ -197,6 +197,8 @@ const STEPS = [
    create table apart (one uuid not null references songs (id) on delete cascade, other uuid not null references songs (id) on delete cascade, primary key (one, other));`,
   `-- what is seen in a song's video, for the lyrics that stand in it (D118); \`film\` is the file it was found in
    create table studies (song_id uuid primary key references songs (id) on delete cascade, version int not null, film text not null, cells bytea, made_at timestamptz not null default now());`,
+  `-- a part of the song is sung with words that its published lyrics do not have (D126): they may stand in its video
+   alter table lyrics add column gap boolean not null default false;`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

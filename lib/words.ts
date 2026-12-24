@@ -25,7 +25,7 @@ import { storedSong, videoOf } from "./songs.ts";
 
 type Words = (Heard & By & { line?: number })[];
 type Details = { id: string; root: Root; path: string; title: string; artist: string; album: string; duration: number | null; embedded_lyrics: string | null; own: string | null;
-  source: FoundLyrics["source"] | null; raw: string | null; found_by: number | null; ears: number | null; shift: number | null; video_id: string | null; heard: boolean; listen: boolean; unsure: boolean };
+  source: FoundLyrics["source"] | null; raw: string | null; found_by: number | null; ears: number | null; shift: number | null; video_id: string | null; heard: boolean; listen: boolean; unsure: boolean; gap: boolean };
 export type Shown = { source: FoundLyrics["source"] | "unknown"; raw: string | null; shift: number; pauses?: Pause[]; looking?: true; listening?: true };
 type Kept = { looks: Map<string, Promise<void>>; running: boolean; again: boolean; next: string[]; away: boolean; placing: Set<string>; tried: Set<string>; /** What is done with each song that is worked on, and whether another computer does it. */ now: Map<string, { step: Step; elsewhere: boolean }> };
 const holder = globalThis as typeof globalThis & { housetuneWords?: Kept };
@@ -35,7 +35,7 @@ const atStep = (id: string, step: Step, where: Where) => kept().now.set(id, { st
 const online = () => ADMIN && process.env.HOUSETUNE_LYRICS_ONLINE !== "off";
 
 const read = async (id: string) => (await query<Details>(
-  `select s.id, s.root, s.path, s.title, s.artist, s.album, s.duration, s.embedded_lyrics, s.listen, (select o.raw from own_lyrics o where o.song_id = s.id) as own, l.source, l.raw, l.found_by, l.ears, l.shift, coalesce(l.unsure, false) as unsure,
+  `select s.id, s.root, s.path, s.title, s.artist, s.album, s.duration, s.embedded_lyrics, s.listen, (select o.raw from own_lyrics o where o.song_id = s.id) as own, l.source, l.raw, l.found_by, l.ears, l.shift, coalesce(l.unsure, false) as unsure, coalesce(l.gap, false) as gap,
           (select video_id from links k where k.song_id = s.id limit 1) as video_id,
           exists (select from heard h where h.song_id = s.id and h.by = 'ears' and h.version >= ${EARS_VERSION}) as heard
      from songs s left join lyrics l on l.song_id = s.id and (l.source <> 'none' or l.checked_at > now() - interval '30 days')
@@ -90,9 +90,9 @@ async function look(song: Details): Promise<void> {
     const found = online() ? await findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again: () => heardAgain(song.id), sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id) }) : null;
     // the listener's own shift stays only as long as the lyrics are the ones that were shifted
     if (found) await query(
-      `insert into lyrics (song_id, source, raw, found_by, ears, unsure) values ($1, $2, $3, $4, $5, $6)
-       on conflict (song_id) do update set source = $2, raw = $3, found_by = $4, ears = $5, unsure = $6, checked_at = now(), shift = case when lyrics.raw = $3 then lyrics.shift else 0 end`,
-      [song.id, found.source, found.raw, FOUND_BY, song.heard ? EARS_VERSION : 0, !!found.unsure]);
+      `insert into lyrics (song_id, source, raw, found_by, ears, unsure, gap) values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (song_id) do update set source = $2, raw = $3, found_by = $4, ears = $5, unsure = $6, gap = $7, checked_at = now(), shift = case when lyrics.raw = $3 then lyrics.shift else 0 end`,
+      [song.id, found.source, found.raw, FOUND_BY, song.heard ? EARS_VERSION : 0, !!found.unsure, !!found.gap]);
   } catch (e) {
     console.warn(`lyrics of ${song.id} could not be looked for:`, (e as Error).message);
   }
@@ -221,9 +221,9 @@ export async function listenAll(): Promise<void> {
        and exists (select from heard h where h.song_id = s.id and h.by = 'ears' and h.version >= ${EARS_VERSION}) and (l.found_by < $2 or (l.unsure and not exists (select from heard h where h.song_id = s.id and h.by = 'again')))`, [[...k.tried], FOUND_BY]) : [];
     for (const { id } of old) k.tried.add(id);
     if (old.length) await query("update songs set listen = true where id = any($1)", [old.map((o) => o.id)]);
-    // nobody has published their words, but they may stand in their video
+    // nobody has published their words, or not all of them, but they may stand in their video
     await query(`update songs s set listen = true where not listen and not missing and problem is null and exists (select from heard h where h.song_id = s.id and h.by = 'ears' and h.language is not null)
-       and exists (select from lyrics l where l.song_id = s.id and l.source in ('heard', 'none')) and not exists (select from own_lyrics o where o.song_id = s.id) and not exists (select from subtitles p where p.song_id = s.id and p.language = 'picture')
+       and exists (select from lyrics l where l.song_id = s.id and (l.source in ('heard', 'none') or l.gap)) and not exists (select from own_lyrics o where o.song_id = s.id) and not exists (select from subtitles p where p.song_id = s.id and p.language = 'picture')
        and (s.video or exists (select from links k where k.song_id = s.id and k.video_sound and not k.music))`);
     do {
       k.again = false;
@@ -272,7 +272,7 @@ async function hear(id: string, where: Where): Promise<boolean> {
     if ((await listenAgain(song, stored.file, where)) === "away") return false;
     await query("update lyrics set found_by = 0 where song_id = $1", [id]); kept().looks.clear(); song = await read(id); if (song) await lookFor(song); song = await read(id);
   }
-  if (song?.heard && (song.source === "heard" || song.source === "none") && !(await inFile(song))) {
+  if (song?.heard && (song.source === "heard" || song.source === "none" || song.gap) && !(await inFile(song))) {
     const did = await readVideo(id, where);
     if (did === "away") return false;
     if (did === "read" && online()) { await query("update lyrics set found_by = 0 where song_id = $1", [id]); kept().looks.clear(); song = await read(id); if (song) await lookFor(song); song = await read(id); }
