@@ -16,7 +16,7 @@ Housetune opens nothing on the NAS itself. It adds two devices to your own Tails
 
 ![On the DNS page: the tailnet name, and the button Enable HTTPS](nas/2-tailnet.svg)
 
-Open [the DNS page of Tailscale](https://login.tailscale.com/admin/dns). Write down the **tailnet name**, and turn on **HTTPS Certificates** if it
+Open [the DNS page of Tailscale](https://console.tailscale.com/admin/dns). Write down the **tailnet name**, and turn on **HTTPS Certificates** if it
 is not on yet. MagicDNS, on the same page, has to be on too. With HTTPS, the names of your two devices stand in a public list of certificates.
 The names alone let nobody in.
 
@@ -24,8 +24,8 @@ The names alone let nobody in.
 
 ![On the Keys page: Generate auth key, with Reusable on](nas/3-key.svg)
 
-Open [the Keys page](https://login.tailscale.com/admin/settings/keys) and press **Generate auth key**. Turn on **Reusable**, because two devices use it.
-Copy the key: it is shown only once.
+Open [the Keys page](https://console.tailscale.com/admin/settings/keys) and press **Generate auth key**. Turn on **Reusable**, because two devices use it,
+and press **Generate key**. Copy the key: it is shown only once.
 
 ## 3. Fill in two lines
 
@@ -53,21 +53,42 @@ file, and press **Deploy**. That folder must not be one that is synced with a PC
 On a device with Tailscale, open `https://housetune-admin.` followed by the name of your tailnet. Choose your password right away. The very first time
 the page can take a minute, while its certificate is made.
 
-Then open [the Machines page of Tailscale](https://login.tailscale.com/admin/machines), find **housetune** and **housetune-admin**, and choose
-**Disable key expiry** in the menu of each. Otherwise they have to sign in again after some months. You can delete the key from step 2 there too: both devices are in.
+Then open [the Machines page of Tailscale](https://console.tailscale.com/admin/machines), find **housetune** and **housetune-admin**, and choose
+**Disable key expiry** in the menu of each. Otherwise they have to sign in again after some months. The key from step 2 is not needed
+any more, because both devices are in: on [the Keys page](https://console.tailscale.com/admin/settings/keys) you can press **Revoke** beside it.
 
 ## 6. Let invited people in from anywhere
 
-![Tailscale: Add Funnel to policy. NAS: home.json becomes internet.json](nas/7-internet.svg)
+Skip this step if only your own devices should play music. You can do it any day.
 
-Do this only if people outside your tailnet should listen.
+**What is Funnel?** Until now, only devices with your Tailscale can open Housetune. Funnel is Tailscale's name for opening one address to everybody, so
+your friends need no Tailscale. It takes two things: a permission at Tailscale, once, and one word on your NAS.
 
-1. Open [Access controls](https://login.tailscale.com/admin/acls), the part **Funnel**, and press **Add Funnel to policy**.
-2. On the NAS, edit the project. In the line `listeners:` change `home.json` to `internet.json`.
-3. Press **Deploy** again. After a few minutes `https://housetune.` followed by the name of your tailnet opens everywhere.
+### The permission, at Tailscale
 
-Everybody can now see the page to sign in, and only those you invited get further. Invite them on the **People** page. To close it again, change the
-line back to `home.json`.
+![Access controls, the tab Node attributes, Add node attribute: autogroup:member and funnel](nas/7-permission.svg)
+
+1. Open [Access controls](https://console.tailscale.com/admin/acls) and choose the tab **Node attributes**. If a row there says `funnel` already, you have the
+   permission: go on with your NAS below.
+2. Press **Add node attribute**.
+3. In **Targets**, choose `autogroup:member`. That means the devices of the people in your tailnet, which is you.
+4. In **Attributes**, choose `funnel`. Leave everything else empty.
+5. Press **Save node attribute**.
+
+Nothing is open yet. This only allows it.
+
+### The word, on your NAS
+
+![On the NAS, home.json becomes internet.json. Then a phone with Tailscale off opens the friends' side and not yours](nas/8-internet.svg)
+
+1. Edit the project. In the line `listeners:` near the top, change `home.json` to `internet.json`.
+2. Press **Deploy** again, and wait about ten minutes.
+3. Try it on your phone with **Tailscale off**. `https://housetune.` followed by the name of your tailnet must show the page to sign in.
+   `https://housetune-admin.` followed by the same name must **not** open.
+
+Everybody can now see that page to sign in, and only those you invited get further. Invite them on the **People** page.
+
+**To close it again**, change the word back to `home.json` and press **Deploy**.
 
 ## A computer that helps
 
@@ -95,9 +116,10 @@ Stop the project, then copy its whole storage path. `data`, `database` and `keys
 
 | What you see | What to do |
 |---|---|
-| The address does not open | Is the device you are on connected to Tailscale? Are both devices on [the Machines page](https://login.tailscale.com/admin/machines)? If not, the key was wrong or used up: make a new one and deploy again |
+| The address does not open | Is the device you are on connected to Tailscale? Are both devices on [the Machines page](https://console.tailscale.com/admin/machines)? If not, the key was wrong or used up: make a new one and deploy again |
 | "This address is not the app's own" | The name of the tailnet in the file is not yours. Correct it and deploy again |
 | The devices are called `housetune-1` or `housetune-admin-1` | Older ones with the same name are still there. Delete all of them on the Machines page and the two folders `tailscale-admin` and `tailscale-listen`, then deploy again with a new key |
 | It worked and stopped after some months | Key expiry is still on: see step 5 |
-| Friends cannot open their side | Do step 6 again, and wait ten minutes |
+| Friends cannot open their side | Look at both halves of step 6: is there a row with `funnel` under **Node attributes**, and does the line `listeners:` say `internet.json`? Then wait ten minutes |
+| Access controls shows only text, and no tabs | Press **Visual editor** at the top of that page |
 | You forgot your password | Delete the file `data/admin-password.json` and open your side again |

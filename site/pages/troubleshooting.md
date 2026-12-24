@@ -5,13 +5,13 @@ description: Answers for when Housetune does not open, a song has no words, an i
 
 ## Opening it
 
-**The address does not open.** Is the device you are on connected to Tailscale? Are `housetune` and `housetune-admin` both on [the Machines page of Tailscale](https://login.tailscale.com/admin/machines)? If not, the key was wrong or used up: make a new one and deploy again. The very first time, the page can take a minute.
+**The address does not open.** Is the device you are on connected to Tailscale? Are `housetune` and `housetune-admin` both on [the Machines page of Tailscale](https://console.tailscale.com/admin/machines)? If not, the key was wrong or used up: make a new one and deploy again. The very first time, the page can take a minute.
 
 **"This address is not the app's own".** The name of the tailnet in the file is not yours. Correct it and deploy again.
 
 **It worked, and stopped after some months.** Key expiry is still on. Turn it off for both devices, as in [step 5 of the guide](../../docs/nas.md#5-open-your-side).
 
-**Friends cannot open their side.** Do [step 6 of the guide](../../docs/nas.md#6-let-invited-people-in-from-anywhere) again, and wait ten minutes.
+**Friends cannot open their side.** Look at both halves of [step 6 of the guide](../../docs/nas.md#6-let-invited-people-in-from-anywhere): is there a row with `funnel` under **Node attributes** at Tailscale, and does the line `listeners:` in the file say `internet.json`? Then wait ten minutes.
 
 **I forgot my password.** Delete the file `admin-password.json` in the folder `data` on your NAS, and open your side again. It asks for a new one, and your music stays.
 

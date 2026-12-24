@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 500" role="img" aria-label="On the NAS: change home.json to internet.json in the project and deploy again. Then, on a phone with Tailscale off, the friends side opens and yours does not." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>On the NAS: change home.json to internet.json in the project and deploy again. Then, on a phone with Tailscale off, the friends side opens and yours does not.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="500" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="190" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Your NAS, Docker, Project, housetune, Edit</text>
+<text x="110" y="102" font-size="16" fill="#22303c" class="m">listeners: &amp;listeners /config/</text>
+<text x="376" y="102" font-size="16" fill="#5b6b78" class="m">home.json</text>
+<path d="M374 97h84" stroke="#14708f" stroke-width="2.5"/>
+<path d="M470 97L508 97" stroke="#14708f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="520" y="79" width="150" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="532" y="102" font-size="16" fill="#14708f" font-weight="650" class="m">internet.json</text>
+<circle cx="76" cy="97" r="14" fill="#14708f"/>
+<text x="76" y="102.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<rect x="110" y="150" width="120" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
+<text x="170.0" y="172.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Deploy</text>
+<circle cx="76" cy="167" r="14" fill="#14708f"/>
+<text x="76" y="172.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<text x="250" y="172" font-size="14" fill="#5b6b78">Then wait about ten minutes.</text>
+<rect x="40" y="245" width="780" height="225" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 283h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="270" font-size="14" fill="#5b6b78" font-weight="650">Your phone, with Tailscale off</text>
+<circle cx="76" cy="322" r="14" fill="#14708f"/>
+<text x="76" y="327.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">3</text>
+<rect x="110" y="304" width="450" height="36" rx="18" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="130" y="327" font-size="15" fill="#22303c" class="m">https://housetune.tail1a2b3.ts.net</text>
+<text x="580" y="327" font-size="14" fill="#14708f" font-weight="650">opens: the sign-in page</text>
+<rect x="110" y="364" width="450" height="36" rx="18" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="130" y="387" font-size="15" fill="#5b6b78" class="m">https://housetune-admin.tail1a2b3.ts.net</text>
+<text x="580" y="387" font-size="14" fill="#22303c" font-weight="650">must not open</text>
+<text x="110" y="440" font-size="14" fill="#5b6b78">The first is what your friends use. The second is your side, and it stays closed.</text>
+</svg>

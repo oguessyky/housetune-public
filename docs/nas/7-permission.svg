@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 640" role="img" aria-label="In Tailscale, on the page Access controls: open the tab Node attributes, press Add node attribute, choose autogroup:member as the target and funnel as the attribute, and save." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>In Tailscale, on the page Access controls: open the tab Node attributes, press Add node attribute, choose autogroup:member as the target and funnel as the attribute, and save.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="640" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="190" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Tailscale, page Access controls</text>
+<text x="70" y="100" font-size="14" fill="#5b6b78">General access rules</text>
+<text x="232" y="100" font-size="14" fill="#5b6b78">Groups</text>
+<text x="306" y="100" font-size="14" fill="#5b6b78">Tags</text>
+<text x="364" y="100" font-size="14" fill="#5b6b78">Hosts</text>
+<rect x="422" y="78" width="136" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="490" y="100" font-size="14" fill="#14708f" font-weight="650" text-anchor="middle">Node attributes</text>
+<text x="578" y="100" font-size="14" fill="#5b6b78">Device posture</text>
+<circle cx="490" cy="134" r="14" fill="#14708f"/>
+<text x="490" y="139.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<rect x="610" y="150" width="182" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
+<text x="701.0" y="172.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">+ Add node attribute</text>
+<circle cx="588" cy="167" r="14" fill="#14708f"/>
+<text x="588" y="172.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<path d="M700 192L700 240" stroke="#14708f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="40" y="248" width="780" height="362" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 286h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="273" font-size="14" fill="#5b6b78" font-weight="650">Add node attribute</text>
+<text x="110" y="316" font-size="13" fill="#5b6b78">Targets</text>
+<rect x="110" y="324" width="330" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="122" y="346" font-size="14" fill="#22303c" class="m">autogroup:member</text>
+<circle cx="76" cy="341" r="14" fill="#14708f"/>
+<text x="76" y="346.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">3</text>
+<text x="110" y="390" font-size="13" fill="#5b6b78">Note: leave empty</text>
+<text x="110" y="424" font-size="13" fill="#5b6b78">Attributes</text>
+<rect x="110" y="432" width="330" height="34" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="122" y="454" font-size="14" fill="#22303c" class="m">funnel</text>
+<circle cx="76" cy="449" r="14" fill="#14708f"/>
+<text x="76" y="454.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">4</text>
+<text x="110" y="498" font-size="13" fill="#5b6b78">IP Pools, App, Capability: leave empty</text>
+<rect x="110" y="534" width="190" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
+<text x="205.0" y="556.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Save node attribute</text>
+<circle cx="76" cy="551" r="14" fill="#14708f"/>
+<text x="76" y="556.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">5</text>
+<text x="490" y="316" font-size="13" fill="#5b6b78">JSON preview, to compare</text>
+<rect x="490" y="326" width="300" height="132" rx="6" fill="#eef3f6" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="504" y="354" font-size="14" fill="#22303c" class="m">{</text>
+<text x="504" y="380" font-size="14" fill="#22303c" class="m">  &quot;target&quot;: [&quot;autogroup:member&quot;],</text>
+<text x="504" y="406" font-size="14" fill="#22303c" class="m">  &quot;attr&quot;: [&quot;funnel&quot;]</text>
+<text x="504" y="432" font-size="14" fill="#22303c" class="m">}</text>
+</svg>
