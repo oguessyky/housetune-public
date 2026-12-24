@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { placeOf, placeText } from "../lib/address.ts";
 import { pageOf } from "../lib/pages.ts";
 import { EMPTY, addLast, back, entries, follows, from, goesOn, jumpTo, moveTo, onward, opened, playNext, shuffled, takeOut, upNext, withWishes, type Queue, type Wish } from "../lib/queue.ts";
@@ -8,6 +9,7 @@ import { makeSound, type Sound } from "../lib/sound.ts";
 import { wantsFilm } from "../lib/settings.ts";
 import { untilThere } from "../lib/recover.ts";
 import { aheadIn, loaded, stillness } from "../lib/steady.ts";
+import { woken } from "../lib/wake.ts";
 import type { Song } from "../lib/songs.ts";
 import { ask, call, ownLink, save, saveHere, saved, savedHere } from "./kept.ts";
 
@@ -24,7 +26,7 @@ const allAfter = (id: string) => `/api/songs?sort=${order()}&after=${id}`;
 
 export function usePlayer() {
   // one player for both: a song's sound, or its video, which has the same sound in it
-  const audio = useRef<HTMLVideoElement>(null), sound = useRef<Sound | null>(null);
+  const audio = useRef<HTMLVideoElement>(null), sound = useRef<Sound | null>(null), [body, setBody] = useState(0);      // `body`: which element plays, for a new one
   const [song, setSong] = useState<Song | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -59,19 +61,24 @@ export function usePlayer() {
     saveHere("queue", JSON.stringify({ past: ids(to.past.slice(-20)), added: ids(to.added.filter((e) => !e.wish)), rest: ids(to.rest.slice(0, MOST_KEPT)), liked: to.rest.slice(0, MOST_KEPT).filter((e) => e.liked).length, byHand, next, playlist, name } satisfies Kept));
   }, []);
 
+  const leaving = useRef(false);        // a page that is left stops its song, which is not someone pausing it
   const reload = useRef<(song: Song, at: number) => void>(() => {}), fault = useRef({ turn: 0, tried: null as number | null, again: null as number | null, straight: null as string | null, stuck: false, going: false });      // `going`: whether it is to play, which the player itself forgets with a fault
   /** `waits`: a video is loaded a little before it begins. `press`: the browser wants a press for the player itself. */
-  const waits = useRef(false), press = useRef(false), still = useRef(stillness(5000));
-  const start = useCallback(async () => {
-    const el = audio.current!;
-    if (el.error && q.current.now) { setTrouble(null); reload.current(q.current.now.song, now.current.told); }      // a fault stays until the song is loaded again
-    if (fault.current.stuck && q.current.now) { fault.current.straight = q.current.now.song.id; reload.current(q.current.now.song, el.readyState ? el.currentTime : now.current.from); }      // pressed again because nothing came
-    fault.current.going = true; press.current = false;
-    sound.current ??= makeSound(el, levels.current.loud, mixOf({ ...levels.current.way, parts: false }));
-    // right after a reload a browser may give no sound before the first press, and does not say so
-    await Promise.race([sound.current.context.resume(), new Promise((r) => setTimeout(r, 500))]);
-    if (sound.current.context.state !== "running") { setBlocked(true); return; }
-    setBlocked(false);
+  const waits = useRef(false), press = useRef(false), still = useRef(stillness(5000)), clock = useRef(stillness(3000)), waking = useRef<ReturnType<typeof woken> | null>(null);
+  /** Sees to it that sound can come out. An element is tied to its way to the speakers for good, so a new way needs a new element (D127). */
+  const wake = useCallback(() => waking.current ??= (async () => {
+    const make = () => sound.current = makeSound(audio.current!, levels.current.loud, mixOf({ ...levels.current.way, parts: false }));
+    const before = !!sound.current, is = await woken((sound.current ?? make()).context, before);
+    if (is !== "dead") return is;
+    const old = audio.current!, at = old.readyState ? old.currentTime : now.current.from;
+    leaving.current = true;                                             // nobody paused it
+    sound.current!.end(); old.removeAttribute("src"); old.load();
+    flushSync(() => setBody((n) => n + 1));
+    if (q.current.now) reload.current(q.current.now.song, at);
+    return woken(make().context, false);
+  })().finally(() => { waking.current = null; }), []);
+  const begin = useCallback(async () => {
+    const el = audio.current!;                                          // by now it may be a new one
     const turn = fault.current.turn, wanted = () => fault.current.going && fault.current.turn === turn && !el.error;
     if (now.current.film && el.paused && !document.hidden) {
       // a browser begins with a few tenths of a second, and on a slow connection a video runs dry at once
@@ -86,6 +93,18 @@ export function usePlayer() {
       if (e.name === "NotAllowedError") { press.current = true; setBlocked(true); } else setTrouble("This song could not be started.");
     });
   }, []);
+  const start = useCallback(async () => {
+    const el = audio.current!;
+    if (el.error && q.current.now) { setTrouble(null); reload.current(q.current.now.song, now.current.told); }      // a fault stays until the song is loaded again
+    if (fault.current.stuck && q.current.now) { fault.current.straight = q.current.now.song.id; reload.current(q.current.now.song, el.readyState ? el.currentTime : now.current.from); }      // pressed again because nothing came
+    fault.current.going = true; press.current = false;
+    if (sound.current && el.paused) { waits.current = true; setPlaying(true); }      // it may take two seconds, and can be stopped
+    // right after a reload a browser may give no sound before the first press, and does not say so
+    const is = await wake();
+    waits.current = false; setBlocked(is !== "on");
+    if (is !== "on") { if (audio.current!.paused) setPlaying(false); return; }
+    if (fault.current.going) await begin();                             // or it was stopped meanwhile
+  }, [wake, begin]);
 
   const hold = useCallback(() => {
     if (waits.current ? !aheadIn(audio.current!) : still.current.stuck(Date.now())) fault.current.stuck = true;
@@ -244,13 +263,15 @@ export function usePlayer() {
     })().finally(() => setAwake(true));
   }, [open, put, start]);
 
-  const leaving = useRef(false);        // a page that is left stops its song, which is not someone pausing it
   useEffect(() => {
-    const hidden = () => { if (document.hidden) tell(); };
+    const hidden = () => {
+      if (document.hidden) tell();
+      else if (fault.current.going && sound.current && !audio.current?.paused) void start();      // back again: is there still sound?
+    };
     addEventListener("pagehide", tell); const going = () => { leaving.current = true; };
     addEventListener("pagehide", going); document.addEventListener("visibilitychange", hidden);
     return () => { removeEventListener("pagehide", tell); removeEventListener("pagehide", going); document.removeEventListener("visibilitychange", hidden); };
-  }, [tell]);
+  }, [tell, start]);
 
   useEffect(() => {      // the browser gives sound from the first press on: the song goes on with it
     if (!blocked) return;
@@ -359,12 +380,13 @@ export function usePlayer() {
     const look = setInterval(() => {
       const here = q.current.now, helped = !!navigator.serviceWorker?.controller && fault.current.straight !== here?.song.id;
       const going = !!here && fault.current.going && !el.paused && !el.ended && !el.error && sound.current?.context.state === "running";
+      if (clock.current.look(sound.current?.context.currentTime ?? 0, going && !waking.current, Date.now())) { void start(); return; }
       if (!still.current.look(el.currentTime, going, Date.now(), helped ? 4000 : 0)) return;      // the helper asks again by itself first
       fault.current.straight = here!.song.id;
       load(here!.song, el.readyState ? el.currentTime : now.current.from); void start();
     }, 1000);
     return () => { clearInterval(look); el.removeEventListener("progress", came); };
-  }, [load, start]);
+  }, [body, load, start]);
 
   /** Looks again at what is known of this song: it may have got a video. */
   const refresh = useCallback(async () => {
@@ -439,7 +461,7 @@ export function usePlayer() {
   const heard = useCallback(() => Math.max(0, (audio.current?.currentTime ?? 0) - (sound.current?.context.outputLatency || 0)), []);
 
   return {
-    audio, song, playing, time, length, volume, blocked, onward: onward_, goOnward, canNext: follows(queue, repeat), shuffle, repeat, trouble, queue, awake, film, showing, ready, noFilm, analyser, heard,
+    audio, body, song, playing, time, length, volume, blocked, onward: onward_, goOnward, canNext: follows(queue, repeat), shuffle, repeat, trouble, queue, awake, film, showing, ready, noFilm, analyser, heard,
     play, pick, add, drop, shift, jump, forget, clear, wish, requeue, toggle, seek, move, change, mute, setWay, setShuffle, setFilm, setKaraoke, refresh, handlers: { ...handlers, onEnded: ended },
     nextRepeat: () => { const to = REPEATS[(REPEATS.indexOf(repeat) + 1) % 3]; setRepeat(to); save("repeat", to); },
     repeatAs: (to: Repeat) => { setRepeat(to); save("repeat", to); },

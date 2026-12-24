@@ -5,7 +5,7 @@ import { aheadIn } from "./steady.ts";
 // how many looks agree on where a part is, and how far off it may be when it joins the song, and later (seconds)
 const LOOKS = 3, CLOSE = 0.03, AWAY = 0.08, agreed = (all: number[]) => [...all].sort((a, b) => a - b)[all.length >> 1];
 
-export type Sound = { context: AudioContext; analyser: AnalyserNode; loudness: (to: number) => void; mix: (to: Mix) => void; company: Company };
+export type Sound = { context: AudioContext; analyser: AnalyserNode; loudness: (to: number) => void; mix: (to: Mix) => void; company: Company; end: () => void };
 /** A song's two parts, played beside it. `follow` keeps them where the song is, and says whether both are to be heard. */
 export type Company = { bring: (song: string | null) => void; follow: () => boolean };
 
@@ -70,6 +70,7 @@ export function makeSound(el: HTMLMediaElement, loud: number, first: Mix): Sound
   };
 
   const ease = (gain: AudioParam, to: number) => gain.setTargetAtTime(to, context.currentTime, 0.04);      // no click
-  return { context, analyser, company, loudness: (to) => ease(out.gain, to),
+  const end = () => { company.bring(null); void context.close().catch(() => { /* it is gone already */ }); };
+  return { context, analyser, company, end, loudness: (to) => ease(out.gain, to),
     mix: (to) => { ease(whole.gain, to.whole); ease(without.gain, to.shared); ease(band.gain, to.band); ease(voice.gain, to.voice); } };
 }

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.7",
+    "date": "2026-12-25",
+    "server": [
+      "Play works again when you come back after a pause, also when the phone took the sound away meanwhile.",
+      "Lines that the published lyrics lack, for example at a concert, are taken from the subtitles in the video.",
+      "Adverts and titles that stand in a video are no longer shown as lyrics.",
+      "After the update the lyrics of all songs are looked at once more, by themselves."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.6",
     "date": "2026-12-25",
     "server": [

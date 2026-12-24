@@ -230,7 +230,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
 
       {/* always here and never moved, so the song plays on: with a video it is also what is seen behind the words */}
       <div className="screen" data-on={here && showFilm} data-ready={player.ready} aria-hidden="true">
-        <video ref={audio} className="film" preload="metadata" playsInline disablePictureInPicture tabIndex={-1} {...player.handlers} />
+        <video key={player.body} ref={audio} className="film" preload="metadata" playsInline disablePictureInPicture tabIndex={-1} {...player.handlers} />
       </div>
       {here && <section className="stage" aria-label="Now playing" onClick={onPress} {...onStage} data-low={low} data-film={picture} data-ready={!showFilm || player.ready}>
         {!showFilm && <Backdrop background={behind} song={song} sleeve={!reads || column || low} picture={cover} hues={hues} theme={theme} tone={tone} playing={playing} analyser={analyser} rhythm={rhythm} heard={heard} onUnsupported={noFlow} />}

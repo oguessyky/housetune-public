@@ -62,6 +62,34 @@ const alike = (a: string[], b: string[]) => within(a, b) || within(b, a) || shar
 /** Whether most of a line stands in another one. */
 const stands = (a: string[], b: string[]) => !a.length || alike(a, b) || shared(a, b) >= a.length * 0.6;
 
+/**
+ * Published lyrics with what they lack, from the words that stand in the song's own video, which come when they are sung (D128). `parts` are
+ * the stretches where someone sings and no published line was understood; elsewhere a line has to be more than a word or two. The two have to say the same in the rest of the song: then the
+ * video is right about these parts too, however badly the singer is understood. Null when it is not so, or nothing is lacking.
+ */
+export function mended(found: Line[], drawn: Line[], parts: Stretch[]): Line[] | null {
+  const ours = found.filter((l) => l.text).flatMap((line) => soundsOf(line.text).map((is, k) => ({ line, k, is, at: line.words?.[k]?.at ?? line.time + k * 0.35, used: false })));
+  const lacking: Line[] = [], shown = new Map<Line, number>();
+  let same = 0, other = 0;
+  for (const { time, text } of drawn) {
+    const its = soundsOf(text), near = ours.filter((o) => !o.used && o.at > time - 5 && o.at < time + 8), taken: typeof ours = [];
+    for (let i = 0, from = 0; i < its.length; i++) { const k = near.findIndex((o, n) => n >= from && o.is === its[i]); if (k >= 0) { taken.push(near[k]); from = k + 1; } }
+    if (!its.length) continue;
+    if (taken.length >= its.length * 0.6) { same++; for (const o of taken) o.used = true; if (!taken[0].k) shown.set(taken[0].line, time); continue; }
+    if (ours.some((o) => o.at > time - 3 && o.at < time + 4)) other++;
+    lacking.push({ time, text });
+  }
+  if (same < 6 || same < (same + other) * 0.7) return null;
+  // a line that was heard at the wrong place, among others that sound like it, goes to where it is shown
+  const moved = found.map((l) => (Math.abs((shown.get(l) ?? l.time) - l.time) > 3 ? { from: l, line: { time: shown.get(l)!, text: l.text } as Line } : { from: l, line: l }));
+  const there = (at: number) => moved.some(({ line: l }) => l.text && at > l.time - 1.5 && at < Math.min(l.words?.at(-1)?.at ?? Infinity, l.time + soundsOf(l.text).length * (l.words ? 0.6 : 0.35)));
+  const more = lacking.filter(({ time, text }) => parts.some(([from, to]) => time > from - 1 && time < to) || (soundsOf(text).length >= 3 && !there(time)));
+  if (!more.length) return null;
+  const known = new Set(ours.filter((o) => o.used).map((o) => o.line));
+  const kept = moved.filter(({ from: l }) => !l.text || l.words || known.has(l) || !more.some((m) => Math.abs(m.time - l.time) < 4)).map((m) => m.line);      // a line of the first version, where this one sings another
+  return [...kept, ...more].sort((a, b) => a.time - b.time);
+}
+
 /** Published lyrics that fit, with the lines they skip: the subtitles of the song's own video have them (D103). Only one that stands between two
  *  lines both have, where the published ones have nothing, where someone sings, and where there is room. */
 export function withMissing(found: Line[], written: Line[], sung: Stretch[] | null): Line[] {
