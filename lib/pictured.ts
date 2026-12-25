@@ -48,6 +48,11 @@ const CALLS = new RegExp([
   "\\bsubscribe\\b.*\\b(channel|more|like|button)\\b|\\b(channel|like|please)\\b.*\\bsubscribe\\b|\\bfollow (me|us) on\\b|https?:|www\\.|\\.com\\b",
   "チャンネル.{0,3}登録|高評価.{0,4}(お願い|よろしく)|구독.{0,4}(좋아요|알림|부탁|눌러)|채널.{0,3}구독"].join("|"), "i");
 
+/** Who wrote a song and who sings it: that is written, and not sung (D141). */
+const CREDITS = new RegExp(["(作[词詞曲]|[编編]曲|填[词詞]|[词詞]曲|演唱者?|[歌唱]手|混音|制作人?|製作人?|和[声聲]|歌唱?|作詞作曲|작[사곡]|편곡|노래)\\s*[:：]",
+  "^\\W*(lyrics?|music|words|vocals?|vocalist|singer|composer|lyricist|arranger|arrangement|producer|mix(ing)?|(composed|written|arranged|produced|performed|sung|lyrics?|music|words|vocals?) by)\\s*[:：]",
+  "^\\W*(lyrics?|music|composed|arranged)( (&|and) \\w+)? by\\b"].join("|"), "i");
+
 /** Texts that stand at one place for much of the video, however differently they are read: a mark, such as a channel's name (D128). */
 function marksIn(seen: Seen["seen"], every: number): (box: Box) => boolean {
   type Place = { x: number; y: number; signs: string[]; n: number; last: number };
@@ -97,8 +102,25 @@ function joined(boxes: Box[]): Box[] {
 /** `parts` are the texts it was put together from, when there is more than one: some may be signs that nobody sings. */
 export type Drawn = Subtitle & { parts?: string[] };
 
-/** The lines that are written in a video's picture in the language that is sung. */
-export function writtenIn({ every, seen: all }: Seen, language: string): Drawn[] {
+const OTHERS = 6;          // lines in a row, before a song goes on in another language
+/**
+ * The lines that are written in a video's picture in the language that is sung. Some songs go on in another one (D142): its lines are there too where several
+ * follow each other and none of the first language stands beside them. A translation stands beside them all.
+ */
+export function writtenIn(seen: Seen, language: string): Drawn[] {
+  const main = linesIn(seen, language), dense = language in LETTERS || language === "yue";
+  const [ja, zh, ko] = dense ? [] : ["ja", "zh", "ko"].map((l) => linesIn(seen, l)), kana = ja?.filter((l) => /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(l.text)).length ?? 0;
+  const other = dense ? linesIn(seen, "en") : kana > ja.length * 0.3 ? ja : zh.length >= ko.length ? zh : ko;
+  const runs: Drawn[][] = [[]];
+  for (const l of [...main.map((l) => ({ l, main: true })), ...other.map((l) => ({ l, main: false }))].sort((a, b) => a.l.from - b.l.from)) {
+    if (l.main || main.some((m) => m.from < l.l.to + 0.5 && m.to > l.l.from - 0.5)) runs.push([]); else runs.at(-1)!.push(l.l);
+  }
+  const more = runs.filter((r) => r.length >= OTHERS).flat();
+  return more.length ? [...main, ...more].sort((a, b) => a.from - b.from) : main;
+}
+
+function linesIn({ every, seen: every_ }: Seen, language: string): Drawn[] {
+  const all = every_.map(([at, boxes]): Seen["seen"][number] => [at, boxes.filter((b) => !CREDITS.test(b[4]))]);
   const letters = LETTERS[language === "yue" ? "zh" : language] ?? /\p{Script=Latin}/gu, dense = language in LETTERS || language === "yue";
   const seen = dense ? all : all.map(([at, boxes]): Seen["seen"][number] => [at, joined(boxes)]);
   const ours = (text: string) => { const all = text.match(/\p{L}/gu)?.length ?? 0, its = text.match(letters)?.length ?? 0; return its >= (dense ? 1 : 3) && its >= all * 0.6; };

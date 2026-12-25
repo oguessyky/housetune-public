@@ -1,5 +1,4 @@
-import { toLrc } from "./align.ts";
-import { MOST_LETTERS, parseLyrics, type Line } from "./lrc.ts";
+import { MOST_LETTERS, MOST_TIMED, parseLyrics, toLrc, type Line } from "./lrc.ts";
 
 // Words the admin pasted or put right (D113). What is typed has no times, so each line gets the time it had, or one between its neighbours'.
 
@@ -9,7 +8,8 @@ const fold = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\
 /** What was typed, as lyrics are kept; null when it is nothing, or far too much. `found`: the lyrics that were there. `kept`: they are the same ones, so they have their times. */
 export function byHand(typed: string, found: string | null): { raw: string; kept: boolean } | null {
   const text = typed.replaceAll("\u0000", "").replace(/\r\n?/g, "\n").replace(/[^\S\n]+$/gm, "").trim(), lines = text.split("\n");
-  if (!text || text.length > MOST_LETTERS || lines.length > MOST_LINES) return null;
+  // only the letters count, not the times before them
+  if (!text || text.length > MOST_TIMED || text.replace(/[<[][\d:.]+[\]>]/g, "").length > MOST_LETTERS || lines.length > MOST_LINES) return null;
   if (parseLyrics(text).timed) return { raw: text, kept: false };
   const old = parseLyrics(found ?? "").timed, timed = old && retimed(lines.map((l) => l.trim()), old);
   return timed ? { raw: toLrc(timed), kept: true } : { raw: text, kept: false };

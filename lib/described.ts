@@ -42,6 +42,28 @@ export function everyLine(written: Line[], heard: Line[], sung: Stretch[] | null
   return [...heard, ...more].sort((a, b) => a.time - b.time).filter((l, i, all) => !i || l.time > all[i - 1].time);
 }
 
+/** What is left of a word when the letters are gone that a blurred picture takes for each other, or loses. */
+const thick = (word: string) => word.replace(/[iljt1|!'"’]/gu, "");
+const SMALL = new Set("a all as at be he i if in is it its me on so still the till to us we will".split(" "));
+/** Words that were read from a picture, with the thin letters that it blurs put right by what was heard there: "wi" and "ioy" are "will" and "joy" (D141).
+ *  Only a word that is heard nowhere in the song, and only when nothing but such letters is another: a listener is easily wrong too. */
+export function spelled<T extends Line & { parts?: string[] }>(lines: T[], heard: { text: string; at: number; p?: number }[]): T[] {
+  const plain = (w: string) => w.normalize("NFKC").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""), ears = heard.map((h) => ({ at: h.at, p: h.p ?? 1, is: plain(h.text), text: h.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") }));
+  const known = new Set(ears.map((h) => h.is));
+  return lines.map((line, i) => {
+    const near = ears.filter((h) => h.p >= 0.5 && h.at > line.time - 1.5 && h.at < Math.min(lines[i + 1]?.time ?? Infinity, line.time + 12) + 1);
+    const right = (of: string) => of.replace(/[\p{Script=Latin}\d|!'"’]*\p{Script=Latin}[\p{Script=Latin}\d|'"’]*/gu, (word) => {
+      const is = plain(word), bare = thick(is);
+      if (is === "l" && near.some((h) => h.is === "i")) return "I";
+      if (!bare || known.has(is) || SMALL.has(is)) return word;
+      const its = near.find((h) => h.is !== is && thick(h.is) === bare && Math.abs(h.is.length - is.length) <= 2)?.text;
+      return its ? (/^\p{Lu}/u.test(word) ? its[0].toUpperCase() + its.slice(1) : its) : word;
+    });
+    const text = right(line.text);
+    return text === line.text ? line : { ...line, text, ...(line.parts && { parts: line.parts.map(right) }) };
+  });
+}
+
 const NEAR = 2;            // seconds a line may be from where it is shown, when the others are not
 /**
  * Lines that were read from the song's own video, which shows each when it is sung (`shown`): one that was put far from there was heard wrongly, so it goes
@@ -105,6 +127,12 @@ export function mended(found: Line[], drawn: Line[], parts: Stretch[]): Line[] |
   const known = new Set(ours.filter((o) => o.used).map((o) => o.line));
   const kept = moved.filter(({ from: l }) => !l.text || l.words || known.has(l) || !more.some((m) => Math.abs(m.time - l.time) < 4)).map((m) => m.line);      // a line of the first version, where this one sings another
   return [...kept, ...more].sort((a, b) => a.time - b.time);
+}
+
+/** Whether some of these lines are ones the song's own video shows, about when it does: then they are for this very recording, also where nobody understood the singer. */
+export function givenBy(lines: Line[], drawn: Line[] | null): boolean {
+  const is = (l: Line) => soundsOf(l.text).join(" ");
+  return !!drawn && lines.filter((l) => l.text && drawn.some((d) => Math.abs(d.time - l.time) < 8 && is(d) === is(l))).length >= 3;
 }
 
 /** Published lyrics that fit, with the lines they skip: the subtitles of the song's own video have them (D103). Only one that stands between two

@@ -31,7 +31,7 @@ and press **Generate key**. Copy the key: it is shown only once.
 
 ![The two lines near the top of docker-compose.yaml](nas/4-two-lines.svg)
 
-Take `docker-compose.yaml` from the zip whose name ends in `nas`, on [the page of the newest version](https://github.com/oguessyky/housetune-public/releases/latest),
+Take `docker-compose.yaml` from the zip that the button **Download the file for the NAS** on [the help page](https://oguessyky.github.io/housetune-public/nas/#file) gives you,
 and open it with any text editor. Put in your key and the name of your tailnet.
 
 Your own music goes into the folder `music`, which appears in the storage path in the next step. If it is already somewhere on the NAS, write that
@@ -98,7 +98,7 @@ Everybody can now see that page to sign in, and only those you invited get furth
 ## A computer that helps
 
 The NAS prepares each song for lyrics and karaoke by itself, slowly. Any Windows PC or Mac can do it faster: with Docker Desktop, Tailscale, and
-the zip whose name ends in `helper`, which downloads about 800 MB once. How to start it is written in it. Then type its address in **Settings**, under **A computer that helps**.
+[the Housetune helper](https://oguessyky.github.io/housetune-public/helper/), which downloads about 800 MB once. That page says how to start it. Then type its address in **Settings**, under **A computer that helps**.
 When that computer is off, the NAS does the work. Up to three can help at the same time, each with a song of its own.
 
 ## Moving from a PC

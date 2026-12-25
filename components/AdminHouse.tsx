@@ -6,6 +6,7 @@ import { House } from "./House.tsx";
 import { Import } from "./Import.tsx";
 import { Keys } from "./Keys.tsx";
 import { ask } from "./kept.ts";
+import { LyricsPage } from "./LyricsPage.tsx";
 import { People, type Around } from "./People.tsx";
 import { Preparing } from "./Preparing.tsx";
 import { useAdding } from "./useAdding.ts";
@@ -21,5 +22,5 @@ export function AdminHouse() {
     const again = setInterval(look, LOOK);
     return () => clearInterval(again);
   }, []);
-  return <House only={{ Import, People, useAdding, Own }} waiting={waiting} />;
+  return <House only={{ Import, People, LyricsPage, useAdding, Own }} waiting={waiting} />;
 }

@@ -1,5 +1,5 @@
-import { agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
-import { everyLine, lyricsIn, mended, whereShown, withMissing } from "./described.ts";
+import { asOne, agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
+import { everyLine, lyricsIn, mended, spelled, whereShown, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 import { inSimple } from "./simple.ts";
 import { piecesOf } from "./singing.ts";
@@ -16,15 +16,18 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 14;
+export const FOUND_BY = 16;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
-const MOST_SEARCHES = 10, LIBRARY = "https://lrclib.net/api";
+const LASTING = 15;     // seconds of singing without a line, in all: then it may go on in another language (D142)
+const MOST_SEARCHES = 14, LIBRARY = "https://lrclib.net/api";
 const NOISE = /\b(official|music video|lyrics?( video)?|audio|video|mv|m\/v|visuali[sz]er|hd|hq|4k|full( ver(sion)?)?|live( at .*)?|concert|best|performance|ost|soundtrack|(ep|episode|ver(sion)?)\.?\s*\d+(\.\d+)*|(feat|ft)\.? .*)(?=\W|$)/gi;
 
 const fold = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 const SAYS_VIDEO = /官方|高清|完整|正式|動態|动态|歌詞|歌词|字幕|中字|首播|現場|现场|演唱會|演唱会|伴奏|翻唱|[女男]生版|版本?|(公式|フル)(?=\W|$)/g;
+/** What says that a song is somebody's own, or a cover: no name of it, when it stands in brackets (D141). */
+const LABEL = /^(オリジナル(楽曲|曲|ソング|mv)?|歌ってみた|弾いてみた|カバー|(original|cover)( (song|music|mv))?|原[创創](歌?曲|音[乐樂])?|翻唱|自作曲|오리지널( ?곡)?|커버)$/i;
 /** What stands in 【 】 or 《 》 is often the song itself, in two languages one after the other. */
 const inBrackets = (title: string) => [...title.matchAll(/【([^】]+)】|《([^》]+)》/g)].flatMap((m) => {
   const name = (m[1] ?? m[2]).replace(NOISE, " ").replace(SAYS_VIDEO, " ").replace(/(?<=\p{Script=Han}) +(?=\p{Script=Han})/gu, "").trim(), own = /^[^A-Za-z]*\p{Script=Han}[^A-Za-z]*(?= [A-Za-z])/u.exec(name)?.[0].trim();
@@ -34,8 +37,8 @@ const inBrackets = (title: string) => [...title.matchAll(/【([^】]+)】|《([^
 /** The names in a video's title, without what says it is a video. What stands in quotes comes first. */
 export function namesIn(title: string): string[] {
   const quoted = [...title.matchAll(/「([^」]+)」|『([^』]+)』|“([^”]+)”|"([^"]+)"/g)].map((m) => m.slice(1).find(Boolean)!);
-  const rest = title.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/g, " | ").replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|（[^）]*）/g, " ").replace(/《[^》]*》/g, " ").split(/[|｜•/：×✕]|\s[-–—~]\s|[–—]/);
-  const names = [...quoted, ...inBrackets(title), ...rest].map((n) => n.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, "")).filter((n) => fold(n).length > 1);
+  const rest = title.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/g, " | ").replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|（[^）]*）/g, " ").replace(/《[^》]*》/g, " ").split(/[|｜•/：×✕\uFFFC]|\s[-–—~]\s|[–—]/);
+  const names = [...quoted, ...inBrackets(title), ...rest].map((n) => n.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, "")).filter((n) => fold(n).length > 1 && !(LABEL.test(n) && title.includes(`【${n}】`)));
   return [...new Map(names.map((n) => [fold(n), n])).values()].slice(0, 5);
 }
 
@@ -53,6 +56,18 @@ function holesIn(lines: Line[], sung: Stretch[] | null, all = false): { part: St
 }
 /** How many seconds that is. */
 export const unexplained = (lines: Line[], sung: Stretch[] | null, all = false): number => holesIn(lines, sung, all).reduce((n, h) => n + h.free, 0);
+
+/** What two listeners heard, as lines. A word or two inside of one that were hardly heard belong to it, for without them it is cut in pieces; and one word that is left of a longer line says nothing (D141). */
+function bothHeard(heard: (Heard & { line?: number })[], clear: (Heard & { line?: number })[], second: Heard[]): Line[] {
+  const is = new Set(clear), whole = heard.filter((h, i) => is.has(h) || (h.line !== undefined && [-1, 1].every((way) => [1, 2].some((n) => { const o = heard[i + n * way]; return o && o.line === h.line && is.has(o); }))));
+  const lines = linesOf(whole).filter(agreed(whole, second)), last = (l: Line) => l.words!.at(-1)!.at;
+  const all = [...lines, ...linesOf(clear).filter(agreed(clear, second)).filter((l) => !lines.some((o) => o.time <= last(l) && last(o) >= l.time))].sort((a, b) => a.time - b.time), shown = new Set(all.flatMap((l) => l.words!.map((w) => w.at)));
+  return all.filter((l) => {
+    if (l.words!.length > 1 || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(l.text)) return true;
+    const its = heard.find((h) => h.at === l.time)?.line, rest = its === undefined ? [] : heard.filter((h) => h.line === its && h.at !== l.time);
+    return !rest.length || rest.some((h) => shown.has(h.at));
+  });
+}
 
 /** The file first, then LRCLIB (D12), in time with the recording where what was heard in it tells how. Null
  *  means the answer is not known yet: ask again later. */
@@ -87,7 +102,8 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     // under a video's title it is not known by that name, so it is searched for by the names in it
     const names = namesIn(song.title), artist = song.artist.split(/[,(&、]| - Topic/)[0].trim(), entries: Entry[] = exact ? [exact] : [], seen = new Set(entries.map((e) => e.syncedLyrics ?? e.plainLyrics));
     const pairs = names.flatMap((a, i) => names.slice(i + 1).map((b) => `${a} ${b}`));
-    const searches = [...new Set([...names.slice(0, 1).map((n) => `${n} ${artist}`), ...pairs.slice(0, 4), ...names.flatMap((n) => (inSimple(n) !== n ? [inSimple(n)] : [])), ...names.slice(1).map((n) => `${n} ${artist}`), ...names])].slice(0, MOST_SEARCHES);
+    // by its bare name as well: the site may know its singer only in other letters
+    const searches = [...new Set([...names.slice(0, 1).map((n) => `${n} ${artist}`), ...pairs.slice(0, 3), ...names.flatMap((n) => (inSimple(n) !== n ? [inSimple(n)] : [])), ...names, ...names.slice(1).map((n) => `${n} ${artist}`), ...pairs.slice(3, 4)])].slice(0, MOST_SEARCHES);
     const search = async (): Promise<boolean> => {
       const q = searches.shift();
       if (!q) return false;
@@ -134,10 +150,16 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       const lines = written && align(written, heard, song.duration, sung), than = own ?? found?.lines ?? [], all = lines && everyLine(written, lines, sung);
       if (all && (much(lines) > much(than) * 1.1 || (much(lines) >= much(than) * 0.9 && size(all) > size(than) * 1.1))) own = all;
     }
+    // no line of them is sure by itself, but all together they fit, and the song is as long: the singer is hard to understand, and the words are right
+    if (!own && !found && heard.length && song.duration) for (const e of entries) {
+      const timed = text(e.syncedLyrics) && Math.abs((e.duration ?? 0) - song.duration) <= 4 ? parseLyrics(e.syncedLyrics!).timed : null, one = timed && asOne(timed, heard);
+      if (one) return { source: "lrclib", raw: toLrc(one) };
+    }
     // what stands in its picture was written for this very recording. It goes before the published words where it explains a part that those do not, and the rest just as well
     // it is shown while it is sung: what stands there while only the band plays is a title, a greeting or an advert (D129)
     const near = (at: number) => !sung || sung.some(([a, b]) => Math.min(b, at + 5) - Math.max(a, at - 1) > 0.5);
-    const drawn = (heard.length ? await from.pictured?.() ?? null : null)?.filter((l) => near(l.time)).map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null, sure = drawn && align(drawn, heard, song.duration, sung), its = sure ? sure.filter((l) => l.words) : [];
+    const film = heard.length ? await from.pictured?.() ?? null : null;
+    const drawn = (film && spelled(film, heard))?.filter((l) => near(l.time)).map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null, sure = drawn && align(drawn, heard, song.duration, sung), its = sure ? sure.filter((l) => l.words) : [];
     const than = own ?? found?.lines ?? null, missing = than ? unexplained(than, sung) : 0;
     let gap = missing > 0;
     if (than && gap && drawn && sure && its.length >= drawn.length * 0.6 && much(sure) >= much(than) * 0.9) {
@@ -170,12 +192,12 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       return { source: "lrclib", raw: placed ? toLrc(placed) : words };
     }
     // a picture has signs and titles too: it is only believed when most of what it says is sung, and enough of it
-    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) return whole("video", whereShown(everyLine(drawn, sure, sung), drawn));
+    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) { const all = whereShown(everyLine(drawn, sure, sung), drawn); gap = unexplained(all, sung) >= LASTING; return whole("video", all); }
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };
     if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };
-    const sureOf = linesOf(clear).filter(agreed(clear, second));
-    return size30(sureOf) ? { source: "heard", raw: toLrc(sureOf) } : { source: "none", raw: null };
+    const sureOf = bothHeard(heard, clear, second), lacks = unexplained(sureOf, sung) >= LASTING && { gap: true as const };
+    return size30(sureOf) ? { source: "heard", raw: toLrc(sureOf), ...lacks } : { source: "none", raw: null };
   } catch {
     return null;
   }

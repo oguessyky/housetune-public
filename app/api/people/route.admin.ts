@@ -1,4 +1,5 @@
 import { everyone } from "../../../lib/people.ts";
+import { waitingFixes } from "../../../lib/fixes.ts";
 import { shareImports, sharing, waitingRequests } from "../../../lib/requests.ts";
 import { listenAddress } from "../../../lib/secret.ts";
 
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** Everything about invited people: who they are, open invites, what they hear, and where their side is. */
 export async function GET() {
-  const [{ people, invites }, heard, waiting] = await Promise.all([everyone(), sharing(), waitingRequests()]);
+  const [{ people, invites }, heard, songs, lyrics] = await Promise.all([everyone(), sharing(), waitingRequests(), waitingFixes()]), waiting = songs + lyrics;
   return Response.json({ people, invites, ...heard, waiting, ...listenAddress() }, { headers: { "cache-control": "no-store" } });
 }
 /** `{"imports": true}`: invited people hear songs from YouTube too. */

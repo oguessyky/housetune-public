@@ -60,15 +60,15 @@ async function huesOf(song: Song, tone: Tone): Promise<Hues> {
 }
 
 /** What only one of the two sides has. It is given to the page and not named here, so the other side is not sent it. */
-type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Ask?: typeof import("./Ask.tsx").Ask; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
+type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
 const nothingAdded = () => null;
 
-export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdded }, waiting }: { only: Only; waiting: number }) {
+export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting }: { only: Only; waiting: number }) {
   const player = usePlayer(), { song, playing, audio, heard, analyser, seek, move, toggle, mute, setWay, volume, repeat, showing: showFilm, noFilm, refresh } = player;
   const path = usePathname(), page = pageOf(path) ?? { name: "now" as const }, here = page.name === "now" || page.name === "shared";
   const [version, setVersion] = useState(0);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
-  const [written, setWritten] = useState(0);      // how often lyrics were written by hand here
+  const [written, setWritten] = useState(0), wrote = useCallback(() => setWritten((n) => n + 1), []);      // how often lyrics were written by hand here
   const adding = useAdding(changed);      // one or the other for good, so the order of hooks stays
   const [language, setLanguage] = useState<Language | null>(null), [look, setLook] = useState<Style>("glow");
   const lyrics = useLyrics(song?.id ?? null, look === "caption" ? language?.id ?? null : null, written), rhythm = useRhythm(song?.id ?? null), parts = useParts(song?.id ?? null);
@@ -225,7 +225,8 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
       {page.name === "settings" && <Settings own={<Own />} language={language} onLanguage={(to) => { setLanguage(languageOf(to)); save("translate", to); }} look={look} onLook={(to) => { setLook(to); save("style", to); }} background={background} onBackground={(to) => { setBackground(to); save("background", to); }}
         canFlow={canFlow} noFlow={noFlow} theme={theme} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
       {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onRemoved={removed} onSongs={() => { changed(); void adding.watch(); }} />}
-      {People && page.name === "people" && <People onSongs={changed} />}
+      {People && page.name === "people" && <People onSongs={changed} go={go} onWritten={wrote} />}
+      {LyricsPage && page.name === "lyrics" && <LyricsPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
       {Ask && page.name === "ask" && <Ask player={player} />}
 
       {/* always here and never moved, so the song plays on: with a video it is also what is seen behind the words */}
@@ -315,7 +316,7 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         {!tone.only && <button className="choice" onClick={() => choose(other)}><Icon name={other} size={22} /><span>{times[other]}</span></button>}
       </MorePlaces>}
       {partyAt && <PartyMenu here={party} at={partyAt} onClose={() => setPartyAt(null)} onStart={() => { setKaraoke(true); save("karaoke", "on"); if (!full) toggleFull(); }} />}
-      {menu?.is === "song" && <SongMenu key={`menu ${menu.song.id}`} song={menu.song} player={player} go={go} at={menu.at} onOut={menu.out} onClose={() => setMenu(null)} onChanged={changed} onWritten={() => setWritten((n) => n + 1)} onRemoved={removed} onShare={() => setMenu({ ...menu, is: "share" })}
+      {menu?.is === "song" && <SongMenu key={`menu ${menu.song.id}`} song={menu.song} player={player} go={go} at={menu.at} onOut={menu.out} onClose={() => setMenu(null)} onChanged={changed} onRemoved={removed} onShare={() => setMenu({ ...menu, is: "share" })}
         onTiming={ADMIN && menu.song.id === song?.id && lines ? () => setMenu({ ...menu, is: "timing" }) : undefined} />}
       {menu?.is === "share" && <Share key={`share ${menu.song.id}`} song={menu.song} time={menu.song.id === song?.id ? player.time : 0} at={menu.at} onClose={() => setMenu(null)} />}
       {ADMIN && menu?.is === "timing" && lyrics && <Timing shift={lyrics.shift} onShift={lyrics.setShift} at={menu.at} onClose={() => setMenu(null)} />}

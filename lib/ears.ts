@@ -13,7 +13,11 @@ import { toldIn } from "./timing.ts";
 
 /** Raised when the listening gets better, so songs are listened to again. */
 export const EARS_VERSION = 2;
+/** The version of those that were also asked for parts in another language (D142). Only songs with a part that nothing explains are, so the others are not listened to again for it. */
+export const EARS_PARTS = 3;
 export type Told = { language: string; words: (Heard & { line: number })[] };
+/** The parts of a song that are sung in another language than the rest, and what was heard there in it. */
+export type Parts = { others: { language: string; from: number; to: number }[]; words: Told["words"] };
 export type Where = { at: string; key: string; elsewhere?: boolean };
 const LONGEST = 40 * 60;           // seconds of sound
 const places = () => (process.env.HOUSETUNE_EARS ?? "").split(",").map((p) => p.trim()).filter((p) => URL.canParse(p));
@@ -66,8 +70,24 @@ export function wordsIn(answer: unknown): Told {
   }).sort((a, b) => a.at - b.at) };
 }
 
+/** The same for those parts. An older listener does not know the question and says nothing of others: that is no answer. */
+export function partsIn(answer: unknown): Parts {
+  const { others } = (answer ?? {}) as { others?: unknown };
+  if (!Array.isArray(others)) throw new Error("it does not know about parts yet");
+  return { others: others.slice(0, 100).map((o) => {
+    const { language, from, to } = (o ?? {}) as Record<string, unknown>;
+    if (typeof language !== "string" || !Number.isFinite(from) || !Number.isFinite(to)) throw new Error("a part is not one");
+    return { language: language.slice(0, 8), from: from as number, to: to as number };
+  }), words: wordsIn(answer).words };
+}
+/** What was heard, with those parts as they were heard in their own language. */
+export const withParts = <T extends Heard>(words: T[], { others, words: theirs }: Parts): (T | Told["words"][number])[] =>
+  others.length ? [...words.filter((w) => !others.some((o) => w.at >= o.from && w.at < o.to)), ...theirs].sort((a, b) => a.at - b.at) : words;
+
 /** "away" when it is not running, or busy: ask again later. */
 export const listenTo = (sound: Buffer, hint: string | null, where: Where, maybe: string[] = []) => asked(`/listen${hint ? `?language=${hint}` : maybe.length ? `?maybe=${maybe.join(",")}` : ""}`, sound, where, wordsIn);
+/** Which parts are sung in another language than `language`, and their words. */
+export const partsHeard = (sound: Buffer, language: string, where: Where) => asked(`/listen?language=${language}&parts=1`, sound, where, partsIn);
 /** What is written in a video's picture. */
 export const readIn = (video: string, where: Where): Promise<Seen | "away" | "failed"> => asked("/read", video, where, seenIn);
 /** When each of these lines is sung. */

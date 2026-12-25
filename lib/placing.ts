@@ -45,8 +45,8 @@ export async function placeSong(id: string, raw: string, own: boolean, language:
       made = toLrc(placed(lines, told, own, startOf(told, near, await netNow()), all));
     }
   }
-  await query(`insert into placed (song_id, of, told, raw, placed_by, before, near, own) select id, $2, $3, $4, $5, $6, $7, $8 from songs where id = $1
-     on conflict (song_id) do update set of = $2, told = $3, raw = $4, placed_by = $5, before = $6, near = $7, own = $8, made_at = now()`, [id, of, told && JSON.stringify(told), made, PLACED_BY, raw, near ?? Buffer.alloc(0), own]);
+  await query(`insert into placed (song_id, of, told, raw, placed_by, before, near, own, whole) select id, $2, $3, $4, $5, $6, $7, $8, $9 from songs where id = $1
+     on conflict (song_id) do update set of = $2, told = $3, raw = $4, placed_by = $5, before = $6, near = $7, own = $8, whole = $9, made_at = now()`, [id, of, told && JSON.stringify(told), made, PLACED_BY, raw, near ?? Buffer.alloc(0), own, all]);
   return "done";
 }
 
@@ -66,7 +66,7 @@ export function placed(lines: Line[], told: Told[], own: boolean, snap: (time: n
 // ---- learning
 type Lesson = { song_id: string; told: Told[]; near: Buffer; before: string; raw: string; own: boolean; shift: number; whole: boolean };
 const MOST = 400;      // songs, the newest: that is plenty, and takes a minute
-const all = () => query<Lesson>(`select p.song_id, p.told, p.near, p.before, p.raw, p.own, coalesce(l.shift, 0)::float8 as shift, coalesce(l.source = 'video', false) as whole from placed p left join lyrics l on l.song_id = p.song_id
+const all = () => query<Lesson>(`select p.song_id, p.told, p.near, p.before, p.raw, p.own, coalesce(l.shift, 0)::float8 as shift, (p.whole or coalesce(l.source = 'video', false)) as whole from placed p left join lyrics l on l.song_id = p.song_id
    where p.told is not null and p.raw is not null and p.before is not null and length(p.near) > 0
      and not exists (select from own_lyrics o where o.song_id = p.song_id)      -- their times were taken from what was learned before
    order by p.made_at desc limit ${MOST}`);

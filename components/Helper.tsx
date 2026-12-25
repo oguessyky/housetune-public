@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { HELP } from "./help-site.ts";
 import { Fold } from "./Fold.tsx";
 import { ask, call } from "./kept.ts";
 
 type State = "ready" | "key" | "away";
 type Help = { key: string | null; helpers: { at: string; is: State }[]; most: number; tailnet: string | null };
-const GET_IT = "https://github.com/oguessyky/housetune-public/releases/latest", MORE = "https://oguessyky.github.io/housetune-public/helper/";
+/** The page of the help that has the button for the helper, and the same steps with pictures. */
+const GET_IT = HELP + "helper/";
 const STATES: Record<State, string> = { ready: "Ready", key: "It has another key. On that computer delete the file key.txt beside the start file, open the start file again, and paste the key from step 3.", away: "Off, or not reachable. Docker Desktop and Tailscale have to run on it." };
 const stateOf = (all: Help["helpers"]) => { const ready = all.filter((h) => h.is === "ready").length; return !all.length ? "None yet" : all.length === 1 ? { ready: "Ready", key: "Needs its key", away: "Off" }[all[0].is] : `${ready} of ${all.length} ready`; };
 const Out = ({ to, children }: { to: string; children: string }) => <a className="underline" href={to} target="_blank" rel="noreferrer">{children}</a>;
@@ -49,7 +51,7 @@ export function Helper() {
       <li><div><b>Have two programs ready</b>
         <p>On the computer that is to help, install <Out to="https://www.docker.com/products/docker-desktop/">Docker Desktop</Out> and <Out to="https://tailscale.com/download">Tailscale</Out>, and start both. Sign in to Tailscale with the same account as for this server.</p></div></li>
       <li><div><b>Open the helper</b>
-        <p><Out to={GET_IT}>Download the Housetune helper</Out>: the zip with <em>helper</em> in its name. Unpack it where it can stay, such as Documents. Then double click <b>Start on Windows</b> or <b>Start on a Mac</b>.</p>
+        <p>Open <Out to={GET_IT}>the page of the helper</Out> and press <b>Download the helper</b>. Unpack the zip where it can stay, such as Documents. Then double click <b>Start on Windows</b> or <b>Start on a Mac</b>.</p>
         <p className="soft">If the computer warns you: on Windows press More info, then Run anyway. On a Mac open System Settings, Privacy &amp; Security, and press Open Anyway.</p></div></li>
       <li><div><b>Give it this key</b>
         <Key value={help.key} />
@@ -64,7 +66,7 @@ export function Helper() {
         <p>At the end the window shows an address, such as 100.64.0.7.</p>
         <Address key={help.helpers.length} busy={busy} onUse={(address) => void turn("PUT", { address })} /></div></li>
     </ol>
-    <p className="soft leading-relaxed">From then on it starts by itself with Docker Desktop. <Out to={MORE}>The same with more pictures, and how to stop it</Out></p>
+    <p className="soft leading-relaxed">From then on it starts by itself with Docker Desktop. <Out to={GET_IT}>The same with more pictures, and how to stop it</Out></p>
   </>;
   return (
     <Fold name="A computer that helps" state={stateOf(help.helpers)} calls={help.helpers.some((h) => h.is === "key")}>

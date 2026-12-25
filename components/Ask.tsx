@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import type { Mine } from "../lib/fixes.ts";
+import { WHAT } from "../lib/fix.ts";
 import type { Request } from "../lib/requests.ts";
 import type { Song } from "../lib/songs.ts";
 import { ask, call } from "./kept.ts";
@@ -8,11 +10,13 @@ import type { Player } from "./usePlayer.ts";
 
 const LOST = "That did not work. Try again in a moment.";
 const STATE = { waiting: "Waiting for an answer", taken: "Yes, it is on its way", refused: "Not this time" };
+const FIXED = { waiting: "Waiting for an answer", taken: "Put right, thank you", refused: "It stays as it is" };
 
 /** Asking for a song that is not here (D11). Only the listeners' side has this page. */
 export function Ask({ player }: { player: Player }) {
+  const [fixes, setFixes] = useState<Mine[]>([]);
   const [mine, setMine] = useState<Request[] | null>(null), [text, setText] = useState(""), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const look = useCallback(() => void ask<{ requests: Request[] }>("/api/requests").then((a) => { if (a) setMine(a.requests); }), []);
+  const look = useCallback(() => void ask<{ requests: Request[] }>("/api/requests").then((a) => { if (a) setMine(a.requests); void ask<{ fixes: Mine[] }>("/api/fixes").then((f) => { if (f) setFixes(f.fixes); }); }), []);
   useEffect(() => { look(); const again = setInterval(look, 15_000); return () => clearInterval(again); }, [look]);
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,6 +45,13 @@ export function Ask({ player }: { player: Player }) {
             <span className="min-w-0"><b className="block break-words">{r.title ?? r.said.replace("https://www.", "")}</b><span className="soft block text-sm">{r.song ? "It is here" : STATE[r.state]}</span></span>
             {r.song ? <button className="switch" onClick={() => void play(r.song!)}>Play</button>
               : r.state === "waiting" && <button className="quiet text-sm" onClick={() => void ask<{ requests: Request[] }>(`/api/requests/${r.id}`, { method: "DELETE" }).then((a) => { if (a) setMine(a.requests); else setNote(LOST); })}>Take back</button>}
+          </div>)}
+        </div>}
+        {fixes.length > 0 && <div className="options">
+          <h2>Lyrics you sent in</h2>
+          {fixes.map((f) => <div key={f.id} className="someone">
+            <span className="min-w-0 flex-1"><b className="block break-words">{f.title}</b><span className="soft block text-sm">{f.kind === "words" ? "Other lyrics" : WHAT[f.what!]}. {FIXED[f.state]}</span></span>
+            {f.state === "waiting" && <button className="quiet text-sm" onClick={() => void ask<{ fixes: Mine[] }>(`/api/fixes/${f.id}`, { method: "DELETE" }).then((a) => { if (a) setFixes(a.fixes); else setNote(LOST); })}>Take back</button>}
           </div>)}
         </div>}
       </div>

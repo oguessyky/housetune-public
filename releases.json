@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.1.12",
+    "date": "2026-12-25",
+    "server": [
+      "Lyrics have a page of their own: Edit lyrics in a song's menu. Go line by line, tap along while it plays, or paste them as one text. A song with a video shows it beside its lines.",
+      "Lines that did not sound like what is written are marked, and so are places where a line is missing. Japanese and Chinese lines also show how they sound, in Latin letters.",
+      "People you invited can suggest better lyrics, or say what is wrong and at which part. You find it on People with only the lines that differ, and nothing changes before you say yes.",
+      "A song that changes its language halfway shows both parts, and published words are found for more songs. Your songs are looked at once more for this, by themselves."
+    ],
+    "helper": [
+      "It can hear a part of a song that is in another language. An older helper goes on as before, without that."
+    ]
+  },
+  {
     "version": "0.1.11",
     "date": "2026-12-25",
     "server": [

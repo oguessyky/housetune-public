@@ -199,6 +199,15 @@ const STEPS = [
    create table studies (song_id uuid primary key references songs (id) on delete cascade, version int not null, film text not null, cells bytea, made_at timestamptz not null default now());`,
   `-- a part of the song is sung with words that its published lyrics do not have (D126): they may stand in its video
    alter table lyrics add column gap boolean not null default false;`,
+  `-- whether every line was for this very recording (D142), so that none is left out when it is learned anew where lines start
+   alter table placed add column whole boolean not null default false;`,
+  `-- lyrics that invited people suggest, and what they say is wrong (D145): they may only add one that waits, and take it back
+   create table fixes (id uuid primary key, song_id uuid not null references songs (id) on delete cascade, person_id uuid not null references people (id) on delete cascade,
+     kind text not null check (kind in ('words', 'report')), what text, at_s real, said text not null default '', raw text, before text,
+     state text not null default 'waiting' check (state in ('waiting', 'taken', 'refused')), made_at timestamptz not null default now(), answered_at timestamptz);
+   create index fixes_whose on fixes (person_id, made_at desc);
+   create index fixes_waiting on fixes (made_at) where state = 'waiting';
+   alter table fixes enable row level security;`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

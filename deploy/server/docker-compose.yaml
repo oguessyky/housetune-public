@@ -5,8 +5,8 @@
 #   Compose configuration: this file, with the two lines below filled in
 #   Deploy
 # Then open https://housetune-admin.<your tailnet>.ts.net on a device that is in your tailnet, and choose your password.
-# The guide with pictures: https://github.com/oguessyky/housetune-public/blob/main/docs/nas.md
-# Copyright 2026 oguessyky. For personal, non-commercial use only: https://github.com/oguessyky/housetune-public/blob/main/LICENSE
+# The guide with pictures: https://oguessyky.github.io/housetune-public/nas/
+# Copyright 2026 oguessyky. For personal, non-commercial use only: https://oguessyky.github.io/housetune-public/licence/
 name: housetune
 
 x-fill-in:

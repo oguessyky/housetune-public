@@ -2,7 +2,7 @@ title: Inviting people
 about: Friends listen on their own side, and never reach yours
 description: How to invite friends and family to your Housetune with a link, what they can do, and how to take an invite back.
 
-The people you invite have a side of their own. They play your music, sing along, choose their own theme and ask for songs. They cannot change anything of yours, and your side is not there for them.
+The people you invite have a side of their own. They play your music, sing along, choose their own theme and ask for songs. They can also [send you better lyrics, or say what is wrong with them](start.md#let-the-people-you-invited-help), and nothing changes before you say yes. They cannot change anything of yours, and your side is not there for them.
 
 ## Before the first invite
 

@@ -1,14 +1,14 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { creditsOf } from "../lib/credits.ts";
-import { artistPage } from "../lib/pages.ts";
+import { Report } from "./Report.tsx";
+import { artistPage, lyricsPage } from "../lib/pages.ts";
 import type { Playlist } from "../lib/playlists.ts";
 import { ADMIN } from "../lib/side.ts";
 import type { Song } from "../lib/songs.ts";
 import { Heard, useHeard } from "./Heard.tsx";
 import { Icon } from "./Icon.tsx";
 import { ask } from "./kept.ts";
-import { OwnWords } from "./OwnWords.tsx";
 import { LOST, NewPlaylist, many, send } from "./Playlists.tsx";
 import { Popup, type Place } from "./Popup.tsx";
 import { Go } from "./Songs.tsx";
@@ -17,12 +17,12 @@ import type { Player } from "./usePlayer.ts";
 
 /** `out` takes the song out of the playlist it was opened in. */
 export type OpenMenu = (song: Song, at: Place, out?: () => void) => void;
-type Props = { song: Song; player: Player; at: Place; go: (path: string) => void; onClose: () => void; onChanged: () => void; /** The lyrics were written by hand. */ onWritten: () => void; onRemoved: (id: string) => void; onShare: () => void; onTiming?: () => void; onOut?: () => void };
+type Props = { song: Song; player: Player; at: Place; go: (path: string) => void; onClose: () => void; onChanged: () => void; onRemoved: (id: string) => void; onShare: () => void; onTiming?: () => void; onOut?: () => void };
 
 /** Everything that can be done with a song, in one place: the same from its row and from the player. */
-export function SongMenu({ song, player, at, go, onClose, onChanged, onWritten, onRemoved, onShare, onTiming, onOut }: Props) {
+export function SongMenu({ song, player, at, go, onClose, onChanged, onRemoved, onShare, onTiming, onOut }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"all" | "lists" | "words" | "names">("all"), [note, setNote] = useState<string | null>(null), [out, setOut] = useState(false);
+  const [view, setView] = useState<"all" | "lists" | "names" | "report">("all"), [note, setNote] = useState<string | null>(null), [out, setOut] = useState(false);
   const done = (text: string) => { setNote(text); setTimeout(() => box.current?.hidePopover(), 1100); };
   const remove = async () => {
     if (await send(`/api/songs/${song.id}`, "DELETE")) { onRemoved(song.id); setNote("Removed. You find it on Import."); setOut(true); } else setNote(LOST);
@@ -30,12 +30,12 @@ export function SongMenu({ song, player, at, go, onClose, onChanged, onWritten, 
   const back = async () => { if (await send("/api/removed", "POST", { ids: [song.id] })) { onChanged(); setOut(false); done("It is back."); } else setNote(LOST); };
   const current = player.song?.id === song.id;
   return (
-    <Popup at={at} name={song.title} onClose={onClose} box={box} className={view === "words" && !note ? "writing" : ""}>
+    <Popup at={at} name={song.title} onClose={onClose} box={box}>
       {view === "all" ? <p className="truncate font-semibold px-3">{song.title}</p>
         : <button className="choice" onClick={() => setView("all")}><Icon name="back" size={20} /><span>{TITLES[view]}</span></button>}
       {note ? <div className="flex flex-wrap items-center gap-3 py-2"><p role="status" style={{ color: "var(--lamp)" }}>{note}</p>{ADMIN && out && <button className="switch" onClick={() => void back()}>Undo</button>}</div>
-        : ADMIN && view === "words" ? <OwnWords song={song} onDone={(text) => { onWritten(); done(text); }} />
         : ADMIN && view === "lists" ? <Lists songs={[song]} onDone={(text) => { onChanged(); done(text); }} />
+        : !ADMIN && view === "report" ? <Report song={song.id} at={current ? player.heard() : null} onDone={done} />
         : ADMIN && view === "names" ? <Names song={song} onDone={() => { onChanged(); done("Saved."); }} />
         : <>
           {!current && <>
@@ -48,7 +48,8 @@ export function SongMenu({ song, player, at, go, onClose, onChanged, onWritten, 
           <button className="choice" onClick={onShare}><Icon name="share" size={20} /><span>Share</span></button>
           {creditsOf(song.artist).slice(0, 3).map((name) => <Go key={name} to={artistPage(name)} go={(to) => { box.current?.hidePopover(); go(to); }} className="choice"><Icon name="person" size={20} /><span className="truncate">More by {name}</span></Go>)}
           {onTiming && <button className="choice" onClick={onTiming}><Icon name="timing" size={20} /><span>Timing of the lyrics</span></button>}
-          {ADMIN && <button className="choice" onClick={() => setView("words")}><Icon name="words" size={20} /><span>Edit lyrics</span></button>}
+          <Go to={lyricsPage(song.id)} go={(to) => { box.current?.hidePopover(); go(to); }} className="choice"><Icon name="words" size={20} /><span>{ADMIN ? "Edit lyrics" : "Suggest better lyrics"}</span></Go>
+          {!ADMIN && <button className="choice" onClick={() => setView("report")}><Icon name="flag" size={20} /><span>Something is wrong with the lyrics</span></button>}
           {ADMIN && <button className="choice" onClick={() => setView("names")}><Icon name="edit" size={20} /><span>Edit details</span></button>}
           {ADMIN && <InvitedToo song={song} />}
           {ADMIN && <button className="choice" onClick={() => void remove()}><Icon name="bin" size={20} /><span>Remove from your music</span></button>}
@@ -57,7 +58,7 @@ export function SongMenu({ song, player, at, go, onClose, onChanged, onWritten, 
   );
 }
 
-const TITLES = { lists: "Add to a playlist", words: "Edit lyrics", names: "Edit details" };
+const TITLES = { lists: "Add to a playlist", names: "Edit details", report: "What is wrong?" };
 const InvitedToo = ({ song }: { song: Song }) => <Heard of={useHeard(song)} />;
 
 /** The playlists, to put one song or several into, and a field for a new one. */

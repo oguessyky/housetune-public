@@ -34,8 +34,8 @@ export function parseLyrics(raw: string): Lyrics {
   return { timed, plain: timed.map((l) => l.text).join("\n") };
 }
 
-/** How much someone may write for one song. */
-export const MOST_LETTERS = 20_000;
+/** How much someone may write for one song, and how much it may be when each word has its time. */
+export const MOST_LETTERS = 20_000, MOST_TIMED = 200_000;
 /** Lyrics as they are typed: a line for each line, without times. */
 export function toEdit(raw: string | null): string {
   const { timed, plain } = parseLyrics(raw ?? "");
@@ -67,3 +67,7 @@ export function stepsAway(lines: Line[], now: number): number[] {
   for (const by of [1, -1]) for (let i = now + by, n = 1; i >= 0 && i < lines.length && n <= 3; i += by) { steps[i] = n; if (lines[i].text) n++; }
   return steps;
 }
+
+const stamp = (s: number) => `${String(Math.floor(Math.round(s * 100) / 6000)).padStart(2, "0")}:${((Math.round(s * 100) % 6000) / 100).toFixed(2).padStart(5, "0")}`;
+/** As a lyrics file, with a time before each word where it is known. Its first line says which ones nobody has heard yet. */
+export const toLrc = (lines: Line[]) => (lines.some((l) => l.maybe) ? `[maybe:${lines.filter((l) => l.maybe).map((l) => (Math.round(l.time * 100) / 100).toFixed(2)).join(" ")}]\n` : "") + lines.map((l) => `[${stamp(l.time)}]${l.words ? l.words.map((w) => `<${stamp(w.at)}>${w.text}`).join("") : l.text}`).join("\n");

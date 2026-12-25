@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Invite, Person } from "../lib/people.ts";
 import type { Asked } from "../lib/requests.ts";
+import { Fixes } from "./Fixes.tsx";
 import { ask, call } from "./kept.ts";
 import { Resting } from "./Resting.tsx";
 
@@ -17,7 +18,7 @@ const says = async (url: string, method: string, body?: unknown): Promise<string
   call(url, { method, body: body === undefined ? undefined : JSON.stringify(body) }).then(async (r) => (r.ok ? null : ((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? LOST), () => LOST);
 
 /** Who may listen, what they ask for, and what they hear. Only the admin's side has this page. */
-export function People({ onSongs }: { onSongs: () => void }) {
+export function People({ onSongs, go, onWritten }: { onSongs: () => void; go: (path: string) => void; onWritten: () => void }) {
   const [all, setAll] = useState<Around | null>(null), [asked, setAsked] = useState<Asked[] | null>(null), [failed, setFailed] = useState(false), [note, setNote] = useState<string | null>(null);
   const [made, setMade] = useState<{ link: string; whose: string; again: boolean } | null>(null), [whom, setWhom] = useState("");
   const look = useCallback(async () => {
@@ -51,6 +52,7 @@ export function People({ onSongs }: { onSongs: () => void }) {
         {!all && !failed && <Resting rows={4} />}
         {note && <p role="alert" className="py-2" style={{ color: "var(--lamp)" }}>{note}</p>}
         {all && <>
+          <Fixes go={go} onWritten={onWritten} />
           {asked && asked.length > 0 && <div className="options">
             <h2>Songs they ask for{waiting.length > 0 && ` (${waiting.length})`}</h2>
             <p className="soft">A song you say yes to comes from YouTube, for personal use only. They can then hear it.</p>

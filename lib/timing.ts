@@ -7,7 +7,7 @@ import { piecesOf } from "./singing.ts";
 /** For each line with words in it: how sure the AI is that it is sung there, and when each word is. */
 export type Told = { sure: number; words: [text: string, from: number, to: number, sure: number][] };
 /** Raised when lines are put in time in a better way. What the AI told is kept, so it is not asked again. */
-export const PLACED_BY = 7;
+export const PLACED_BY = 8;
 
 const SURE = 0.3, MAYBE = 0.15, CLOSE = 0.25, LONE = 3;
 const CONFIRMED = 0.35;    // how sure it has to be of a line nobody heard, in a version that goes its own way

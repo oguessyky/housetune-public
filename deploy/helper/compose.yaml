@@ -1,6 +1,6 @@
 # The Housetune helper: the listening AI on a computer that is faster than the server. Open "Start on Windows" or "Start on a Mac"
 # in this folder; they fill in what is missing here.
-# Copyright 2026 oguessyky. For personal, non-commercial use only: https://github.com/oguessyky/housetune-public/blob/main/LICENSE
+# Copyright 2026 oguessyky. For personal, non-commercial use only: https://oguessyky.github.io/housetune-public/licence/
 name: housetune-helper
 services:
   ears:

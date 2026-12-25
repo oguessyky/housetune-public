@@ -22,7 +22,33 @@ Search on the **Music** page by title, artist or album, as it is written or as i
 
 Press the three dots of a song to play it next, put it into a playlist, or correct its title and artist with **Edit details**.
 
-**Edit lyrics** is for a word that is wrong, or for a song that has no words yet: paste them there. Lines you leave alone keep their time.
+**Edit lyrics** opens a page for the words of a song:
+
+- Press the time of a line to hear it, and type to put a word right.
+- A line marked **Check** did not sound like what is written. **Show the next one** takes you from one to the next.
+- Japanese and Chinese lines also show how they sound, in Latin letters, so you can follow along without reading them.
+- A line comes too early or too late? Press it, and move it.
+- **Tap along** plays the song, and you press once when each line begins.
+- **As one text** is where you paste the words of a song that has none.
+
+A song that has a video shows it beside its lines, so you can compare them while it plays.
+
+Nothing changes for anybody until you press **Save**.
+
+## Let the people you invited help
+
+They know songs you do not. In the menu of a song they can press:
+
+- **Suggest better lyrics**, to change the words or their time and send them to you.
+- **Something is wrong with the lyrics**, to say what is wrong and at which part.
+
+A number stands beside **People** when something waits for you. There you see which song it is, who sent it, and only the lines that differ:
+
+- **Yes, use them** shows them to everybody.
+- **Listen and edit** opens the song with them filled in. **Open that part** takes you to the line they mean.
+- **Leave it as it is** changes nothing.
+
+They see your answer on their **Ask** page.
 
 ## Tidy up
 

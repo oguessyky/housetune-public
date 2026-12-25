@@ -96,8 +96,14 @@ Press the three dots of a song, or right-click it: play it next, add it to up ne
 share it, see more by its artist, put its name right, or remove it from your music. A share link does not say which song it
 is, and opens for the people you invited who can hear that song.
 
-**Edit lyrics** is where you paste the words or put one right. Lines you leave alone keep their time. Words without times
-are put in time by the listening AI; without it they can only be read.
+**Edit lyrics** opens a page of its own for the words of a song. Press a line's time to hear it, type to put it right, and move
+it earlier or later. Lines that do not sound like what is written are marked **Check**, so you find them also in a language you
+do not read; Japanese and Chinese lines are written in Latin letters too. **Tap along** gives lines their times while the song
+plays, and **As one text** is where you paste words. Lines you leave alone keep their time. Words without times are put in time
+by the listening AI; without it they can only be read. A song with a video shows it beside its lines.
+
+People you invited can help: in a song's menu they press **Suggest better lyrics**, or **Something is wrong with the lyrics** to
+say what and at which part. You find both on **People**, with only the lines that differ, and nothing changes before you say yes.
 
 To fill a playlist, open it and press **Add songs**. Or press **Select** on the Music page, or on a phone hold a song with your finger, tick songs, and put them all into a
 playlist, new or old, or into up next, or remove them. With Shift, a press ticks all songs up to the last one.
@@ -146,7 +152,7 @@ It also teaches itself: from songs with well-timed lyrics, and from every time y
 last song it gives that back, and takes about 20 MB until something new comes in.
 
 **On another computer.** A PC or Mac that is faster than your server can do this work. It needs Docker Desktop, Tailscale, and the Housetune
-helper from [the newest version](https://github.com/oguessyky/housetune-public/releases/latest), which downloads about 800 MB once and is started with a double click.
+helper from [its help page](https://oguessyky.github.io/housetune-public/helper/), which downloads about 800 MB once and is started with a double click.
 Then type its address in **Settings**, under **A computer that helps**. It is asked first; when it is off or busy, the server does the work itself. Up to three can share the songs.
 What is sent between the two is encrypted by Tailscale.
 

@@ -4,6 +4,9 @@ POST /listen?language=en|ja|zh|ko|latin, or ?maybe=zh,ja   the sound: 16 000 num
              Authorization: Bearer <EARS_KEY>
   -> {"language": "en", "words": [[text, from, to, how sure, line], ...]}
 
+POST /listen?language=zh&parts=1   the same sound, once more: which parts of it are sung in another language than that
+  -> {"language": "zh", "others": [{"language": "en", "from": 120.0, "to": 240.0}, ...], "words": [...]}   and only the words of those parts
+
 POST /place   four bytes with a length, {"language": "en", "lines": [[about when, "words"], ...]} that long, and the sound as above
   -> {"lines": [{"sure": 0.7, "words": [[text, from, to, how sure], ...]}, ...]}   when each of these words is sung
 
@@ -71,7 +74,7 @@ def listener():
         asked = json.loads(source.read(int.from_bytes(head, "little")))
         sound = np.frombuffer(source.read(asked["size"]), dtype="<i2").astype(np.float32) / 32768
         try:
-            answer = place(sound, asked["lines"], asked["language"]) if asked["lines"] else listen(sound, asked["language"], asked["maybe"])
+            answer = place(sound, asked["lines"], asked["language"]) if asked["lines"] else parts(sound, asked["language"]) if asked["parts"] else listen(sound, asked["language"], asked["maybe"])
         except Exception as error:
             print("could not listen:", repr(error), file=sys.stderr, flush=True)
             answer = None
@@ -142,15 +145,57 @@ def language_of(sound, hint, maybe=()):
     return likely if best not in maybe and every.get(likely, 0) >= TIPPED else best
 
 
-def listen(sound, hint, maybe=()):
-    language = language_of(sound, hint, maybe)
+def heard(sound, language, start=0.0, first=0):
     # singing is often taken for "no speech", or for something too unclear to say: it is asked to say it all the same,
     # with how sure it is, and Housetune compares that with the written lyrics
     lines, _ = model.transcribe(sound, language=language, word_timestamps=True, condition_on_previous_text=False,
                                 beam_size=5, no_speech_threshold=None, log_prob_threshold=None)
-    words = [[w.word.strip(), round(float(w.start), 2), round(float(w.end), 2), round(float(w.probability), 2), n]
-             for n, line in enumerate(lines) for w in line.words or [] if w.word.strip()]
-    return {"language": language, "words": words}
+    return [[w.word.strip(), round(start + float(w.start), 2), round(start + float(w.end), 2), round(float(w.probability), 2), first + n]
+            for n, line in enumerate(lines) for w in line.words or [] if w.word.strip()]
+
+
+def listen(sound, hint, maybe=()):
+    language = language_of(sound, hint, maybe)
+    return {"language": language, "words": heard(sound, language)}
+
+
+PIECE = 15                                                       # seconds that are asked about at once
+
+
+def parts(sound, hint):
+    """The parts that are sung in another language than the song is, for at least two pieces in a row, and their words."""
+    mine, size = LATIN if hint in ("latin", "en", "") else {hint}, PIECE * RATE
+
+    def other(at, until):
+        """Which language it is from there to there, when it is surely another one."""
+        piece = sound[max(0, at):until]
+        if len(piece) < 4 * RATE:
+            return None
+        chances = dict(model.detect_language(piece)[2])
+        best = max(chances, key=chances.get)
+        return best if best in LANGUAGES - mine and chances[best] >= 0.6 and sum(chances.get(name, 0) for name in mine) < 0.3 else None
+
+    starts = list(range(0, len(sound), size))
+    loud = [float(np.sqrt(np.square(sound[at:at + size]).mean())) for at in starts]
+    runs = []                                                    # [language, from, to, pieces]
+    for at, power in zip(starts, loud):
+        if power < max(loud) * 0.15:                             # nobody sings, so it is in no language
+            continue
+        is_ = other(at, at + size)
+        if runs and runs[-1][0] == is_:
+            runs[-1][2:] = [at + size, runs[-1][3] + 1]
+        else:
+            runs.append([is_, at, at + size, 1])
+    others, words = [], []
+    for language, start, end, many in runs:
+        if not language or many < 2:
+            continue
+        # it hardly begins just where a piece does: what is beside it is asked about by itself, so the other language is not in it too
+        start = next((max(0, start - back * RATE) for back in (10, 5) if other(start - back * RATE, start) == language), start)
+        end = min(len(sound), next((end + more * RATE for more in (10, 5) if other(end, end + more * RATE) == language), end))
+        others.append({"language": language, "from": round(start / RATE, 2), "to": round(end / RATE, 2)})
+        words += heard(sound[start:end], language, start / RATE, 10_000 * len(others))
+    return {"language": hint, "others": others, "words": words}
 
 
 SURE, WINDOW = 0.3, 29.5
@@ -402,7 +447,7 @@ class Ears(BaseHTTPRequestHandler):
                 return self.say(413, {"error": "that is not sound"})
             asked = parse_qs(url.query)
             answer = ears.ask({"lines": words["lines"] if words else None, "language": words.get("language") if words else asked.get("language", [""])[0],
-                               "maybe": [name for name in asked.get("maybe", [""])[0].split(",") if name in LANGUAGES]}, data)
+                               "parts": asked.get("parts") == ["1"], "maybe": [name for name in asked.get("maybe", [""])[0].split(",") if name in LANGUAGES]}, data)
             if answer is None:
                 return self.say(500, {"error": "it could not be listened to"})
             print(f"{'placed the lyrics of' if words else 'listened to'} {len(data) / 2 / RATE:.0f} s in {time.monotonic() - began:.0f} s", flush=True)

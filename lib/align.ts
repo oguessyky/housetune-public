@@ -1,5 +1,5 @@
 import { pinyin } from "pinyin-pro";
-import type { Line, TimedWord } from "./lrc.ts";
+import { toLrc, type Line, type TimedWord } from "./lrc.ts";
 import { piecesOf } from "./singing.ts";
 
 /** A word as it was heard in the recording: its time can be trusted, its spelling cannot. */
@@ -365,6 +365,31 @@ export function linesOf(heard: (Heard & { line?: number })[]): Line[] {
   return lines;
 }
 
-const stamp = (s: number) => `${String(Math.floor(Math.round(s * 100) / 6000)).padStart(2, "0")}:${((Math.round(s * 100) % 6000) / 100).toFixed(2).padStart(5, "0")}`;
-/** As a lyrics file, with a time before each word where it is known. Its first line says which ones nobody has heard yet. */
-export const toLrc = (lines: Line[]) => (lines.some((l) => l.maybe) ? `[maybe:${lines.filter((l) => l.maybe).map((l) => (Math.round(l.time * 100) / 100).toFixed(2)).join(" ")}]\n` : "") + lines.map((l) => `[${stamp(l.time)}]${l.words ? l.words.map((w) => `<${stamp(w.at)}>${w.text}`).join("") : l.text}`).join("\n");
+/** How much of a text was heard, in its order: from 0 to 1. */
+export function heardAs(text: string, heard: Heard[]): number {
+  const keyed = keysFor([text]), its = piecesOf(text).map(keyed).filter(Boolean);
+  return its.length ? pair(its, earsOf(heard, keyed).map((h) => h.key)).size / its.length : 0;
+}
+
+export { toLrc };
+
+const FAR = [-40, -33, -27, -21, -16, 16, 21, 27, 33, 40];
+/**
+ * Lyrics as a whole beside what was heard, for a singer so hard to understand that no line is sure by itself (D141): when they were written for this
+ * recording, much more of all lines is heard at one shift than far from it. Gives them at that shift, or null when it is not so.
+ */
+export function asOne(lines: Line[], heard: Heard[]): Line[] | null {
+  const its = lines.filter((l) => l.text && piecesOf(l.text).length > 1);
+  if (its.length < 12 || heard.length < 30) return null;
+  const keyed = keysFor(its.map((l) => l.text)), keys = its.map((l) => piecesOf(l.text).map(keyed).filter(Boolean)), ears = earsOf(heard, keyed);
+  const fits = (by: number) => its.reduce((n, l, i) => {
+    const near = ears.filter((h) => h.at > l.time + by - 0.6 && h.at < Math.min(its[i + 1]?.time ?? Infinity, l.time + 6) + by + 0.6);
+    return n + (near.length && keys[i].length ? pair(keys[i], near.map((h) => h.key)).size / keys[i].length : 0);
+  }, 0) / its.length;
+  const tried = Array.from({ length: 41 }, (_, i) => -5 + i * 0.25).map((by) => ({ by, n: fits(by) })), best = Math.max(...tried.map((t) => t.n));
+  // a line is as long as its words need and more, so several shifts are as good: the last one before the first words fall out of it tells where it starts
+  const shift = tried.findLast((t) => t.n >= best * 0.9)!.by - 0.6;
+  const chance = FAR.reduce((n, by) => n + fits(by), 0) / FAR.length;
+  if (best < 0.18 || best < chance * 2.2) return null;
+  return Math.abs(shift) <= 0.75 ? lines : lines.map((l) => ({ ...l, time: Math.max(0, l.time + shift), ...(l.words && { words: l.words.map((w) => ({ ...w, at: Math.max(0, w.at + shift) })) }) }));
+}

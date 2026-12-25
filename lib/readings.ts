@@ -6,11 +6,35 @@ import { fold, latin } from "./sounds.ts";
 
 const HAN = /\p{Script=Han}/u, KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
-/** Opens the dictionaries, which takes a second and much memory, and gives what reads names with them. */
-export async function reader(): Promise<(names: string[]) => string> {
+/** Opens the dictionaries, which takes a second and much memory. */
+async function dictionary(): Promise<kuromoji.Tokenizer<kuromoji.IpadicFeatures>> {
   const dicPath = path.join(import.meta.dirname, "..", "node_modules", "kuromoji", "dict");
-  const words = await new Promise<kuromoji.Tokenizer<kuromoji.IpadicFeatures>>((done, fail) =>
-    kuromoji.builder({ dicPath }).build((e, t) => (e ? fail(e) : done(t))));
+  return new Promise((done, fail) => kuromoji.builder({ dicPath }).build((e, t) => (e ? fail(e) : done(t))));
+}
+
+/** Gives what writes a line of a song in Latin letters, the way it sounds, word by word (D143): "" for one that is in them already. */
+export async function sayer(): Promise<(line: string, language: string) => string> {
+  let words: kuromoji.Tokenizer<kuromoji.IpadicFeatures> | null = null;
+  const open = await dictionary().catch(() => null); words = open;
+  return (line, language) => {
+    const text = line.normalize("NFKC");
+    if (!HAN.test(text) && !KANA.test(text)) return "";
+    if (language !== "ja" && !KANA.test(text)) return pinyin(text, { nonZh: "consecutive" }).replace(/\s+/g, " ").trim();
+    if (!words) return "";
+    const said: string[] = [];
+    for (const w of words.tokenize(text)) {
+      const own = HAN.test(w.surface_form) || KANA.test(w.surface_form), sounds = w.pronunciation && w.pronunciation !== "*" ? w.pronunciation : w.reading && w.reading !== "*" ? w.reading : w.surface_form;
+      const is = own ? latin(sounds) : w.surface_form;
+      // the end of a verb is no word of its own
+      if (own && said.length && (w.pos === "助動詞" || w.pos_detail_1 === "接続助詞" || w.pos_detail_1 === "接尾")) said[said.length - 1] += is; else said.push(is);
+    }
+    return said.join(" ").replace(/\s+/g, " ").replace(/ (?=[,.!?、。！？)])/g, "").trim();
+  };
+}
+
+/** Gives what reads names with the dictionaries. */
+export async function reader(): Promise<(names: string[]) => string> {
+  const words = await dictionary();
   const read = (name: string): string[] => {
     if (!HAN.test(name) && !KANA.test(name)) return [];
     const parts = words.tokenize(name.normalize("NFKC"));

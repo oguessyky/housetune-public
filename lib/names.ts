@@ -36,6 +36,9 @@ export async function readNames(): Promise<void> {
 
 const array = (names: string[]) => `{${names.map((n) => `"${n.replace(/[\\"]/g, "\\$&")}"`).join(",")}}`;
 
+/** The lines of a song the way they sound, in Latin letters; "" for those that are in them already. */
+export const soundsOf = async (lines: string[], language: string): Promise<string[]> => JSON.parse(await ask(JSON.stringify({ language, lines }))) as string[];
+
 function ask(text: string): Promise<string> {
   return new Promise((done, fail) => {
     const run = spawn("nice", ["-n", "15", process.execPath, SCRIPT], { stdio: ["pipe", "pipe", "pipe"], timeout: 5 * 60_000 });

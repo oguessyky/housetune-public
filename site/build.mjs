@@ -41,7 +41,7 @@ const anchor = (t) => t.replace(/[*`]/g, "").trim().toLowerCase().replace(/[^\p{
 const PLACES = { LICENSE: "licence", "THIRD-PARTY.md": "made-with", "PRIVACY.md": "privacy", "docs/nas.md": "nas" };
 function leads(to, up) {
   if (/^(https?:|#)/.test(to)) return to;
-  const [at, part] = to.replace(/^(\.\.\/)+/, "").split("#"), slug = PLACES[at] ?? (pages.some((p) => p.slug === at) ? at : null), hash = part ? `#${part}` : "";
+  const [at, part] = to.replace(/^(\.\.\/)+/, "").split("#"), slug = PLACES[at] ?? (pages.find((p) => p.slug === at.replace(/\.md$/, ""))?.slug ?? null), hash = part ? `#${part}` : "";
   return slug ? `${up}${slug}/${hash}` : `${CODE}/blob/main/${at}${hash}`;
 }
 function sizeOf(file) {

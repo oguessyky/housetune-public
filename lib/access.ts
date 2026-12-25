@@ -38,6 +38,11 @@ const open = (password: string) => `
   grant select, insert on public.shares to ${ROLE};
   grant select, insert, delete on public.plays, public.requests, public.sessions to ${ROLE};
   grant update (seen_at, until) on public.sessions to ${ROLE};
+  -- what they say about lyrics waits for the admin (D145): it cannot be answered from here, nor made up with its answer
+  grant select, insert, delete on public.fixes to ${ROLE};
+  drop policy if exists look on public.fixes; create policy look on public.fixes for select to ${ROLE} using (true);
+  drop policy if exists theirs on public.fixes; create policy theirs on public.fixes for insert to ${ROLE} with check (state = 'waiting');
+  drop policy if exists back on public.fixes; create policy back on public.fixes for delete to ${ROLE} using (state = 'waiting');
   grant select, insert (id, name, password), update (password) on public.people to ${ROLE};
   grant select, delete on public.invites to ${ROLE};
   grant select, insert (id, code, host, until), update (until), delete on public.parties to ${ROLE};
