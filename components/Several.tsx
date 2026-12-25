@@ -11,8 +11,10 @@ import type { Player } from "./usePlayer.ts";
 export function useSeveral() {
   const [list, setList] = useState<Song[] | null>(null), last = useRef<string | null>(null);
   const press = useCallback((song: Song, shown: Song[], e: MouseEvent) => { const from = e.shiftKey ? last.current : null; last.current = song.id; setList((l) => ticked(l ?? [], song, shown, from)); }, []);
+  /** A finger stayed on a song: it is ticked, and from then on the others can be too. */
+  const hold = useCallback((song: Song) => { last.current = song.id; setList((l) => ticked(l ?? [], song, [], null)); }, []);
   const turn = useCallback((on: boolean) => { last.current = null; setList(on ? [] : null); }, []);
-  return { list, press, turn };
+  return { list, press, hold, turn };
 }
 
 /** What can be done with all songs that are ticked (D117). It stays at the bottom of the page. */

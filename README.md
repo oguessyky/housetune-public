@@ -92,14 +92,14 @@ The preview shows each choice before you go back to the song.
 
 ## A song's menu
 
-Right-click a song, hold it with your finger, or press its three dots: play it next, add it to up next or a playlist,
+Press the three dots of a song, or right-click it: play it next, add it to up next or a playlist,
 share it, see more by its artist, put its name right, or remove it from your music. A share link does not say which song it
 is, and opens for the people you invited who can hear that song.
 
 **Edit lyrics** is where you paste the words or put one right. Lines you leave alone keep their time. Words without times
 are put in time by the listening AI; without it they can only be read.
 
-To fill a playlist, open it and press **Add songs**. Or press **Select** on the Music page, tick songs, and put them all into a
+To fill a playlist, open it and press **Add songs**. Or press **Select** on the Music page, or on a phone hold a song with your finger, tick songs, and put them all into a
 playlist, new or old, or into up next, or remove them. With Shift, a press ticks all songs up to the last one.
 
 On a phone, swipe the player to change the song. With a mouse, scroll over the volume to change it.

@@ -7,9 +7,9 @@ import { piecesOf } from "./singing.ts";
 /** For each line with words in it: how sure the AI is that it is sung there, and when each word is. */
 export type Told = { sure: number; words: [text: string, from: number, to: number, sure: number][] };
 /** Raised when lines are put in time in a better way. What the AI told is kept, so it is not asked again. */
-export const PLACED_BY = 6;
+export const PLACED_BY = 7;
 
-const SURE = 0.3, MAYBE = 0.15, CLOSE = 0.25;
+const SURE = 0.3, MAYBE = 0.15, CLOSE = 0.25, LONE = 3;
 const CONFIRMED = 0.35;    // how sure it has to be of a line nobody heard, in a version that goes its own way
 const middle = (of: number[]) => [...of].sort((a, b) => a - b)[of.length >> 1];
 
@@ -41,11 +41,11 @@ export function outOfSilence(told: Told[], sung: [from: number, to: number][] | 
 }
 
 /** What cannot be sung like that: a line's first words far before the rest of it go to the rest, and a line that
- *  is all in one instant was not heard. `times`: about where each line is, as far as that was known before. */
+ *  is all in one instant, or all but its first word, was not heard: that is where the searched sound ended. `times`: about where each line is, as far as that was known before. */
 export function gathered(told: Told[], times: number[] = []): Told[] {
   return told.map((t, line) => {
     const { words } = t, n = words.length;
-    if (n >= 4 && words.at(-1)![1] - words[0][1] < 0.3) return { ...t, sure: Math.min(t.sure, 0.1) };
+    if (n >= 4 && (words.at(-1)![1] - words[0][1] < 0.3 || words.at(-1)![1] - words[1][1] < 0.05 * (n - 2))) return { ...t, sure: Math.min(t.sure, 0.1) };
     for (let i = Math.floor(n / 2); i > 0; i--) {
       const sure = words.slice(0, i).reduce((s, w) => s + w[3], 0) / i;
       const gap = words[i][1] - words[i - 1][2], each = Math.min(0.25, (words[i][1] - words[i - 1][1] - 0.1) / i), from = words[i][1] - i * each, near = Math.abs(times[line] - from) + 1 < Math.abs(times[line] - words[0][1]);
@@ -82,17 +82,26 @@ function inOrder(heard: { line: Line; at: number | null; sure: number; words: To
 
 function compared(lines: Line[], told: Told[], snap: (time: number) => number) {
   let n = 0;
-  const each = lines.map((line) => { const no = line.text ? n++ : -1, t = told[no], use = t && t.sure >= SURE && t.words.length; return { line, no, sure: t?.sure ?? 0, words: t?.words ?? [], at: use ? snap(t.words[0][1]) : null }; });
+  const each: { line: Line; no: number; sure: number; words: Told["words"]; at: number | null; by?: number }[] = lines.map((line) => { const no = line.text ? n++ : -1, t = told[no], use = t && t.sure >= SURE && t.words.length; return { line, no, sure: t?.sure ?? 0, words: t?.words ?? [], at: use ? snap(t.words[0][1]) : null }; });
   const fits = inOrder(each.filter((e) => e.at !== null));
   for (const e of each) if (!fits.has(e)) e.at = null;
-  const known = each.filter((e) => e.at !== null), offs = known.map((e) => e.at! - e.line.time), off = offs.length ? middle(offs) : 0;
-  return { each, off, written: known.length >= Math.max(4, n * 0.4) && offs.filter((o) => Math.abs(o - off) < 0.5).length >= known.length * 0.75 };
+  const heard = each.filter((e) => e.at !== null).map((e) => e.at! - e.line.time), usual = heard.length ? middle(heard) : 0;
+  const written = heard.length >= Math.max(4, n * 0.4) && heard.filter((o) => Math.abs(o - usual) < 0.5).length >= heard.length * 0.75;
+  // one that is far from where the lines before and after it agree to be was not heard there, however surely: it goes with them (`by`)
+  for (;;) {
+    const all = each.filter((e) => e.at !== null), away = (e: (typeof each)[number], by: number) => Math.abs(e.at! - e.line.time - by);
+    const [lone] = all.flatMap((e) => { const by = around(all, e.no, 1.5, 4); return by !== null && away(e, by) > LONE ? [{ e, by, far: away(e, by) }] : []; }).sort((a, b) => b.far - a.far);
+    if (!lone) break;
+    lone.e.at = null; lone.e.by = lone.by;
+  }
+  const offs = each.filter((e) => e.at !== null).map((e) => e.at! - e.line.time);
+  return { each, off: offs.length ? middle(offs) : 0, written };
 }
 
 /** How far off the lines around one are, when most of them say the same: the nearest three on each side. */
-function around(known: { no: number; at: number | null; line: Line }[], no: number): number | null {
+function around(known: { no: number; at: number | null; line: Line }[], no: number, close = 0.5, least = 5): number | null {
   const i = known.findIndex((k) => k.no >= no), offs = [...known.slice(Math.max(0, i - 3), i), ...known.slice(i + 1, i + 4)].map((k) => k.at! - k.line.time), off = middle(offs);
-  return offs.length >= 5 && offs.filter((o) => Math.abs(o - off) < 0.5).length >= 4 ? off : null;
+  return offs.length >= least && offs.filter((o) => Math.abs(o - off) < close).length >= 4 ? off : null;
 }
 
 /** What a song teaches about where lines start: times that people wrote for it, or that a listener moved by hand. */
@@ -115,13 +124,14 @@ export function taughtBy(song: string, before: Line[], told: Told[], windows: (l
 export function placeLines(lines: Line[], told: Told[], snap: (time: number) => number, all = false): Line[] {
   const { each, off, written } = compared(lines, told, snap);
   const move = written ? off : 0, not = (e: (typeof each)[number]) => !all && !!e.line.maybe && e.sure < CONFIRMED, out: (Line & { sure: number; stays: boolean; heard: boolean })[] = [], known = each.filter((e) => e.at !== null);
-  for (const { line: { maybe: _, ...line }, no, sure, words, at } of each.filter((e) => !not(e))) {
+  for (const { line: { maybe: _, ...line }, no, sure, words, at, by: beside } of each.filter((e) => !not(e))) {
     // a line of a word or two is easily heard in another place, most of all when it comes several times
     const by = words.length && sure >= SURE && (words.length <= 3 || piecesOf(line.text).length <= 2) ? around(known, no) : null;
     if (by !== null && Math.abs((at ?? words[0][1]) - line.time - by) > 0.6) {
       const time = Math.max(0, line.time + by), late = time - words[0][1];
       out.push({ time, text: line.text, words: piecesAt(line.text, words.map(([w, a, b, p]) => [w, a + late, Math.min(b, a + 1) + late, p]), time), sure, stays: true, heard: true });
     } else if (at !== null) { const time = Math.max(0, written && Math.abs(at - line.time - off) < 0.6 ? line.time + off : at); out.push({ time, text: line.text, words: piecesAt(line.text, words, time), sure, stays: true, heard: true }); }
+    else if (beside !== undefined) out.push({ ...line, time: Math.max(0, line.time + beside), ...(line.words && { words: line.words.map((w) => ({ ...w, at: Math.max(0, w.at + beside) })) }), sure, stays: true, heard: false });
     else if (written || all || line.words || (line.text ? sure >= MAYBE : true)) out.push({ ...line, time: Math.max(0, line.time + move), ...(line.words && { words: line.words.map((w) => ({ ...w, at: Math.max(0, w.at + move) })) }), sure, stays: written || all, heard: false });
   }
   // a line the AI was not sure of stays between the ones it is written between

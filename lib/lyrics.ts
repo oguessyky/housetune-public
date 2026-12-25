@@ -1,5 +1,5 @@
 import { agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
-import { everyLine, lyricsIn, mended, withMissing } from "./described.ts";
+import { everyLine, lyricsIn, mended, whereShown, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 import { inSimple } from "./simple.ts";
 import { piecesOf } from "./singing.ts";
@@ -16,7 +16,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 13;
+export const FOUND_BY = 14;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const MOST_SEARCHES = 10, LIBRARY = "https://lrclib.net/api";
@@ -141,7 +141,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     const than = own ?? found?.lines ?? null, missing = than ? unexplained(than, sung) : 0;
     let gap = missing > 0;
     if (than && gap && drawn && sure && its.length >= drawn.length * 0.6 && much(sure) >= much(than) * 0.9) {
-      const all = everyLine(drawn, sure, sung);
+      const all = whereShown(everyLine(drawn, sure, sung), drawn);
       if (unexplained(all, sung, true) < missing / 2) { own = all; gap = false; }
     }
     // or it fills only what is lacking, where the singer is hardly understood
@@ -170,7 +170,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       return { source: "lrclib", raw: placed ? toLrc(placed) : words };
     }
     // a picture has signs and titles too: it is only believed when most of what it says is sung, and enough of it
-    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) return whole("video", everyLine(drawn, sure, sung));
+    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) return whole("video", whereShown(everyLine(drawn, sure, sung), drawn));
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };
     if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };

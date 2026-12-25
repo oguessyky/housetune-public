@@ -14,12 +14,12 @@ export const Cover = ({ song, size }: { song: Pick<Song, "id" | "cover">; size: 
 /** Songs that can also be watched say so. */
 export const HasVideo = ({ song }: { song: Pick<Song, "video"> }) => (song.video ? <span className="has">Video</span> : null);
 
-type Row = { song: Song; current: boolean; playing: boolean; onPick: () => void; onMenu?: OpenMenu; under?: ReactNode; /** A box to tick in place of a song to play. */ tick?: { on: boolean; press: (e: MouseEvent) => void }; children?: ReactNode };
+type Row = { song: Song; current: boolean; playing: boolean; onPick: () => void; onMenu?: OpenMenu; /** What a finger that stays on it does, in place of the menu. */ onHold?: () => void; under?: ReactNode; /** A box to tick in place of a song to play. */ tick?: { on: boolean; press: (e: MouseEvent) => void }; children?: ReactNode };
 
 /** One song in a list: the wide part plays it, and what else can be done with it stands beside. */
-export function SongRow({ song, current, playing, onPick, onMenu, under, tick, children }: Row) {
-  const hold = useHold((at) => onMenu?.(song, at));
-  return <div className="row" data-now={current} data-ticked={tick?.on} {...(onMenu && hold)}>
+export function SongRow({ song, current, playing, onPick, onMenu, onHold, under, tick, children }: Row) {
+  const hold = useHold((at) => onMenu?.(song, at), onHold);
+  return <div className="row" data-now={current} data-ticked={tick?.on} {...((onMenu || onHold) && hold)}>
     <button className="pick" role={tick && "checkbox"} aria-checked={tick?.on} aria-current={current} onClick={tick ? tick.press : onPick}>
       <span className="relative">
         <Cover song={song} size={44} />

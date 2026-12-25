@@ -16,7 +16,7 @@ Paste links on the **Import** page. Housetune remembers each one with its title 
 
 Search on the **Music** page by title, artist or album, as it is written or as it is said: 群青 is found by `gunjo` and by `qunqing`.
 
-Press the three dots of a song, or hold it with your finger, to play it next, put it into a playlist, or correct its title and artist with **Edit details**.
+Press the three dots of a song to play it next, put it into a playlist, or correct its title and artist with **Edit details**.
 
 **Edit lyrics** is for a word that is wrong, or for a song that has no words yet: paste them there. Lines you leave alone keep their time.
 
@@ -30,7 +30,7 @@ When a song seems to be there twice, **Import** says so and shows both. Listen t
 
 Make one on the **Playlists** page, open it and press **Add songs**. A press puts a song in, and another takes it out again.
 
-Or press **Select** on the **Music** page and tick several songs. Then put them all into a playlist at once, new or old.
+Or press **Select** on the **Music** page, or on a phone hold a song with your finger, and tick several songs. Then put them all into a playlist at once, new or old.
 
 ## Make it yours
 

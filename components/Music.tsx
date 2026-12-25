@@ -36,7 +36,7 @@ export function Music({ on, player, version, finder, go, onMenu, onChanged, onRe
         </header>
         {songs.map((song) => (
           <SongRow key={song.id} song={song} current={song.id === player.song?.id} playing={player.playing}
-            onPick={() => player.pick(song, { songs, next: next && withSearch("/api/songs", { ...asked, after: next }), playlist: null })} onMenu={several.list ? undefined : onMenu}
+            onPick={() => player.pick(song, { songs, next: next && withSearch("/api/songs", { ...asked, after: next }), playlist: null })} onMenu={several.list ? undefined : onMenu} onHold={ADMIN ? () => several.hold(song) : undefined}
             tick={several.list ? { on: several.list.some((s) => s.id === song.id), press: (e) => several.press(song, songs, e) } : undefined} />
         ))}
         {next && <div ref={end}><Resting rows={3} /></div>}

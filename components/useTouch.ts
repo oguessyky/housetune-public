@@ -39,8 +39,8 @@ export function useSwipe(onSwipe: (way: NonNullable<ReturnType<typeof swipeOf>>)
 }
 
 const HOLD = 450;
-/** The menu of a row: the right mouse button, or a finger that stays on it. */
-export function useHold(open: (at: Place) => void) {
+/** The menu of a row: the right mouse button, or a finger that stays on it. With `hold` a finger does that instead, at once and not when it leaves (D131). */
+export function useHold(open: (at: Place) => void, hold?: () => void) {
   const held = useRef<{ x: number; y: number; long: boolean; timer: ReturnType<typeof setTimeout> } | null>(null);
   const off = (row: EventTarget & HTMLElement) => { clearTimeout(held.current?.timer); held.current = null; delete row.dataset.pressed; };
   return {
@@ -48,11 +48,11 @@ export function useHold(open: (at: Place) => void) {
     onTouchStart: (e: TouchEvent<HTMLElement>) => {
       const row = e.currentTarget, { clientX: x, clientY: y } = e.touches[0];
       if (e.touches.length > 1 || (e.target as HTMLElement).closest(".key")) return;
-      held.current = { x, y, long: false, timer: setTimeout(() => { if (held.current) { held.current.long = true; row.dataset.pressed = "true"; navigator.vibrate?.(12); } }, HOLD) };
+      held.current = { x, y, long: false, timer: setTimeout(() => { if (held.current) { held.current.long = true; row.dataset.pressed = "true"; navigator.vibrate?.(12); hold?.(); } }, HOLD) };
     },
-    onTouchMove: (e: TouchEvent<HTMLElement>) => { const h = held.current, t = e.touches[0]; if (h && Math.hypot(t.clientX - h.x, t.clientY - h.y) > 10) off(e.currentTarget); },
-    // it opens when the finger leaves: a menu that opens under it would be closed by its leaving
-    onTouchEnd: (e: TouchEvent<HTMLElement>) => { const h = held.current; off(e.currentTarget); if (h?.long) { e.preventDefault(); setTimeout(() => open({ x: h.x, y: h.y }), 0); } },
+    onTouchMove: (e: TouchEvent<HTMLElement>) => { const h = held.current, t = e.touches[0]; if (h && !(hold && h.long) && Math.hypot(t.clientX - h.x, t.clientY - h.y) > 10) off(e.currentTarget); },
+    // it opens when the finger leaves: a menu that opens under it would be closed by its leaving. After `hold` its leaving is no press on the row
+    onTouchEnd: (e: TouchEvent<HTMLElement>) => { const h = held.current; off(e.currentTarget); if (h?.long) { e.preventDefault(); if (!hold) setTimeout(() => open({ x: h.x, y: h.y }), 0); } },
     onTouchCancel: (e: TouchEvent<HTMLElement>) => off(e.currentTarget),
   };
 }

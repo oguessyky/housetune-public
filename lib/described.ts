@@ -42,6 +42,23 @@ export function everyLine(written: Line[], heard: Line[], sung: Stretch[] | null
   return [...heard, ...more].sort((a, b) => a.time - b.time).filter((l, i, all) => !i || l.time > all[i - 1].time);
 }
 
+const NEAR = 2;            // seconds a line may be from where it is shown, when the others are not
+/**
+ * Lines that were read from the song's own video, which shows each when it is sung (`shown`): one that was put far from there was heard wrongly, so it goes
+ * back. Only where most lines that were heard are where they are shown: some videos show the next line early.
+ */
+export function whereShown(lines: Line[], shown: Line[]): Line[] {
+  const n = lines.length, m = shown.length, best = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const like = (i: number, j: number) => (lines[i].text === shown[j].text ? 1 - Math.min(60, Math.abs(lines[i].time - shown[j].time)) / 1000 : 0);      // of a line that comes twice, the one close by
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], like(i, j) && best[i + 1][j + 1] + like(i, j));
+  const at = new Map<Line, number>();
+  for (let i = 0, j = 0; i < n && j < m;) if (best[i][j] === best[i + 1][j]) i++; else if (best[i][j] === best[i][j + 1]) j++; else at.set(lines[i++], shown[j++].time);
+  const offs = lines.flatMap((l) => (l.words && at.has(l) ? [l.time - at.get(l)!] : [])).sort((a, b) => a - b), off = offs[offs.length >> 1];
+  if (offs.length < 4 || offs.filter((o) => Math.abs(o - off) < NEAR * 0.75).length < offs.length * 0.75) return lines;
+  return lines.map((l) => { const time = at.has(l) ? Math.max(0, at.get(l)! + off) : l.time; return Math.abs(l.time - time) > NEAR ? { time, text: l.text } : l; })
+    .sort((a, b) => a.time - b.time).filter((l, i, all) => !i || l.time > all[i - 1].time);
+}
+
 /** A line as it sounds, piece by piece: a Chinese sign may be written in two ways, or be another one that sounds the same. A remark in brackets is left out. */
 function soundsOf(text: string): string[] {
   const own = text.replace(/[(（[][^)）\]]*[)）\]]/gu, " ");

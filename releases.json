@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.8",
+    "date": "2026-12-25",
+    "server": [
+      "Lyrics that are read from a video stay where the video shows them, and a line heard at the wrong place no longer pushes the ones after it along.",
+      "On a phone, hold a song on the Music page to tick it, and then tick more. The menu of a song is under its three dots.",
+      "After the update the lyrics of all songs are looked at once more, by themselves."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.7",
     "date": "2026-12-25",
     "server": [
