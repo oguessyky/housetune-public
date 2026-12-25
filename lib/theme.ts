@@ -123,6 +123,11 @@ export const wander = (hues: Hues, time: number, tone: Tone = COLD) => hues.map(
 
 /** The theme a page has: the one that was chosen, unless the profile has only one. */
 export const themeOf = (chosen: ThemeName, tone: Tone): ThemeName => tone.only ?? chosen;
+/** What a page wears, from what this browser kept. The script in app/layout.tsx says the same, for before anything is drawn. */
+export function dressOf(theme: string | null, tone: string | null, night: boolean): { theme: ThemeName; tone?: ToneName } {
+  const own = TONES.find((t) => t.id === tone), chosen = theme === "light" || theme === "dark" ? theme : night ? "dark" : "light";
+  return { theme: themeOf(chosen, own ?? COLD), ...(own && own.id !== COLD.id && { tone: own.id }) };
+}
 
 /** A theme's colours in a profile: its own, or everyone's as strong as it wants them. */
 export function shadesOf(theme: ThemeName, tone: Tone): Shades {

@@ -70,10 +70,13 @@
 :root[data-tone="pastel"] .dots i { background: currentColor; }
 
 /* ---- what is written in, chosen or switched: a field is a strip of white paper, the open tab is marked with a crayon, a switch is cut out (D134) ---- */
-:root[data-tone="pastel"] :is(.search, .field, .select) { padding: 0.7rem 1rem; border: 2px solid transparent; border-radius: 0.5rem 1.2rem 0.65rem 1.35rem; background: oklch(0.992 0.008 var(--hue)) border-box; box-shadow: 0 2px 0 var(--rail), 0 4px 0.6rem var(--under); }
-:root[data-tone="pastel"] :is(.search, .field, .select):focus { border-color: var(--lamp); }
+:root[data-tone="pastel"] :is(.search, .field, .select) { padding: 0.85rem 1.2rem; border: 2px solid transparent; border-radius: 0.35rem; background: oklch(0.992 0.008 var(--hue)) border-box; outline: 2px dashed oklch(0.76 0.09 calc(var(--hue) + 150)); outline-offset: -7px; box-shadow: 0 2px 0 var(--rail), 0 4px 0.6rem var(--under); }
+:root[data-tone="pastel"] .select { padding: 0 0.9rem; }
+:root[data-tone="pastel"] .select:not(:focus) { outline-color: transparent; }
+:root[data-tone="pastel"] :is(.search, .field, .select):focus { border-color: var(--lamp); outline: 2px dashed var(--lamp); box-shadow: 0 3px 0 var(--rail), 0 8px 1rem var(--under); }
 :root[data-tone="pastel"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; isolation: isolate; border-color: transparent; color: var(--ink); }
-:root[data-tone="pastel"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; z-index: -1; left: -0.4rem; right: -0.4rem; top: 52%; height: 0.75rem; rotate: -1deg; border-radius: 0.3rem 0.8rem 0.4rem 0.7rem; background: repeating-linear-gradient(115deg, transparent 0 0.5rem, oklch(0.99 0.01 90 / 0.4) 0.5rem 0.75rem), var(--peach); }
+/* a tab of paper that was slipped in behind the word, not quite straight */
+:root[data-tone="pastel"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; z-index: -1; left: -0.7rem; right: -0.7rem; top: 4px; bottom: 0; rotate: -1.2deg; clip-path: polygon(0.7rem 0, calc(100% - 0.55rem) 0, 100% 100%, 0 100%); background: linear-gradient(oklch(0.99 0.01 90 / 0.75) 0 3px, transparent 0), var(--peach); }
 :root[data-tone="pastel"] .chips button { border-radius: 0.5rem 1.1rem 0.6rem 1rem; }
 :root[data-tone="pastel"] .segments { border-radius: 0.7rem 1.3rem 0.8rem 1.2rem; }
 :root[data-tone="pastel"] .segments :checked + span { border-radius: 0.5rem 1.1rem 0.6rem 1rem; background: var(--peach); color: var(--ink); }
@@ -110,4 +113,10 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-tone="pastel"] .still::before { animation: none; }
   :root[data-tone="pastel"] .key.play::before { transition: none; }
+}
+
+/* the mark of a tab that was just opened comes in its own way (D139) */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-tone="pastel"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { transition: translate 0.5s cubic-bezier(0.34, 1.7, 0.6, 1), rotate 0.6s cubic-bezier(0.34, 1.7, 0.6, 1), opacity 0.15s ease-out; }
+  @starting-style { :root[data-tone="pastel"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { translate: 0 1.3rem; rotate: 7deg; opacity: 0; } }
 }

@@ -97,7 +97,10 @@ button { cursor: pointer; }
 .tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 1.5rem; margin: 1rem 0 0; background: var(--floor); border-bottom: 1px solid var(--rail); }
 .tabs button { min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 700; font-size: 1.05rem; color: var(--soft); }
 .tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--lamp); }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+/* the side the mark of an open tab comes from: where the tab is that was open. Each theme draws the mark, and says how it comes (D139) */
+:is(.tabs button, .quiet) { --from: 1; }
+:is(.tabs button + button, .quiet + .quiet) { --from: -1; }
 .tabs span { margin-left: 0.45rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--soft); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 0; }
 .chips button { min-height: 2.25rem; padding: 0 0.9rem; border-radius: 99px; background: var(--wall); color: var(--soft); }
@@ -282,6 +285,18 @@ p + .someone, p + .wish { margin-top: 0.75rem; }
 .rules svg { flex: none; }
 .rules [data-met="true"] { color: var(--ink); }
 .rules [data-met="true"] svg { color: var(--lamp); }
+/* ---- a page that is not here, or that broke: the scene of the theme, with its picture in it (lib/adrift.ts) ---- */
+.adrift { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.25rem; color: var(--lamp); }
+.adrift svg { display: none; width: min(100%, 34rem, 118cqh); height: auto; max-height: 88cqh; overflow: visible; }
+:root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .adrift [data-for="classic"],
+:root[data-tone="ocean"] .adrift [data-for="ocean"], :root[data-tone="starlight"] .adrift [data-for="starlight"], :root[data-tone="galaxy"] .adrift [data-for="galaxy"],
+:root[data-tone="neon"] .adrift [data-for="neon"], :root[data-tone="pastel"] .adrift [data-for="pastel"] { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .adrift .afloat { transform-origin: 160px 190px; animation: afloat 6s ease-in-out infinite alternate; }
+  .adrift .drift { transform-box: fill-box; transform-origin: center; animation: drift 9s ease-in-out infinite alternate; }
+}
+@keyframes afloat { from { transform: translateY(-3px) rotate(-3deg); } to { transform: translateY(4px) rotate(3deg); } }
+@keyframes drift { from { transform: translate(-3px, 2px) rotate(-2deg); } to { transform: translate(5px, -5px) rotate(3deg); } }
 /* ---- artists ---- */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; }
 .record { padding: 0.75rem 0 1.5rem; }
@@ -297,7 +312,8 @@ textarea.search { resize: vertical; }
 .search:focus { outline: none; border-color: var(--lamp); }
 .quiet { color: var(--soft); padding: 0.4rem 0; }
 .quiet:hover { color: var(--ink); }
-.quiet[aria-pressed="true"] { color: var(--lamp); font-weight: 600; }
+.quiet[aria-pressed] { font-weight: 600; }      /* off as well: else what stands beside it moves when it is pressed */
+.quiet[aria-pressed="true"] { color: var(--lamp); }
 .quiet:disabled { cursor: default; color: var(--soft); }
 
 /* ---- stage ---- */
@@ -550,6 +566,16 @@ textarea.search { resize: vertical; }
 .house[data-full="true"][data-idle="true"] .transport:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; }
 
+/* ---- Classic: one line, which slides from tab to tab, and which runs along under a field that is written in ---- */
+:root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .search { border-color: transparent; background: linear-gradient(var(--lamp) 0 0) 0 100% / 0 2px no-repeat border-box, linear-gradient(var(--rail) 0 0) 0 100% / 100% 2px no-repeat border-box; transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+:root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .search:focus { background-size: 100% 2px, 100% 2px; }
+:root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; }
+:root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--lamp); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+  @starting-style { :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { translate: calc(var(--from) * (100% + 1.5rem)) 0; } }
+}
+
 /* ---- on a phone (D100): one picture from edge to edge, and the player under it without a bar of its own ---- */
 @media (max-width: 860px) {
   .house, .house[data-next="true"] { grid-template: "view" minmax(0, 1fr) "transport" auto "nav" auto / minmax(0, 1fr); }
@@ -571,6 +597,8 @@ textarea.search { resize: vertical; }
   .sheet h1, .title { font-size: 2rem; }
   .head .search { min-height: 3rem; padding: 0 1rem; font-size: 1rem; border-color: transparent; border-radius: 12px; background: var(--wall); }
   .head .search:focus { border-color: var(--lamp); }
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .head .search { background: var(--wall); }      /* a box there, so no line under it */
+  :root:is(:not([data-tone]), [data-tone="cold"], [data-tone="violet"], [data-tone="warm"]) .head .search:focus { border-color: var(--lamp); }
   .pick, .brought .pick, .record .pick { grid-template-columns: 48px minmax(0, 1fr) auto; }
   .page .pick .cover { width: 48px !important; height: 48px !important; }
   .album { display: none; }

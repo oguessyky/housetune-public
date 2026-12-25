@@ -96,7 +96,7 @@ function kindOf(method: string, path: string): Kind {
 
 export type Asked = { method: string; path: string; headers: Headers; secret: string; key: string | undefined; keys?: Keys; /** null when no password was chosen yet */ stamp: string | null; now: number; limits: Limits; /** What the admin side is called in the tailnet. */ names?: string[] };
 /** `pass`: who it is. `session`: what their token is made for, where that is something else. `door`: on the admin side, whether they signed in, or are to choose a password. */
-export type Verdict = { status: 200 | 401 | 403 | 404 | 429; error?: string; wait?: number; cookie?: string; also?: string; pass?: string; session?: string; door?: "in" | "out" | "new" };
+export type Verdict = { status: 200 | 401 | 403 | 404 | 429; error?: string; wait?: number; cookie?: string; also?: string; pass?: string; session?: string; door?: "in" | "out" | "new"; /** Nothing is there, and it is a person who looks: they are shown a page that says so. */ lost?: true };
 export const isPage = (path: string, side: SideName) => !!pageOf(path, side);
 export function late(limits: Limits, kind: Kind, who: string, now: number): Verdict | null {
   const wait = limits.take(kind, who, now);

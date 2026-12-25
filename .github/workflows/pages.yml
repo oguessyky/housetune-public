@@ -5,7 +5,7 @@ name: help site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/**", "releases.json", "LICENSE", "PRIVACY.md", "THIRD-PARTY.md", "deploy/server/docker-compose.yaml", ".github/workflows/pages.yml"]
+    paths: ["site/**", "lib/adrift.ts", "docs/**", "releases.json", "LICENSE", "PRIVACY.md", "THIRD-PARTY.md", "deploy/server/docker-compose.yaml", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

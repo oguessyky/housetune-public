@@ -64,11 +64,14 @@
 :root[data-tone="galaxy"] :is(.orbit, .spark) { fill: var(--ion); color: var(--ion); }
 
 /* ---- what is written in, chosen or switched: the edge of a field is a cloud in two colours, the open tab a comet, a switch a planet (D134) ---- */
-:root[data-tone="galaxy"] :is(.search, .field, .select) { padding: 0.7rem 1.1rem; border: 2px solid transparent; border-radius: 1.4rem; background: linear-gradient(oklch(0.145 0.045 var(--hue)) 0 0) padding-box, linear-gradient(100deg, oklch(0.52 0.17 var(--hue2)), oklch(0.36 0.11 var(--hue)) 55%, oklch(0.55 0.1 230)) border-box; }
+:root[data-tone="galaxy"] :is(.search, .field, .select) { padding: 0.7rem 1.35rem; border: 2px solid transparent; border-radius: 99px; background: linear-gradient(oklch(0.145 0.045 var(--hue)) 0 0) padding-box, conic-gradient(from var(--orbit) at 50% 50%, oklch(0.8 0.09 200), oklch(0.46 0.16 var(--hue2)) 16%, oklch(0.33 0.1 var(--hue)) 55%, oklch(0.46 0.16 var(--hue2)) 84%, oklch(0.8 0.09 200)) border-box; }
+:root[data-tone="galaxy"] textarea:is(.search, .field, .select) { border-radius: 1.5rem; }
 :root[data-tone="galaxy"] .select { padding: 0 0.75rem; border-radius: 0.9rem; }
-:root[data-tone="galaxy"] :is(.search, .field, .select):focus { background: linear-gradient(oklch(0.145 0.045 var(--hue)) 0 0) padding-box, linear-gradient(100deg, oklch(0.8 0.15 var(--hue2)), oklch(0.72 0.17 var(--hue)) 55%, var(--ion)) border-box; box-shadow: 0 0 1.5rem oklch(0.6 0.2 var(--hue) / 0.42); }
+:root[data-tone="galaxy"] :is(.search, .field, .select):focus { background: linear-gradient(oklch(0.145 0.045 var(--hue)) 0 0) padding-box, conic-gradient(from var(--orbit) at 50% 50%, oklch(0.97 0.05 200), oklch(0.7 0.19 var(--hue2)) 16%, oklch(0.62 0.18 var(--hue)) 55%, oklch(0.7 0.19 var(--hue2)) 84%, oklch(0.97 0.05 200)) border-box; box-shadow: 0 0 1.5rem oklch(0.6 0.2 var(--hue) / 0.42); }
 :root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; border-color: transparent; color: var(--ink); }
-:root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: 0; right: -0.4rem; bottom: -4px; height: 7px; background: radial-gradient(circle at calc(100% - 3.5px) 50%, var(--ion) 0 3px, transparent 3.6px), linear-gradient(90deg, transparent, oklch(0.7 0.19 var(--hue2)) 45%, var(--ion)) 0 50% / calc(100% - 4px) 2px no-repeat; filter: drop-shadow(0 0 0.3rem var(--ion)); }
+/* the word has a ring under it, seen from the side, and a small moon goes round on it */
+:root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::before { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; bottom: -1px; height: 13px; border: 2px solid; border-color: oklch(0.72 0.18 var(--hue2) / 0.35) oklch(0.72 0.18 var(--hue2)) var(--ion); border-radius: 50%; }
+:root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; bottom: -1px; height: 13px; background: radial-gradient(circle closest-side, oklch(0.97 0.04 60), oklch(0.86 0.105 8) 45%, oklch(0.62 0.17 345) 88%, transparent) calc(50% + 50% * cos(var(--orbit))) calc(50% + 50% * sin(var(--orbit))) / 9px 9px no-repeat; margin: -3.5px; padding: 3.5px; box-sizing: content-box; filter: drop-shadow(0 0 0.25rem oklch(0.86 0.105 8 / 0.8)); }
 :root[data-tone="galaxy"] .tag[data-is="waiting"] { background: radial-gradient(85% 170% at 0 50%, oklch(0.47 0.18 var(--hue2) / 0.7), transparent), oklch(0.27 0.1 var(--hue)); box-shadow: inset 0 0 0 1px var(--ion); }
 :root[data-tone="galaxy"] .chips button[aria-pressed="true"] { color: var(--ink); background: radial-gradient(85% 170% at 0 50%, oklch(0.47 0.18 var(--hue2)), transparent), oklch(0.31 0.12 var(--hue)); box-shadow: inset 0 0 0 1.5px var(--ion); }
 :root[data-tone="galaxy"] .segments :checked + span { background: radial-gradient(85% 170% at 0 50%, oklch(0.45 0.17 var(--hue2)), transparent), oklch(0.33 0.12 var(--hue)); }
@@ -98,3 +101,17 @@
   :root[data-tone="galaxy"] .transport::before { height: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { :root[data-tone="galaxy"] .still::before, :root[data-tone="galaxy"] .still::after { animation: none; } }
+
+@media (max-width: 860px) { :root[data-tone="galaxy"] .quiet[aria-pressed="true"]::before, :root[data-tone="galaxy"] .quiet[aria-pressed="true"]::after { bottom: 5px; } }
+/* where the light on the edge of a field is, and the moon under the open tab */
+@property --orbit { syntax: "<angle>"; inherits: false; initial-value: 62deg; }
+
+/* the mark of a tab that was just opened comes in its own way (D139) */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { transition: opacity 0.7s ease-out, scale 0.7s cubic-bezier(0.16, 1, 0.3, 1); animation: orbit 12s linear infinite; }
+  @starting-style { :root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { opacity: 0; scale: 2.2 3; } }
+  :root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::before { transition: scale 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease-out; }
+  @starting-style { :root[data-tone="galaxy"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::before { scale: 0.2 0.6; opacity: 0; } }
+  :root[data-tone="galaxy"] :is(.search, .field, .select):focus { animation: orbit 12s linear infinite; }
+}
+@keyframes orbit { from { --orbit: 62deg; } to { --orbit: 422deg; } }

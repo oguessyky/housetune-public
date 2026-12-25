@@ -6,6 +6,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { drawings } from "../lib/adrift.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, ".."), out = path.resolve(process.argv[2] ?? path.join(here, "out"));
 const HOME = "https://oguessyky.github.io/housetune-public/", CODE = "https://github.com/oguessyky/housetune-public";
@@ -163,6 +164,10 @@ const LINES = ["Your own music.", "Every word on time.", "In your own house."];
 const THEMES = [["ocean", "Ocean", "a beach by day"], ["starlight", "Starlight", "a night in the mountains"], ["galaxy", "Galaxy", "clouds of light over a planet"], ["neon", "Neon", "signs on a brick wall"], ["pastel", "Pastel", "cut paper and clouds"], ["classic", "Classic", "quiet and dark blue"]];
 const STYLES = [["glow", "Glow", "The line being sung glows."], ["flow", "Flow", "Large lines that move up as they are sung."], ["scene", "Scene", "One line at a time, in the picture."], ["caption", "Subtitle", "At the bottom, with room for a translation."]];
 const shot = (name, alt, more) => picture(`pictures/${name}.webp`, alt, "./", more);
+const picker = (says, up) => `<fieldset><legend>${says}</legend>
+${THEMES.map(([id, name], i) => `<input type="radio" name="theme" id="wear-${id}"${i ? "" : " checked"}>
+<label for="wear-${id}">${picture(`pictures/play-${id}.webp`, "", up, "")}${name}</label>`).join("\n")}
+</fieldset>`;
 const home = () => around({ slug: "", title: "Housetune: your own music, with every word on time", kind: "home",
   description: "A music player you host yourself, on a NAS at home: lyrics that follow the song word by word, karaoke with the singer turned down, and parties.",
   body: `<section class="first">
@@ -172,10 +177,7 @@ const home = () => around({ slug: "", title: "Housetune: your own music, with ev
 <p class="small">Free for personal use. No ads.</p></div>
 </section>
 <section class="wear">
-<fieldset><legend>Six themes come with it. Pick one, and this page wears it too.</legend>
-${THEMES.map(([id, name], i) => `<input type="radio" name="theme" id="wear-${id}"${i ? "" : " checked"}>
-<label for="wear-${id}">${shot(`play-${id}`, "", "")}${name}</label>`).join("\n")}
-</fieldset>
+${picker("Six themes come with it. Pick one, and this page wears it too.", "./")}
 <div class="scene">${THEMES.map(([id, name, says], i) => `<div class="worn" data-theme="${id}">${shot(`theme-${id}`, `Housetune on a computer in the theme ${name}, ${says}: a song plays, and the line being sung is lit`, i ? 'loading="lazy"' : 'fetchpriority="high"')}${shot(`theme-${id}-phone`, `The same song on a phone, in ${name}`, i ? 'loading="lazy"' : "")}</div>`).join("")}</div>
 </section>
 <section class="words">
@@ -224,8 +226,11 @@ const put = (name, text) => { mkdirSync(path.dirname(path.join(out, name)), { re
 put("index.html", home());
 for (const p of pages) put(`${p.slug}/index.html`, one(p));
 // a page that is not there may be asked for at any depth, so this one alone names whole addresses
-put("404.html", around({ slug: "", title: "This page is not here · Housetune", description: "This page of the Housetune help is not here. The start page leads to everything else.", up: HOME, lost: true,
-  body: `<div class="page"><article><h1>This page is not here</h1><p>It may have moved. <a href="${HOME}">The start page</a> leads to everything else.</p></article></div>` })
+put("404.html", around({ slug: "", title: "This page is not here · Housetune", description: "This page of the Housetune help is not here. The start page leads to everything else.", up: HOME, lost: true, kind: "home",
+  body: `<section class="astray"><div class="adrift" aria-hidden="true">${drawings("lost")}</div>
+<div><h1>This page is not here</h1><p>It may have moved, or the address is mistyped. The start page leads to everything else.</p>
+<p class="get"><a class="button" href="${HOME}">To the start page</a><a class="button quiet" href="${HOME}#find">Find help</a></p></div>
+${picker("Lost in another theme?", HOME)}</section>` })
   .replaceAll("'self'", "https://oguessyky.github.io"));
 put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...pages.map((p) => `${p.slug}/`)].map((p) => `<url><loc>${HOME}${p}</loc><lastmod>${releases[0].date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 put("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`);

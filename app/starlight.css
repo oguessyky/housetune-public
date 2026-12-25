@@ -56,10 +56,19 @@
 :root[data-tone="starlight"] .orbit { fill: var(--lamp); color: var(--lamp); }
 
 /* ---- what is written in, chosen or switched: a field is a clear piece of the night, the open tab has a star under it, a switch lights the moon (D134) ---- */
-:root[data-tone="starlight"] :is(.search, .field, .select) { padding: 0.7rem 0.95rem; border: 1px solid oklch(0.88 0.07 86 / 0.32); border-radius: 10px; background: oklch(0.125 0.035 var(--hue) / 0.72); }
-:root[data-tone="starlight"] :is(.search, .field, .select):focus { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp), 0 0 1.5rem oklch(0.88 0.07 86 / 0.24); }
+:root[data-tone="starlight"] :is(.search, .field, .select) {
+  padding: 0.7rem 0.6rem; border-style: solid; border-width: 0 0 2px; border-color: oklch(0.88 0.07 86 / 0.42); border-radius: 0.6rem 0.6rem 0 0;
+  background: radial-gradient(circle at calc(100% - 1.1rem) 0.75rem, oklch(0.97 0.03 88) 0 1px, oklch(0.88 0.07 86 / 0.3) 1.4px, transparent 4px), radial-gradient(circle at calc(100% - 2.2rem) 1.3rem, oklch(0.94 0.03 250 / 0.9) 0 0.7px, transparent 1.6px), radial-gradient(circle at calc(100% - 3.3rem) 0.6rem, oklch(0.94 0.03 250 / 0.7) 0 0.6px, transparent 1.5px),
+    radial-gradient(55% 100% at 50% 100%, oklch(0.88 0.07 86 / 0.17), transparent) 50% 100% / 100% 60% no-repeat, linear-gradient(oklch(0.125 0.035 var(--hue) / 0.3), oklch(0.125 0.035 var(--hue) / 0.78));
+  transition: background-size 0.6s ease-out, border-color 0.3s ease-out;
+}
+:root[data-tone="starlight"] :is(.search, .field, .select):focus { border-color: var(--lamp); background-size: auto, auto, auto, 190% 130%, auto; box-shadow: 0 0.6rem 1.4rem -0.7rem oklch(0.88 0.07 86 / 0.55); }
 :root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; border-color: transparent; color: var(--lamp); }
-:root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: -0.4rem; right: -0.4rem; bottom: -8px; height: 15px; background: radial-gradient(circle, oklch(0.985 0.03 88) 0 1.6px, oklch(0.88 0.07 86 / 0.5) 2.6px, transparent 7px), radial-gradient(50% 1.2px at 50% 50%, oklch(0.93 0.07 86), transparent); }
+/* a star that fell to here, with what is left of its light behind it */
+:root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after {
+  content: ""; position: absolute; left: -0.6rem; right: -0.6rem; bottom: -8px; height: 26px; pointer-events: none;
+  background: radial-gradient(circle at 50% 18px, oklch(0.985 0.03 88) 0 1.8px, oklch(0.88 0.07 86 / 0.5) 3px, transparent 8px), radial-gradient(50% 1.3px at 50% 18px, oklch(0.93 0.07 86), transparent), radial-gradient(48% 15px at 50% 18px, oklch(0.88 0.07 86 / 0.26), transparent);
+}
 :root[data-tone="starlight"] :is(.chips button, .segments) { background: oklch(0.125 0.035 var(--hue) / 0.72); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.22); }
 :root[data-tone="starlight"] .tag[data-is="waiting"] { background: oklch(0.89 0.07 86 / 0.12); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.55), 0 0 0.8rem oklch(0.88 0.07 86 / 0.14); }
 :root[data-tone="starlight"] .chips button[aria-pressed="true"] { background: oklch(0.89 0.07 86 / 0.16); color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp), 0 0 1rem oklch(0.88 0.07 86 / 0.2); }
@@ -95,3 +104,9 @@
   :root[data-tone="starlight"] .transport::before { height: 45px; mask-size: 750px 45px; }
 }
 @media (prefers-reduced-motion: reduce) { :root[data-tone="starlight"] .still::before { animation: none; } }
+
+/* the mark of a tab that was just opened comes in its own way (D139) */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { transition: translate 0.9s cubic-bezier(0.12, 0.8, 0.2, 1), rotate 0.9s cubic-bezier(0.12, 0.8, 0.2, 1), opacity 0.35s ease-out; }
+  @starting-style { :root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { translate: calc(var(--from) * 100%) -2.4rem; rotate: calc(var(--from) * -24deg); opacity: 0; } }
+}

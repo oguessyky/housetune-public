@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.11",
+    "date": "2026-12-25",
+    "server": [
+      "Each theme has its own shape of field and tab, and the mark of a tab you open arrives in its own way: a wave in Ocean, a falling star in Starlight, a moon on its ring in Galaxy, a tube that lights up in Neon and a paper tab in Pastel. It keeps still if your device asks for less movement.",
+      "A wrong address shows a page drawn in your theme, with a way back to the music. People you invited saw a line of code there before.",
+      "A page that stops working says so in your theme too, and has a button to try again."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.10",
     "date": "2026-12-25",
     "server": [

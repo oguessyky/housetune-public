@@ -6,7 +6,7 @@ import { ADMIN } from "./lib/side.ts";
 
 export async function proxy(request: NextRequest) {
   const verdict = ADMIN ? check(request) : await checkPerson(request);
-  if (verdict.status !== 200) return refuse(verdict);
+  if (verdict.status !== 200 && !verdict.lost) return refuse(verdict);      // who is lost goes on to a page that says so (app/not-found.tsx), as nobody
   const headers = new Headers(request.headers);
   headers.delete("x-housetune-pass"); headers.delete("x-housetune-session"); headers.delete("x-housetune-door");      // only this file says who it is
   if (verdict.pass) { headers.set("x-housetune-pass", verdict.pass); headers.set("x-housetune-session", verdict.session ?? verdict.pass); }

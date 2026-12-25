@@ -26,6 +26,11 @@ const READS = be("songs", `songs/${ID}`, `songs/${ID}/(?:lyrics|rhythm|scenes|pa
 const SENDS: Record<string, RegExp> = { POST: be("plays", "share", "songs/some", "requests", "party"), PATCH: be("party"), DELETE: be("plays", "me", `requests/${ID}`, "party", `party/${ID}`) };
 /** All that a guest of a party may do: look for songs, and ask for them. */
 const GUESTS: Record<string, RegExp> = { GET: be("party/guest", "party/guest/songs"), POST: be("party/guest"), DELETE: be("party/guest", `party/guest/${ID}`) };
+/** Whether a browser opens this as a page: a wrong address, and nothing that is for scripts or for Next.js itself, however it is written. */
+function looksFor(path: string, headers: Headers): boolean {
+  if (!headers.get("accept")?.includes("text/html")) return false;
+  try { return !/^\/(?:api|_next)(?:\/|$)|\/\/|\/\.|\\/i.test(decodeURIComponent(path)); } catch { return false; }
+}
 /** Where someone is a guest, and not a person who signed in. */
 export const forGuests = (path: string) => /^\/(api\/party\/guest|party)(\/|$)/.test(path);
 /** What the browser runs beside the page (D120), and the icon (D122). They hold nothing of anyone, and are asked for without a page. */
@@ -43,7 +48,7 @@ export function door({ method, path, headers, secret, names, session: came, now,
   const reads = method === "GET" || method === "HEAD", who = session?.person ?? `from ${homeOf(headers)}`, inside = session && { pass: session.person, session: session.id };
   /** Whoever opens a page begins their days anew in this browser too: `until` in the database moves on by itself (D123). */
   const stays = session && !guests && { cookie: cookieFor(sessionIn(headers)!, headers) };
-  if (!path.startsWith("/api/")) return reads && (FILES.has(path) || isPage(path, "listen")) ? late(limits, "call", who, now) ?? { status: 200, ...inside, ...(!FILES.has(path) && stays) } : NOT_HERE;
+  if (!path.startsWith("/api/")) return reads && (FILES.has(path) || isPage(path, "listen")) ? late(limits, "call", who, now) ?? { status: 200, ...inside, ...(!FILES.has(path) && stays) } : reads && looksFor(path, headers) ? late(limits, "call", who, now) ?? { ...NOT_HERE, lost: true } : NOT_HERE;
   if (OPEN[reads ? "GET" : method]?.test(path)) return { status: 200, ...inside };      // tries to sign in are counted where they are looked at
 
   if (!session) return { status: 401, error: "Sign in first." };
