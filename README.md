@@ -61,11 +61,11 @@ folder are never deleted.
 
 A video from YouTube is downloaded once, and its song is made from it here. A song with a video has a **Video** button
 on Now playing; press it and the video plays in place of the sound, behind the lyrics. If only the sound came, press
-"Get video" on the Import page. Karaoke plays the video by itself. Songs that have a video are marked **Video** in the lists.
+"Get video" on the Import page. Karaoke always plays the video, so there is no button for it there. Songs that have a video are marked **Video** in the lists.
 
 ## Karaoke
 
-Press **Karaoke** on Now playing and move **Singer** to turn the voice down. With the listening AI (see Lyrics) each song is
+Press **Karaoke** on Now playing and move **Singer** to turn the voice down. Press **Karaoke** again to leave it. With the listening AI (see Lyrics) each song is
 parted from its singer beforehand, so it starts at once and drums and bass stay whole. Three dots count into each line
 after a break.
 

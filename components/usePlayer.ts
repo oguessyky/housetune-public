@@ -43,7 +43,7 @@ export function usePlayer() {
   const [showing, setShowing] = useState(false);                        // whether this song's is what plays
   const [ready, setReady] = useState(false);                            // and whether there is a picture of it yet
   const [noFilm, setNoFilm] = useState<string | null>(null);            // the song whose video did not play
-  const q = useRef<Queue>(EMPTY), mixed = useRef(false), wants = useRef({ film: false, sung: true, karaoke: false, not: null as string | null }), filling = useRef<{ at: string; job: Promise<void> } | null>(null);
+  const q = useRef<Queue>(EMPTY), mixed = useRef(false), wants = useRef({ film: false, karaoke: false, not: null as string | null }), filling = useRef<{ at: string; job: Promise<void> } | null>(null);
   const now = useRef<{ song: string | null; told: number; from: number; film: boolean }>({ song: null, told: 0, from: 0, film: false }), levels = useRef({ loud: 1, way, together: false });
 
   // ---- the place in the song is kept in this browser only, never in the address
@@ -230,7 +230,7 @@ export function usePlayer() {
   }, [put]);
 
   useEffect(() => {      // a shared song, or the one from last time, waits where it was
-    wants.current.film = saved("video") === "on"; wants.current.sung = saved("karaoke-video") !== "off"; mixed.current = saved("shuffle") === "on";
+    wants.current.film = saved("video") === "on"; mixed.current = saved("shuffle") === "on";
     setFilmShown(wants.current.film); setShuffleShown(mixed.current); setOnward(saved("onward") !== "off");
     void (async () => {
       const page = pageOf(location.pathname);
@@ -345,12 +345,11 @@ export function usePlayer() {
     if (going) void start();
   }, [load, start]);
   const setFilm = useCallback((to: boolean) => {
-    const { karaoke } = wants.current;
-    wants.current = { ...wants.current, [karaoke ? "sung" : "film"]: to, not: null }; setNoFilm(null); save(karaoke ? "karaoke-video" : "video", to ? "on" : "off");
-    if (!karaoke) setFilmShown(to);
+    wants.current = { ...wants.current, film: to, not: null }; setNoFilm(null); save("video", to ? "on" : "off");
+    setFilmShown(to);
     swap();
   }, [swap]);
-  /** Karaoke brings the video with it when the song has one, and has its own choice about that. */
+  /** Karaoke always brings the video with it when the song has one (D133). */
   const setKaraoke = useCallback((to: boolean) => { if (wants.current.karaoke === to) return; wants.current.karaoke = to; swap(); }, [swap]);
   /** A song stopped with a fault. When Housetune does not answer it goes on once it does; else a video gives way to its sound, and a sound is tried once more. */
   const failed = useCallback(async () => {

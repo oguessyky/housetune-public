@@ -10,7 +10,7 @@
 
 /* ---- by day: the water, deeper further down ---- */
 :root[data-tone="ocean"] .nav { background: linear-gradient(var(--wall), color-mix(in srgb, var(--wall) 45%, var(--floor))); }
-:root[data-tone="ocean"] .tabs { background: var(--floor); }
+:root[data-tone="ocean"] .tabs { background: color-mix(in srgb, var(--floor) 30%, transparent); backdrop-filter: blur(18px); }
 :root[data-tone="ocean"] .still {
   background:
     radial-gradient(90% 60% at 62% -8%, light-dark(oklch(0.93 0.07 188), oklch(0.44 0.095 192)), transparent),
@@ -39,7 +39,7 @@
 :root[data-tone="ocean"][data-theme="dark"] .nav { background: linear-gradient(oklch(0.215 0.045 238), oklch(0.17 0.042 246)); }
 :root[data-tone="ocean"][data-theme="dark"] .place[aria-current="page"] { background: oklch(0.285 0.05 236); }
 :root[data-tone="ocean"][data-theme="dark"] .house { background: linear-gradient(oklch(0.17 0.034 246) 40%, oklch(0.2 0.05 236)); }
-:root[data-tone="ocean"][data-theme="dark"] .tabs { background: oklch(0.17 0.034 246); }
+:root[data-tone="ocean"][data-theme="dark"] .tabs { background: oklch(0.17 0.034 246 / 0.5); }
 
 /* ---- by night: the moon, its path on the water, and stars ---- */
 :root[data-tone="ocean"][data-theme="dark"] .still {
@@ -108,9 +108,25 @@
 :root[data-tone="ocean"] .place[aria-current="page"] svg { color: var(--coral); }
 :root[data-tone="ocean"] .key.mark[aria-pressed="true"] { color: var(--coral); }
 :root[data-tone="ocean"] :is(.has, .spark) { color: var(--coral); }
-:root[data-tone="ocean"] .onoff:checked { background: var(--coral); }
 :root[data-tone="ocean"] .dots i { background: var(--coral); }
 :root[data-tone="ocean"] .orbit { fill: var(--coral); color: var(--coral); }
+
+/* ---- what is written in, chosen or switched: a field is a pool, the open tab a wave, a filter a pebble (D134) ---- */
+:root[data-tone="ocean"] :is(.search, .field, .select) { padding: 0.7rem 1.1rem; border: 2px solid transparent; border-radius: 1.5rem; background: linear-gradient(light-dark(oklch(0.9 0.045 200), oklch(0.2 0.045 236)), light-dark(oklch(0.955 0.025 196), oklch(0.27 0.055 226))) border-box; box-shadow: inset 0 2px 5px light-dark(oklch(0.5 0.07 220 / 0.28), oklch(0.08 0.03 240 / 0.6)); }
+:root[data-tone="ocean"] .select { padding: 0 0.75rem; border-radius: 0.9rem; }
+:root[data-tone="ocean"] :is(.search, .field, .select):focus { border-color: var(--lamp); box-shadow: inset 0 2px 5px light-dark(oklch(0.5 0.07 220 / 0.28), oklch(0.08 0.03 240 / 0.6)), 0 0 0 4px color-mix(in srgb, var(--lamp) 20%, transparent); }
+:root[data-tone="ocean"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; border-color: transparent; color: var(--ink); }
+:root[data-tone="ocean"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 8px; background: var(--coral); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 8'%3E%3Cpath d='M-6 4Q-3 0 0 4T6 4T12 4T18 4T24 4T30 4' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 50% / 24px 8px repeat-x; }
+:root[data-tone="ocean"] :is(.switch, .chips button) { border-radius: 1.25rem 1.05rem 1.3rem 1.1rem / 1.1rem 1.3rem 1.05rem 1.25rem; }
+:root[data-tone="ocean"] .chips button[aria-pressed="true"] { background: var(--coral); color: var(--floor); }
+:root[data-tone="ocean"] .segments { background: linear-gradient(light-dark(oklch(0.9 0.045 200), oklch(0.2 0.045 236)), light-dark(oklch(0.955 0.025 196), oklch(0.27 0.055 226))); box-shadow: inset 0 2px 5px light-dark(oklch(0.5 0.07 220 / 0.28), oklch(0.08 0.03 240 / 0.6)); }
+:root[data-tone="ocean"] .segments :checked + span { border-radius: 1.25rem 1.05rem 1.3rem 1.1rem / 1.1rem 1.3rem 1.05rem 1.25rem; background: light-dark(oklch(0.99 0.012 90), oklch(0.4 0.06 226)); box-shadow: 0 1px 4px oklch(0.2 0.05 230 / 0.35); }
+:root[data-tone="ocean"] .onoff { background: light-dark(oklch(0.72 0.06 215), oklch(0.36 0.055 230)); box-shadow: inset 0 2px 5px oklch(0.2 0.05 235 / 0.4); }
+:root[data-tone="ocean"] .onoff:checked { background: var(--coral); }
+:root[data-tone="ocean"] .onoff::after { background: radial-gradient(circle at 34% 28%, oklch(1 0 0) 0 12%, oklch(0.94 0.025 60) 45%, oklch(0.8 0.045 40)); }
+:root[data-tone="ocean"] .onoff:checked::after { background: radial-gradient(circle at 34% 28%, oklch(1 0 0) 0 16%, oklch(0.97 0.02 70) 50%, oklch(0.86 0.05 40)); }
+:root[data-tone="ocean"] .option input:checked { border: 2px solid var(--coral); background: radial-gradient(circle at 36% 30%, oklch(0.98 0.02 60) 0 10%, var(--coral) 34%) content-box; padding: 2px; }
+@media (min-width: 861px) { :root[data-tone="ocean"] .menu { border-radius: 1.4rem; background: linear-gradient(var(--wall), color-mix(in srgb, var(--wall) 45%, var(--floor))); } }
 
 /* ---- after a refresh: a bubble of air over the play button, and two small ones under it ---- */
 :root[data-tone="ocean"] .go-on { padding: 0.8rem 1.4rem; border-radius: 99px; bottom: calc(100% + 1.5rem); color: oklch(0.24 0.06 235); background: radial-gradient(ellipse at 18% 22%, oklch(0.995 0.005 200) 0 7%, transparent 11%), radial-gradient(ellipse at 50% 120%, oklch(0.8 0.09 200), oklch(0.93 0.045 195) 70%); box-shadow: inset 0 0 0 1.5px oklch(0.99 0.01 200), 0 0.3rem 1rem oklch(0.2 0.06 240 / 0.4); }

@@ -15,7 +15,7 @@
 :root[data-tone="starlight"] { background: oklch(0.16 0.045 var(--hue)); }
 /* the same sky lies far behind the lists, too dark to be in the way of a word */
 :root[data-tone="starlight"] .house { overflow: clip; background: linear-gradient(oklch(0.155 0.04 var(--hue) / 0.8), oklch(0.16 0.045 var(--hue) / 0.9)), url("./starlight/sky.webp") 50% 0 / cover, var(--floor); }
-:root[data-tone="starlight"] .tabs { background: oklch(0.15 0.04 var(--hue)); }
+:root[data-tone="starlight"] .tabs { background: oklch(0.15 0.04 var(--hue) / 0.35); backdrop-filter: blur(18px); }
 
 /* ---- the sky, which turns slowly, and the mountains, which do not ---- */
 :root[data-tone="starlight"] .nav { background: linear-gradient(oklch(0.18 0.045 var(--hue) / 0.75), oklch(0.13 0.032 var(--hue) / 0.75)); }
@@ -54,6 +54,21 @@
 :root[data-tone="starlight"] .option:has(:checked) { background: oklch(0.89 0.07 86 / 0.1); }
 :root[data-tone="starlight"] .dots i { background: var(--lamp); box-shadow: 0 0 0.35em oklch(0.88 0.07 86 / 0.8); }
 :root[data-tone="starlight"] .orbit { fill: var(--lamp); color: var(--lamp); }
+
+/* ---- what is written in, chosen or switched: a field is a clear piece of the night, the open tab has a star under it, a switch lights the moon (D134) ---- */
+:root[data-tone="starlight"] :is(.search, .field, .select) { padding: 0.7rem 0.95rem; border: 1px solid oklch(0.88 0.07 86 / 0.32); border-radius: 10px; background: oklch(0.125 0.035 var(--hue) / 0.72); }
+:root[data-tone="starlight"] :is(.search, .field, .select):focus { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp), 0 0 1.5rem oklch(0.88 0.07 86 / 0.24); }
+:root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; border-color: transparent; color: var(--lamp); }
+:root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: -0.4rem; right: -0.4rem; bottom: -8px; height: 15px; background: radial-gradient(circle, oklch(0.985 0.03 88) 0 1.6px, oklch(0.88 0.07 86 / 0.5) 2.6px, transparent 7px), radial-gradient(50% 1.2px at 50% 50%, oklch(0.93 0.07 86), transparent); }
+:root[data-tone="starlight"] :is(.chips button, .segments) { background: oklch(0.125 0.035 var(--hue) / 0.72); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.22); }
+:root[data-tone="starlight"] .chips button[aria-pressed="true"] { background: oklch(0.89 0.07 86 / 0.16); color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp), 0 0 1rem oklch(0.88 0.07 86 / 0.2); }
+:root[data-tone="starlight"] .segments :checked + span { background: oklch(0.89 0.07 86 / 0.18); color: var(--lamp); box-shadow: 0 0 0.9rem oklch(0.88 0.07 86 / 0.16); }
+:root[data-tone="starlight"] .onoff { background: oklch(0.125 0.035 var(--hue)); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.4); }
+:root[data-tone="starlight"] .onoff::after { background: transparent; box-shadow: inset -0.3rem -0.06rem 0 0.02rem var(--soft); }
+:root[data-tone="starlight"] .onoff:checked { background: oklch(0.89 0.07 86 / 0.1); box-shadow: inset 0 0 0 1px var(--lamp); }
+:root[data-tone="starlight"] .onoff:checked::after { background: url("./starlight/moon.webp") center / 104% no-repeat; box-shadow: 0 0 0.7rem oklch(0.88 0.07 86 / 0.65); }
+:root[data-tone="starlight"] .option input:checked { border: 1px solid var(--lamp); background: url("./starlight/moon.webp") center / 0.85rem no-repeat; box-shadow: 0 0 0.6rem oklch(0.88 0.07 86 / 0.45); }
+@media (min-width: 861px) { :root[data-tone="starlight"] .menu { border-color: oklch(0.88 0.07 86 / 0.35); background: linear-gradient(oklch(0.21 0.05 var(--hue)), oklch(0.165 0.045 var(--hue))); } }
 
 /* ---- after a refresh: words in the night over the moon, and a star that falls towards it ---- */
 :root[data-tone="starlight"] .go-on { bottom: calc(100% + 2.1rem); border-radius: 99px; color: oklch(0.95 0.045 88); background: oklch(0.14 0.035 var(--hue)); box-shadow: 0 0 0 1px oklch(0.88 0.07 86 / 0.55), 0 0 1.4rem oklch(0.85 0.06 86 / 0.28); }

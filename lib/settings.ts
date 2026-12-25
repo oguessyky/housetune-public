@@ -21,4 +21,4 @@ export const backgroundOf = (kept: string | null, old: string | null): Backgroun
   BACKGROUNDS.find((b) => b.id === kept)?.id ?? (old === "on" ? "fluid" : old === "off" ? "still" : "cover");
 
 /** Whether a song that has a video plays with it. Karaoke does, unless it was turned off there. */
-export const wantsFilm = (w: { film: boolean; sung: boolean; karaoke: boolean }) => (w.karaoke ? w.sung : w.film);
+export const wantsFilm = (w: { film: boolean; karaoke: boolean }) => w.karaoke || w.film;

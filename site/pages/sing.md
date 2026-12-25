@@ -12,7 +12,7 @@ Until a song has been prepared, its words can be a little off. **Prepare all of 
 
 ![Karaoke: the line to sing fills with colour, word by word](../assets/pictures/karaoke.webp)
 
-Press **Karaoke** on **Now playing**. Move **Singer** to turn the voice down, or off. The words fill with colour as they are sung, and three dots count you in after a break.
+Press **Karaoke** on **Now playing**, and once more to leave it. If the song has a video, it plays behind the words. Move **Singer** to turn the voice down, or off. The words fill with colour as they are sung, and three dots count you in after a break.
 
 ## A party
 

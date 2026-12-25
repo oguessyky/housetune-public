@@ -258,9 +258,9 @@ export function House({ only: { Import, People, Ask, Own, useAdding = nothingAdd
         <PartyScreen here={party} queue={player.queue} />
         <div className="tools" role="group" aria-label="What is shown">
           <span className="which">
-          {song && <button className="switch" aria-pressed={words && !karaoke} onClick={() => { if (karaoke) { setKaraoke(false); save("karaoke", "off"); setWords(true); save("lyrics", "on"); } else flip("lyrics", words, setWords)(); }}>Lyrics</button>}
+          {song && !karaoke && <button className="switch" aria-pressed={words} onClick={flip("lyrics", words, setWords)}>Lyrics</button>}
           {song && <button className="switch" aria-pressed={karaoke} onClick={flip("karaoke", karaoke, setKaraoke)}>Karaoke</button>}
-          {song?.video && <button className="switch" aria-pressed={showFilm} disabled={noFilm === song.id}
+          {song?.video && !karaoke && <button className="switch" aria-pressed={showFilm} disabled={noFilm === song.id}
             title={noFilm === song.id ? "This browser cannot play this video" : undefined} onClick={() => player.setFilm(!showFilm)}>Video</button>}
           {(karaoke || party.party) && <button className="switch" aria-pressed={!!party.party} onClick={(e) => setPartyAt(e.currentTarget)}>Party</button>}
           </span>

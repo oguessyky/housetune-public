@@ -120,6 +120,7 @@ button { cursor: pointer; }
 .row[data-now="true"] .tick[data-on="true"] { background: var(--floor); }
 .several { position: sticky; bottom: 0.75rem; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 1rem; padding: 0.6rem 1rem 0.9rem; border: 1px solid var(--rail); border-radius: 14px; background: var(--wall); }
 .several .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+.several .act > svg, .several .act > .short { display: none; }
 .row[data-now="true"] { background: var(--lamp); color: var(--floor); }
 .row[data-now="true"] .soft, .row[data-now="true"] .key, .row[data-now="true"] .quiet { color: inherit; }
 .row[data-now="true"] .key:hover:not(:disabled) { background: color-mix(in srgb, var(--floor) 22%, transparent); }
@@ -564,6 +565,7 @@ textarea.search { resize: vertical; }
   .paste-row .switch.strong { margin-left: auto; }
   .getting { white-space: normal; max-width: 5.5rem; text-align: right; }
   .quiet { min-height: 44px; }
+  .quiet[aria-pressed="true"]::after { margin-bottom: 0.5rem; }
   .chooser { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .preview { position: relative; top: 0; }
   /* a menu comes up from the edge the thumb is at */
@@ -653,6 +655,22 @@ textarea.search { resize: vertical; }
   .tools > .key { width: 2.75rem; height: 2.75rem; }
   .tools > .timing { display: none; }
   .house[data-full="true"] { --up: calc(12.75rem + var(--ground, 0rem)); }
+
+  /* the bar for songs that are ticked is one row, so the songs stay in sight (D132) */
+  .several { flex-wrap: nowrap; gap: 0.5rem; bottom: 0.5rem; min-height: 3.5rem; padding: 0.25rem 0.9rem; }
+  .several > p { min-width: 0; font-size: 0.9rem; line-height: 1.25; }
+  .several .done { order: 1; margin-left: 0; padding-inline: 0.25rem; }
+  .several .acts { flex-wrap: nowrap; gap: 0; width: auto; margin-left: auto; }
+  /* themes paint their buttons, so this has to be stronger than they are */
+  :root .house .several .switch.act { display: grid; justify-items: center; align-content: center; gap: 0.1rem; min-width: 3.4rem; min-height: 2.75rem; padding: 0.2rem 0.3rem; border-color: transparent; background: none; box-shadow: none; color: var(--ink); font-size: 0.72rem; font-weight: 500; line-height: 1.1; }
+  :root .house .several .switch.act.strong { border-color: transparent; background: none; box-shadow: none; color: var(--lamp); }
+  :root .house .several .switch.act:hover:not(:disabled) { border-color: transparent; background: none; color: var(--lamp); }
+  .several .act > svg, .several .act > .short { display: block; }
+  .several .act > .full { display: none; }
+  .several[data-none="true"] .acts { display: none; }
+  .several[data-none="true"] .done { margin-left: auto; }
+  .several[data-lost="true"] { flex-wrap: wrap; }
+  .several[data-lost="true"] > p { width: 100%; }
 }
 /* on its side there is little height: the player is one row with the line over it, and the pages stand beside it */
 @media (max-width: 860px) and (max-height: 520px) {

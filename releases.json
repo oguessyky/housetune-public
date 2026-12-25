@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.9",
+    "date": "2026-12-25",
+    "server": [
+      "Fields, tabs, filters, switches and choices have the design of their theme: water in Ocean, moonlight in Starlight, clouds in Galaxy, tubes in Neon and paper in Pastel.",
+      "In karaoke there are no buttons for the lyrics and the video any more, for both are always there. Press Karaoke again to leave it.",
+      "On a phone the bar for ticked songs is one slim row."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.8",
     "date": "2026-12-25",
     "server": [
