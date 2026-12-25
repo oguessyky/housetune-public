@@ -191,9 +191,18 @@ async function wantPlaced(song: Details): Promise<{ listening: true } | null> {
 }
 
 const WAITING = "listen and not missing and problem is null";
-const HEARD = `exists (select from heard h where h.song_id = songs.id and h.by = 'ears' and h.version >= ${EARS_VERSION})`;
+export const HEARD = `exists (select from heard h where h.song_id = songs.id and h.by = 'ears' and h.version >= ${EARS_VERSION})`;
 // the one that is open now goes first, then those that only need their lyrics put in time, which is quick
 const TURN = `order by array_position($1::uuid[], id), ${HEARD} desc, added_at desc, id`;
+/** The songs that are worked on now; null when no listening AI was set up. */
+export const atWork = (): string[] | null => (ears() ? [...kept().now.keys()] : null);
+/** The same as `listening`, for a page that asks often: another `synced` as soon as a song got further, and whether any still waits. */
+export async function syncedNow(): Promise<{ synced: string; syncing: boolean }> {
+  const now = atWork();
+  if (!now) return { synced: "", syncing: false };
+  const [n] = await query<{ waiting: number; ready: number }>(`select (count(*) filter (where listen))::int as waiting, (count(*) filter (where ${HEARD} and not listen))::int as ready from songs where not missing and problem is null`);
+  return { synced: [n.waiting, n.ready, ...now.sort()].join(" "), syncing: n.waiting > 0 };
+}
 /** How far the listening AI is, and with which songs: no more than 50 of each kind are named. */
 export async function listening(): Promise<Preparing> {
   const k = kept(), [[counts], next, done, now] = await Promise.all([

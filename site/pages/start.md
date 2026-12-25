@@ -10,6 +10,10 @@ Whatever is in the folder `music` on your NAS appears by itself. Housetune only 
 
 Paste links on the **Import** page. Housetune remembers each one with its title and author, and downloads nothing until you press **Import**. Choose **Sound and video** or **Only the sound**. From YouTube Music there is only the sound.
 
+What has not arrived stands under **Not in it yet**. A tag on each song says how far it is: **Not imported yet**, **Waiting its turn**, **Importing now**, or **Did not work**.
+
+Under **In your music**, a tag shows whose lyrics are not synced to the singing yet. **Lyrics not synced** shows only those songs. **Lyrics wait for sync** goes on by itself. For the others, press **Prepare all of them now** in **Settings**, under **Preparing songs**.
+
 **Downloads are for personal use only, never commercial.** YouTube's terms may still ask for permission.
 
 ## Find a song

@@ -58,6 +58,8 @@
 :root[data-tone="pastel"] .switch.strong { background: var(--lamp); box-shadow: 0 2px 0 color-mix(in srgb, var(--lamp) 60%, var(--ink)), 0 4px 0.6rem var(--under); }
 :root[data-tone="pastel"] .switch.strong:hover:not(:disabled) { background: var(--ink); }
 :root[data-tone="pastel"] .switch[aria-pressed="true"] { background: var(--wall); }
+:root[data-tone="pastel"] .tag { border-radius: 0.35rem 0.8rem 0.4rem 0.7rem; }
+:root[data-tone="pastel"] .tag[data-is="waiting"] { background: var(--peach); box-shadow: 0 2px 0 color-mix(in srgb, var(--peach) 80%, var(--ink)); }
 :root[data-tone="pastel"] .chips button[aria-pressed="true"] { background: var(--peach); color: var(--ink); }
 :root[data-tone="pastel"] .chips button[aria-pressed="true"] span { color: inherit; }
 :root[data-tone="pastel"] .stage[data-film="true"] .switch { background-color: var(--floor); }

@@ -21,3 +21,8 @@ export function shortly({ away, total, ready, waiting }: Counts): string {
 }
 /** Whether the page asks again by itself: as long as songs wait. One that is away comes back without a word, so then too. */
 export const looksAgain = (now: Counts | null) => !!now?.waiting;
+
+/** Whether the lyrics of a song are synced to its sound: worked on now, waiting for it, never asked for ("none"), or null when there is nothing left to do. */
+export type Sync = "working" | "waiting" | "none" | null;
+export const SYNC: Record<NonNullable<Sync>, string> = { working: "Syncing the lyrics", waiting: "Lyrics wait for sync", none: "Lyrics not synced" };
+export const syncOf = ({ on, working, listen, heard }: { on: boolean; working: boolean; listen: boolean; heard: boolean }): Sync => (!on ? null : working ? "working" : listen ? "waiting" : heard ? null : "none");

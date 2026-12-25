@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { ACCEPT } from "../lib/formats.ts";
 import type { Imported } from "../lib/imports.ts";
 import type { Link, LinkState } from "../lib/links.ts";
+import { SYNC } from "../lib/preparing.ts";
 import { SOURCES, type Source } from "../lib/source.ts";
 import { linksIn } from "../lib/youtube.ts";
 import { ask, call, save, saved } from "./kept.ts";
@@ -15,9 +16,9 @@ import type { Adding } from "./useAdding.ts";
 import type { Player } from "./usePlayer.ts";
 
 type Coming = { total: number; ready: number; notice: string | null };
-type Now = { mark: string; here: number; coming: number; busy: boolean };
+type Now = { mark: string; here: number; coming: number; busy: boolean; synced: string; syncing: boolean };
 type Props = { adding: Adding; player: Player; version: number; onSongs: () => void; onMenu: OpenMenu; onRemoved: (id: string) => void };
-const SAYS: Record<LinkState, string> = { saved: "Saved, not imported yet", waiting: "Waiting its turn", working: "Importing now", here: "In your music", failed: "Not imported" };
+const TAGS: Record<LinkState, string> = { saved: "Not imported yet", waiting: "Waiting its turn", working: "Importing now", here: "In your music", failed: "Did not work" };
 const LOST = "That did not work. Is Housetune still running?";
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -26,7 +27,7 @@ const Nothing = ({ of, other, onOther }: { of: string; other: string; onOther: (
 
 /** Everything that brings music in: where from, as what, and what came of it. */
 export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: Props) {
-  const [from, setFrom] = useState<Source | null>(null), [shows, setShows] = useState<"here" | "coming">("here"), [now, setNow] = useState<Now | null>(null), [turn, setTurn] = useState(0), [find, setFind] = useState("");
+  const [from, setFrom] = useState<Source | "unsynced" | null>(null), [shows, setShows] = useState<"here" | "coming">("here"), [now, setNow] = useState<Now | null>(null), [turn, setTurn] = useState(0), [find, setFind] = useState(""), [waits, setWaits] = useState(false);
   const [text, setText] = useState(""), [note, setNote] = useState<string | null>(null), [sound, setSound] = useState(false);
   const picker = useRef<HTMLInputElement>(null), backup = useRef<HTMLInputElement>(null), here = useRef<number | null>(null);
   useEffect(() => { setSound(saved("import-as") === "sound"); }, []);
@@ -35,23 +36,25 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
   const look = useCallback(async () => {
     const answer = await ask<Now>("/api/links/now");
     if (!answer) return;
-    setNow((before) => (before?.mark === answer.mark && before.busy === answer.busy ? before : answer));
+    setNow((before) => (before?.mark === answer.mark && before.busy === answer.busy && before.synced === answer.synced ? before : answer));
     if (here.current !== null && here.current !== answer.here) onSongs();
     here.current = answer.here;
   }, [onSongs]);
   useEffect(() => { void look(); }, [look, turn]);
   useEffect(() => {
-    if (!now?.busy) return;
-    const again = setInterval(() => void look(), 1500);
+    if (!now?.busy && !waits) return;
+    const again = setInterval(() => void look(), now?.busy ? 1500 : 4000);
     return () => clearInterval(again);
-  }, [now?.busy, look]);
-  const first = useRef<string | null>(null);
-  if (now && first.current === null) first.current = now.mark;
-  const mark = `${now && now.mark !== first.current ? now.mark : ""} ${turn}`;
+  }, [now?.busy, waits, look]);
+  const first = useRef<{ mark: string; synced: string } | null>(null);
+  if (now && first.current === null) first.current = now;
+  const mark = `${now && now.mark !== first.current?.mark ? now.mark : ""} ${turn}`, synced = now && now.synced !== first.current?.synced ? now.synced : "";
   const q = find.trim() || null;
   const links = usePages<Link, Coming>("/api/links", { only: "coming", q }, "links", (l) => l.id, { version: mark, wait: q ? 180 : 0, on: shows === "coming" });
-  const songs = usePages<Imported, { counts: Record<Source, number> }>("/api/imports", { from, q }, "songs", (s) => s.id, { version: `${version} ${mark}`, wait: q ? 180 : 0, on: shows === "here" });
-  const coming = links.rows ?? [], list = links.more, counts = songs.more?.counts, brought = songs.rows;
+  const songs = usePages<Imported, { counts: Record<Source, number>; unsynced: number }>("/api/imports", { from, q }, "songs", (s) => s.id, { version: `${version} ${mark} ${synced}`, wait: q ? 180 : 0, on: shows === "here" });
+  const coming = links.rows ?? [], list = links.more, counts = songs.more?.counts, unsynced = songs.more?.unsynced ?? 0, brought = songs.rows;
+  const some = !!brought?.some((s) => s.sync === "waiting" || s.sync === "working");
+  useEffect(() => setWaits(some || !!now?.syncing), [some, now?.syncing]);
 
   const start = async (ids: string[] | null, more: { video?: boolean; sound?: boolean } = { sound }) => {
     const ok = await call("/api/links/import", { method: "POST", body: JSON.stringify({ ids, ...more }) }).then((r) => r.ok, () => false);
@@ -138,7 +141,7 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
               <span className="min-w-0">
                 <a className="block truncate font-semibold hover:underline" href={l.url} target="_blank" rel="noreferrer">{l.title ?? (l.looking ? "Looking up its name" : l.url)}</a>
                 <span className="soft block truncate text-sm">{l.author ? `${l.author}, ` : ""}{l.music ? SOURCES.music : SOURCES.youtube}</span>
-                <span className="block text-sm" style={{ color: l.state === "working" ? "var(--lamp)" : "var(--soft)" }}>{l.problem ?? SAYS[l.state]}</span>
+                <span className="tagged"><b className="tag" data-is={l.state}>{TAGS[l.state]}</b>{l.problem && <span className="soft text-sm">{l.problem}</span>}</span>
               </span>
               {(l.state === "saved" || l.state === "failed") && <span className="flex items-center gap-3">
                 <button className="switch" aria-label={`Import ${l.title ?? l.url}`} onClick={() => void start([l.id])}>{l.state === "failed" ? "Try again" : "Import"}</button>
@@ -152,17 +155,20 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
           {!brought && !failed && <Resting rows={4} />}
           {brought && all === 0 && (q ? <Nothing of={q} other="Not in it yet" onOther={() => setShows("coming")} /> : <p className="soft py-3 leading-relaxed">Nothing yet. What you import is listed here, with where it came from and what kind of file it is.</p>)}
           {brought && !!all && <>
-            <div className="chips" role="group" aria-label="Show only what came from">
+            <div className="chips" role="group" aria-label="Show only some of them">
               <button aria-pressed={!from} onClick={() => setFrom(null)}>All <span>{all}</span></button>
               {(Object.keys(SOURCES) as Source[]).filter((s) => counts![s]).map((s) => <button key={s} aria-pressed={from === s} onClick={() => setFrom(from === s ? null : s)}>{SOURCES[s]} <span>{counts![s]}</span></button>)}
+              {(unsynced > 0 || from === "unsynced") && <button aria-pressed={from === "unsynced"} onClick={() => setFrom(from === "unsynced" ? null : "unsynced")}>Lyrics not synced <span>{unsynced}</span></button>}
             </div>
+            {from === "unsynced" && !brought.length && <p className="soft py-3">Every song’s lyrics are synced.</p>}
             <div className="brought">{brought.map((s) => {
               const link = s.link, video = link?.video;
               return (
                 <SongRow key={s.id} song={s} current={s.id === player.song?.id} playing={player.playing} onMenu={onMenu} onPick={() => player.pick(s, { songs: brought, next: null, playlist: null, name: "your imports" })}
-                  under={<span className="origin soft text-sm"><b>{SOURCES[s.source]}</b><span>{s.type}</span><span>{day(s.added)}</span></span>}>
+                  under={<span className="origin soft text-sm"><b>{SOURCES[s.source]}</b><span>{s.type}</span><span>{day(s.added)}</span>
+                    {s.sync && <b className="tag" data-is={s.sync}>{SYNC[s.sync]}</b>}
+                    {(video === "waiting" || video === "working") && <b className="tag" data-is={video} role="status">{video === "working" ? "Getting the video" : "Waiting for its video"}</b>}</span>}>
                   {(video === "none" || video === "failed") && <button className="quiet text-sm getting" aria-label={`Get the video of ${s.title}`} title={link!.problem ?? "Fetches its picture too, to play behind the lyrics"} onClick={() => void start([link!.id], { video: true })}>{video === "failed" ? "Try the video again" : "Get video"}</button>}
-                  {(video === "waiting" || video === "working") && <span className="soft text-sm getting" role="status">{video === "working" ? "Getting the video" : "Video waiting"}</span>}
                 </SongRow>);
             })}</div>
             {songs.next && <div ref={songs.end}><Resting rows={3} /></div>}

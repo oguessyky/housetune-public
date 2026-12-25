@@ -54,6 +54,9 @@
 :root[data-tone="neon"] .switch.strong:hover:not(:disabled) { background: color-mix(in srgb, var(--gas) 30%, transparent); border-color: var(--lamp); color: var(--ink); }
 :root[data-tone="neon"] .switch[aria-pressed="true"] { border-color: var(--lamp2); color: var(--ink); box-shadow: var(--tube2); }
 :root[data-tone="neon"] .chips button { border: 2px solid transparent; }
+:root[data-tone="neon"] .tag { border-radius: 0.4rem; }
+:root[data-tone="neon"] .tag[data-is="waiting"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--lamp2), 0 0 0.7rem -0.1rem var(--gas2); }
+:root[data-tone="neon"] .tag[data-is="working"] { background: transparent; color: var(--core); box-shadow: inset 0 0 0 1.5px var(--lamp), 0 0 0.8rem var(--gas); }
 :root[data-tone="neon"] .chips button[aria-pressed="true"] { background: transparent; border-color: var(--lamp2); color: var(--ink); box-shadow: var(--tube2); }
 :root[data-tone="neon"] .segments :checked + span { background: transparent; box-shadow: inset 0 0 0 2px var(--lamp2), var(--tube2); }
 :root[data-tone="neon"] .option:has(:checked) { background: transparent; box-shadow: inset 0 0 0 2px var(--rail); }

@@ -61,6 +61,7 @@
 :root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"]) { position: relative; border-color: transparent; color: var(--lamp); }
 :root[data-tone="starlight"] :is(.tabs [aria-selected="true"], .quiet[aria-pressed="true"])::after { content: ""; position: absolute; left: -0.4rem; right: -0.4rem; bottom: -8px; height: 15px; background: radial-gradient(circle, oklch(0.985 0.03 88) 0 1.6px, oklch(0.88 0.07 86 / 0.5) 2.6px, transparent 7px), radial-gradient(50% 1.2px at 50% 50%, oklch(0.93 0.07 86), transparent); }
 :root[data-tone="starlight"] :is(.chips button, .segments) { background: oklch(0.125 0.035 var(--hue) / 0.72); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.22); }
+:root[data-tone="starlight"] .tag[data-is="waiting"] { background: oklch(0.89 0.07 86 / 0.12); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.55), 0 0 0.8rem oklch(0.88 0.07 86 / 0.14); }
 :root[data-tone="starlight"] .chips button[aria-pressed="true"] { background: oklch(0.89 0.07 86 / 0.16); color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp), 0 0 1rem oklch(0.88 0.07 86 / 0.2); }
 :root[data-tone="starlight"] .segments :checked + span { background: oklch(0.89 0.07 86 / 0.18); color: var(--lamp); box-shadow: 0 0 0.9rem oklch(0.88 0.07 86 / 0.16); }
 :root[data-tone="starlight"] .onoff { background: oklch(0.125 0.035 var(--hue)); box-shadow: inset 0 0 0 1px oklch(0.88 0.07 86 / 0.4); }

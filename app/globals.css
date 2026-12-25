@@ -81,6 +81,18 @@ button { cursor: pointer; }
 .coming header { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
 .coming li:first-child { border: 0; }
 .coming li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rail); }
+/* how far a song is on its way into the music: said in words, and told apart by how full the tag is */
+.tagged { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-top: 0.35rem; }
+.tag { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.6rem; padding: 0 0.65rem; border-radius: 99px; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rail); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.tag::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+.tag[data-is="waiting"] { background: color-mix(in srgb, var(--lamp) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 60%, transparent); }
+.tag[data-is="waiting"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.tag[data-is="working"] { background: var(--lamp); color: var(--floor); box-shadow: none; }
+.tag[data-is="working"]::before { background: currentColor; }
+.tag[data-is="failed"] { box-shadow: none; outline: 1.5px dashed var(--soft); outline-offset: -1.5px; }
+.tag[data-is="failed"]::before { width: 0.65rem; height: 2px; border-radius: 1px; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) { .tag[data-is="working"]::before { animation: at-work 1.4s ease-in-out infinite alternate; } }
+@keyframes at-work { to { opacity: 0.3; scale: 0.7; } }
 /* two lists under one another would bury the second, so one is open at a time */
 .tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 1.5rem; margin: 1rem 0 0; background: var(--floor); border-bottom: 1px solid var(--rail); }
 .tabs button { min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 700; font-size: 1.05rem; color: var(--soft); }
@@ -94,7 +106,8 @@ button { cursor: pointer; }
 .chips span { font-variant-numeric: tabular-nums; margin-left: 0.2rem; }
 .brought .pick { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .brought .album { display: none; }
-.origin { display: flex; flex-wrap: wrap; gap: 0 0.9rem; }
+.origin { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; }
+.origin .tag { margin-block: 0.15rem; }
 .origin b { font-weight: 600; }
 /* songs that are there twice, and songs that were taken out */
 .twins { max-width: 46rem; margin: 0.75rem 0 1.25rem; padding: 0.9rem 1rem 0.35rem; border: 1px solid var(--rail); border-radius: 12px; background: var(--wall); }

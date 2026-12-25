@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.10",
+    "date": "2026-12-25",
+    "server": [
+      "On the Import page a song that is not in your music yet has a tag that says how far it is: not imported yet, waiting its turn, importing now, or did not work.",
+      "A song whose lyrics are not synced to the singing yet has a tag there too, and one button shows only those songs."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.9",
     "date": "2026-12-25",
     "server": [
