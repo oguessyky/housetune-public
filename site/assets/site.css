@@ -48,15 +48,97 @@ nav small { display: block; color: var(--soft); font-size: 0.9rem; }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .get span, .small { color: var(--soft); font-size: 0.95rem; }
 
-/* the start: its three lines light up word by word, as lyrics do */
-.first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 3.5rem; padding-block: 4.5rem 5rem; }
-.first h1 { font-size: clamp(1.95rem, 3.9vw, 3.3rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; }
-.line { display: block; } .first h1 { text-wrap: wrap; }
-.first p { max-width: 34rem; }
-.first > div:first-child > p:first-of-type { font-size: 1.18rem; margin: 1.75rem 0; }
-.shots { position: relative; padding-bottom: 3rem; }
-.shots img, .part img { border-radius: 14px; box-shadow: 0 0 0 1px var(--rail), 0 30px 60px -30px oklch(0.1 0.04 235 / 0.7); }
-.shots .phone { position: absolute; left: 1.25rem; bottom: 0; width: 24%; border-radius: 18px; }
+/* the start wears a theme of the app: whichever is picked under its first lines. These are the app's own colours, as site/shots/take.mjs reads them there */
+@property --floor { syntax: "<color>"; inherits: true; initial-value: oklch(0.965 0.012 235); }
+@property --wall { syntax: "<color>"; inherits: true; initial-value: oklch(0.93 0.02 235); }
+@property --rail { syntax: "<color>"; inherits: true; initial-value: oklch(0.85 0.032 235); }
+@property --lamp { syntax: "<color>"; inherits: true; initial-value: oklch(0.455 0.115 235); }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: oklch(0.2 0.045 235); }
+@property --soft { syntax: "<color>"; inherits: true; initial-value: oklch(0.43 0.04 235); }
+:root:has(#wear-ocean:checked) { color-scheme: light; --floor: oklch(0.965 0.0156 222); --wall: oklch(0.93 0.026 222); --rail: oklch(0.85 0.0416 222); --lamp: oklch(0.43 0.12 222); --ink: oklch(0.2 0.0585 222); --soft: oklch(0.43 0.052 222); }
+:root:has(#wear-starlight:checked) { color-scheme: dark; --floor: oklch(0.16 0.045 250); --wall: oklch(0.205 0.05 250); --rail: oklch(0.33 0.055 250); --lamp: oklch(0.89 0.07 86); --ink: oklch(0.985 0.012 250); --soft: oklch(0.78 0.035 250); }
+:root:has(#wear-galaxy:checked) { color-scheme: dark; --floor: oklch(0.12 0.035 270); --wall: oklch(0.17 0.05 270); --rail: oklch(0.3 0.085 270); --lamp: oklch(0.86 0.105 8); --ink: oklch(0.985 0.012 270); --soft: oklch(0.78 0.05 270); }
+:root:has(#wear-neon:checked) { color-scheme: dark; --floor: oklch(0.115 0.03 222); --wall: oklch(0.15 0.042 222); --rail: oklch(0.29 0.1 222); --lamp: oklch(0.84 0.17 222); --ink: oklch(0.985 0.012 222); --soft: oklch(0.77 0.06 222); }
+:root:has(#wear-pastel:checked) { color-scheme: light; --floor: oklch(0.972 0.016 233.6); --wall: oklch(0.94 0.032 233.6); --rail: oklch(0.865 0.055 233.6); --lamp: oklch(0.46 0.095 233.6); --ink: oklch(0.27 0.05 233.6); --soft: oklch(0.45 0.045 233.6); }
+:root:has(#wear-classic:checked) { color-scheme: dark; --floor: oklch(0.17 0.025 221); --wall: oklch(0.215 0.032 221); --rail: oklch(0.32 0.045 221); --lamp: oklch(0.83 0.095 221); --ink: oklch(0.985 0.006 221); --soft: oklch(0.76 0.03 221); }
+/* what lies behind its first lines and the picture, as it does in the app */
+.home { position: relative; isolation: isolate; }
+.home::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 72rem; mask: linear-gradient(#000 45%, transparent); }
+:root:has(#wear-ocean:checked) .home::before { background: conic-gradient(from 150deg at 62% -12rem, transparent 0 5deg, oklch(0.99 0.03 195 / 0.75) 8deg 11deg, transparent 15deg 22deg, oklch(0.99 0.03 195 / 0.6) 26deg 32deg, transparent 37deg 44deg, oklch(0.99 0.03 195 / 0.7) 47deg 50deg, transparent 55deg), linear-gradient(oklch(0.9 0.06 205), oklch(0.965 0.0156 222) 70%); }
+:root:has(#wear-starlight:checked) .home::before { background: url(pictures/sky.webp) 50% 0 / cover; opacity: 0.7; }
+:root:has(#wear-galaxy:checked) .home::before { background: radial-gradient(48rem 30rem at 88% 6rem, oklch(0.5 0.2 330 / 0.55), transparent), radial-gradient(44rem 34rem at 4% 30rem, oklch(0.42 0.17 290 / 0.6), transparent), radial-gradient(30rem 22rem at 52% 42rem, oklch(0.5 0.11 220 / 0.35), transparent); }
+:root:has(#wear-neon:checked) .home::before { background: radial-gradient(40rem 26rem at 90% 4rem, oklch(0.6 0.25 340 / 0.3), transparent), radial-gradient(46rem 30rem at 0 34rem, oklch(0.6 0.17 222 / 0.28), transparent), url(pictures/bricks.svg); }
+:root:has(#wear-pastel:checked) .home::before { background: radial-gradient(circle at 97% 4.5rem, oklch(0.95 0.08 90) 0 5rem, oklch(0.95 0.06 90 / 0.35) 5.1rem 7.5rem, transparent 7.6rem), linear-gradient(oklch(0.92 0.045 233), oklch(0.972 0.016 233.6) 60%); }
+.home header { background: color-mix(in srgb, var(--floor) 82%, transparent); backdrop-filter: blur(16px); }
+@media (prefers-reduced-motion: no-preference) { :root:has(.home) { transition: --floor 0.7s, --wall 0.7s, --rail 0.7s, --lamp 0.7s, --ink 0.7s, --soft 0.7s; } .worn { transition: opacity 0.6s ease, visibility 0.6s; } }
+.home main > *, .home header, .home footer { padding-inline: max(clamp(1.25rem, 4.5vw, 4rem), calc((100vw - 82rem) / 2)); }
+.home h2 { font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; }
+.home section p { max-width: 34rem; font-size: 1.12rem; }
+
+/* its three lines light up word by word, as lyrics do */
+.first { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: end; gap: 2rem clamp(2rem, 5vw, 5rem); padding-block: 3.5rem 2.75rem; }
+.first h1 { font-size: clamp(2.35rem, 5.9vw, 5.4rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1; text-wrap: wrap; }
+.line { display: block; }
+.first > div > p:first-child { margin-top: 0; }
+.home .button.quiet { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--soft) 55%, transparent); }
+.first .small { margin-bottom: 0; font-size: 1rem; }
+
+.wear { padding-bottom: 9rem; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+legend { float: left; width: 100%; padding: 0 0 0.75rem; color: var(--soft); font-size: 1.05rem; }
+fieldset input { position: absolute; opacity: 0; pointer-events: none; }
+fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 3.5rem; padding: 0.35rem 1.15rem 0.35rem 0.4rem; border-radius: 99px; color: var(--soft); font-weight: 600; cursor: pointer; }
+fieldset label img { width: 2.75rem; height: 2.75rem; border-radius: 50%; object-fit: cover; }
+fieldset label:hover { color: var(--ink); background: var(--wall); }
+fieldset :checked + label { color: var(--ink); background: var(--wall); box-shadow: inset 0 0 0 2px var(--lamp); }
+fieldset :focus-visible + label { outline: 2px solid var(--lamp); outline-offset: 3px; }
+.scene { display: grid; margin-top: 1.5rem; }
+.worn { grid-area: 1 / 1; position: relative; opacity: 0; visibility: hidden; }
+:root:has(#wear-ocean:checked) [data-theme="ocean"], :root:has(#wear-starlight:checked) [data-theme="starlight"], :root:has(#wear-galaxy:checked) [data-theme="galaxy"], :root:has(#wear-neon:checked) [data-theme="neon"], :root:has(#wear-pastel:checked) [data-theme="pastel"], :root:has(#wear-classic:checked) [data-theme="classic"] { opacity: 1; visibility: visible; }
+.worn img { border-radius: var(--round, 16px); box-shadow: 0 0 0 1px var(--rail), 0 2.5rem 5rem -2.5rem oklch(0.1 0.04 235 / 0.75); }
+.worn img:first-child { width: 90%; }
+.worn img:last-child { position: absolute; right: 0; bottom: -5.75rem; width: 16.5%; border-radius: 1.3rem; box-shadow: 0 0 0 0.3rem var(--floor), 0 0 0 calc(0.3rem + 1px) var(--rail), 0 2rem 4rem -1rem oklch(0.1 0.04 235 / 0.8); }
+[data-theme="ocean"] { --round: 26px; } [data-theme="galaxy"] { --round: 22px; } [data-theme="starlight"], [data-theme="neon"] { --round: 10px; }
+[data-theme="neon"] img:first-child { box-shadow: 0 0 0 2px var(--lamp), 0 0 2.5rem color-mix(in srgb, var(--lamp) 45%, transparent); }
+[data-theme="pastel"] img:first-child { rotate: -0.7deg; box-shadow: 0 0 0 0.6rem oklch(0.99 0.008 90), 0 1.2rem 2.5rem -0.5rem oklch(0.45 0.06 180 / 0.45); --round: 4px; }
+
+.words { padding-block: 5rem; background: var(--wall); }
+.words > div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem 4rem; align-items: end; }
+.words > div p { margin: 0; }
+.words ul { list-style: none; margin: 3rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 1.75rem; }
+.words li:nth-child(even) { margin-top: 3.5rem; } .words li:nth-child(n + 3):nth-child(odd) { margin-top: -3.5rem; }
+.words li:nth-child(4) { margin-top: 0; }
+.words img { width: 100%; border-radius: 14px; }
+.words li p { margin: 0.85rem 0 0; color: var(--soft); } .words li b { color: var(--ink); margin-right: 0.35rem; }
+
+.sing { padding-block: 6rem; background: oklch(0.13 0.03 300); color: oklch(0.985 0.008 300); }
+.sing h2 { max-width: 16ch; font-size: clamp(2.3rem, 6.3vw, 5.4rem); letter-spacing: -0.035em; line-height: 1; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 19%; align-items: end; gap: 1.75rem; margin: 3rem 0 0; }
+.stage img:first-child { width: 100%; border-radius: 14px; box-shadow: 0 0 0 1px oklch(0.33 0.05 300); }
+.stage img:last-child { width: 100%; border-radius: 1.5rem; box-shadow: 0 0 0 1px oklch(0.33 0.05 300); translate: 0 2.5rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; max-width: 58rem; margin-top: 3rem; color: oklch(0.82 0.03 300); }
+.two b { display: block; color: oklch(0.985 0.008 300); } .two a { color: oklch(0.85 0.11 300); }
+
+.pocket, .doors { display: grid; align-items: center; gap: 3rem 5rem; padding-block: 6rem; }
+.pocket { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: start; }
+.phones img { border-radius: 1.75rem; box-shadow: 0 0 0 1px var(--rail), 0 2rem 4rem -1.5rem oklch(0.1 0.04 235 / 0.6); } .phones img:last-child { margin-top: 4.5rem; }
+.doors { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding-top: 2rem; }
+.doors img { width: 100%; border-radius: 16px; }
+
+.ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem 5rem; align-items: center; padding-block: 5.5rem; background: var(--wall); }
+.ways ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.ways li { counter-increment: step; position: relative; padding: 1rem 0 1rem 3rem; border-top: 1px solid var(--rail); font-size: 1.2rem; }
+.ways li:last-child { border-bottom: 1px solid var(--rail); }
+.ways li::before { content: counter(step); position: absolute; left: 0; top: 0.95rem; font: 750 2rem/1 var(--loud); color: var(--lamp); }
+.ways .button.quiet:hover { background: var(--rail); }
+
+.find { padding-block: 5.5rem; scroll-margin-top: 3rem; }
+.find > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 3rem; margin-top: 2.5rem; }
+.find h3 { font-size: 1.35rem; padding-bottom: 0.75rem; }
+.find a { display: block; padding: 0.95rem 0; border-top: 1px solid var(--rail); color: var(--ink); text-decoration: none; line-height: 1.4; }
+.find small { display: block; color: var(--soft); font-size: 1rem; } .find a:hover b { color: var(--lamp); text-decoration: underline; }
+
 @media (prefers-reduced-motion: no-preference) {
   .line span { animation: lit 0.6s ease-out both; }
   .line:nth-of-type(1) span:nth-child(1) { animation-delay: 0.3s; } .line:nth-of-type(1) span:nth-child(2) { animation-delay: 0.6s; } .line:nth-of-type(1) span:nth-child(3) { animation-delay: 0.9s; }
@@ -65,14 +147,13 @@ nav small { display: block; color: var(--soft); font-size: 0.9rem; }
 }
 @keyframes lit { from { color: var(--waiting); } 45% { color: var(--lamp); } to { color: var(--ink); } }
 
-.ways { background: var(--wall); padding-block: 3.5rem; }
-.home h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -0.01em; }
-.ways ol { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: 1.25fr 1.1fr 1fr; gap: 2.5rem; }
-.ways b { display: block; font-size: 1.15rem; margin-bottom: 0.35rem; }
-.ways li { color: var(--soft); } .ways b { color: var(--ink); }
-.part { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 4rem; align-items: center; padding-block: 4.5rem; }
-.part.other { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); } .part.other img { order: -1; }
-.part p { max-width: 30rem; font-size: 1.1rem; }
+/* the heading fills as it comes up the page, as a line does that is being sung */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .sing h2 { background: linear-gradient(90deg, oklch(0.85 0.11 300) 50%, oklch(0.985 0.008 300 / 0.42) 50.5%) 100% 0 / 200% 100%; background-clip: text; color: transparent; animation: sung linear both; animation-timeline: view(); animation-range: entry 60% cover 48%; }
+  }
+}
+@keyframes sung { to { background-position: 0 0; } }
 
 .page { display: grid; grid-template-columns: minmax(0, 46rem) minmax(12rem, 17rem); justify-content: space-between; gap: 4rem; padding-block: 3.5rem 5rem; }
 article { min-width: 0; }
@@ -108,11 +189,23 @@ footer p { max-width: 46rem; margin: 0.5rem 0; } footer b { color: var(--ink); }
 footer a { display: inline-block; padding: 0.6rem 1.25rem 0.6rem 0; }
 
 @media (max-width: 60rem) {
-  .first, .part, .part.other, .ways ol, .page { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .first { padding-block: 2.5rem 3rem; } .part { padding-block: 3rem; } .part.other img { order: 0; }
+  .first, .words > div, .pocket, .doors, .ways, .page { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .first { padding-block: 2.5rem 2.25rem; } .words, .sing, .pocket, .doors, .ways, .find { padding-block: 4rem; } .doors { padding-top: 0; }
+  .find > div { grid-template-columns: 1fr 1fr; }
+  fieldset { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; } legend { grid-column: 1 / -1; }
+  fieldset label { flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.25rem; border-radius: 1rem; font-size: 0.98rem; }
   aside { display: none; }
 }
 @media (max-width: 40rem) {
+  /* a picture of a whole computer is too small to read here, so the phone's is the one that is shown */
+  .worn { display: grid; justify-items: center; } .worn img:first-child { display: none; }
+  .worn img:last-child { position: static; width: min(76%, 19rem); }
+  .wear { padding-bottom: 4rem; }
+  fieldset { grid-template-columns: repeat(3, 1fr); }
+  .words ul, .two, .find > div { grid-template-columns: minmax(0, 1fr); } .words ul { gap: 1.75rem; }
+  .words li:nth-child(n):nth-child(n) { margin-top: 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); } .stage img:last-child { width: min(62%, 16rem); translate: none; justify-self: center; }
+  .phones { gap: 1rem; } .phones img { border-radius: 1.1rem; } .phones img:last-child { margin-top: 2.5rem; }
   header { flex-wrap: wrap; gap: 0 1rem; padding-block: 0.25rem; position: static; }
   html { scroll-padding-top: 1rem; }
   nav { order: 3; width: 100%; margin-inline: -0.8rem; }

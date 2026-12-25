@@ -159,31 +159,66 @@ ${heads.length > 1 ? `<aside><h2>On this page</h2><ol>${heads.map(([id, name]) =
 }
 
 const LINES = ["Your own music.", "Every word on time.", "In your own house."];
+/** The themes of the app (lib/theme.ts), in the order they are shown. The first one is what the page wears at first. */
+const THEMES = [["ocean", "Ocean", "a beach by day"], ["starlight", "Starlight", "a night in the mountains"], ["galaxy", "Galaxy", "clouds of light over a planet"], ["neon", "Neon", "signs on a brick wall"], ["pastel", "Pastel", "cut paper and clouds"], ["classic", "Classic", "quiet and dark blue"]];
+const STYLES = [["glow", "Glow", "The line being sung glows."], ["flow", "Flow", "Large lines that move up as they are sung."], ["scene", "Scene", "One line at a time, in the picture."], ["caption", "Subtitle", "At the bottom, with room for a translation."]];
+const shot = (name, alt, more) => picture(`pictures/${name}.webp`, alt, "./", more);
 const home = () => around({ slug: "", title: "Housetune: your own music, with every word on time", kind: "home",
   description: "A music player you host yourself, on a NAS at home: lyrics that follow the song word by word, karaoke with the singer turned down, and parties.",
   body: `<section class="first">
-<div><h1>${LINES.map((l) => `<span class="line">${l.split(" ").map((w) => `<span>${w}</span>`).join(" ")}</span>`).join(" ")}</h1>
-<p>Housetune plays the music you have, from a NAS at home. The lyrics follow the song word by word, the singer steps aside for karaoke, and there are no ads and nobody who counts what you play.</p>
-<p class="get"><a class="button" href="./nas/">Set it up</a><a class="button quiet" href="${zip("nas")}">Download ${version}</a></p>
-<p class="small">Free for personal use. About 20 minutes, and nothing to type on the NAS.</p></div>
-<div class="shots">${picture("pictures/playing.webp", "Housetune on a computer: a song plays, and the line being sung is lit", "./", 'fetchpriority="high"')}${picture("pictures/phone.webp", "The same song on a phone, in the theme Galaxy", "./", 'class="phone"')}</div>
+<h1>${LINES.map((l) => `<span class="line">${l.split(" ").map((w) => `<span>${w}</span>`).join(" ")}</span>`).join(" ")}</h1>
+<div><p>Housetune plays the music you have, from a NAS: the small server many people keep at home. The lyrics follow the song word by word, the singer steps aside for karaoke, and what you play stays at home.</p>
+<p class="get"><a class="button" href="./nas/">Set it up</a><a class="button quiet" href="#find">Find help</a></p>
+<p class="small">Free for personal use. No ads.</p></div>
+</section>
+<section class="wear">
+<fieldset><legend>Six themes come with it. Pick one, and this page wears it too.</legend>
+${THEMES.map(([id, name], i) => `<input type="radio" name="theme" id="wear-${id}"${i ? "" : " checked"}>
+<label for="wear-${id}">${shot(`play-${id}`, "", "")}${name}</label>`).join("\n")}
+</fieldset>
+<div class="scene">${THEMES.map(([id, name, says], i) => `<div class="worn" data-theme="${id}">${shot(`theme-${id}`, `Housetune on a computer in the theme ${name}, ${says}: a song plays, and the line being sung is lit`, i ? 'loading="lazy"' : 'fetchpriority="high"')}${shot(`theme-${id}-phone`, `The same song on a phone, in ${name}`, i ? 'loading="lazy"' : "")}</div>`).join("")}</div>
+</section>
+<section class="words">
+<div><h2>The words arrive with the voice</h2><p>Housetune looks for the words of a song by itself, and an AI in your own house hears when each one is sung. Press a line to go to that place. How it all looks is up to you, and everybody who listens chooses for themselves.</p></div>
+<ul>${STYLES.map(([id, name, says]) => `<li>${shot(`words-${id}`, `Lyrics in the style ${name}`)}<p><b>${name}</b> ${says}</p></li>`).join("")}</ul>
+</section>
+<section class="sing">
+<h2>Turn the singer down, and sing it yourself</h2>
+<div class="stage">${shot("sing", "Karaoke on a big screen: the line to sing fills with colour, and a code lets guests join")}${shot("guest-phone", "The phone of a guest, who picks the next songs")}</div>
+<div class="two"><p><b>One slider for the voice.</b> Drums and bass stay whole, the words fill with colour as they are sung, and three dots count you in after a break.</p>
+<p><b>On a big screen it is a party.</b> Guests point their phone at the square and pick songs. They need no account, and everybody gets a turn.</p>
+<p><a href="./sing/">Lyrics, karaoke and parties</a></p></div>
+</section>
+<section class="pocket">
+<div><h2>Your music goes out with you</h2><p>Open the same address on your phone, with Tailscale on, and your songs and playlists are there, at home and away. Hold a song to pick several, or swipe the player to go to the next one.</p><p><a href="./start/">Your first songs</a></p></div>
+<div class="phones">${shot("music-phone", "The Music page on a phone, in Pastel: songs with their covers")}${shot("list-phone", "A playlist on a phone, in Starlight")}</div>
+</section>
+<section class="doors">
+${picture("nas/1-two-doors.svg", "The NAS has two doors: your devices reach your side, and the people you invite reach theirs", "./")}
+<div><h2>Friends get a door of their own</h2><p>Send a link, and they listen on a side made for them. They cannot change anything of yours, and your side is never on the internet.</p><p><a href="./invite/">Inviting people</a></p></div>
 </section>
 <section class="ways">
-<h2>What you need</h2>
+<div><h2>About 20 minutes, and it plays</h2>
+<p>You need a NAS with a Docker app and about 4 GB of memory free, such as one from UGREEN, Synology or QNAP, and <a href="https://tailscale.com">Tailscale</a>, which is free for personal use. You paste one file, and never need a command.</p>
+<p class="get"><a class="button" href="./nas/">Open the guide</a><a class="button quiet" href="${zip("nas")}">Download ${version}</a></p></div>
 <ol>
-<li><b>A NAS with a Docker app.</b> UGREEN, Synology, QNAP and others have one. It needs about 4 GB of memory free.</li>
-<li><b>Tailscale, which is free for personal use.</b> It makes your own devices find the NAS from anywhere, and keeps everybody else out.</li>
-<li><b>A faster computer, if you like.</b> <a href="./helper/">Any PC or Mac can help</a> to prepare the songs. The NAS also does it alone.</li>
+<li><a href="./nas/#2-a-key-for-the-two-devices">Make a key</a> on the page of Tailscale.</li>
+<li><a href="./nas/#3-fill-in-two-lines">Fill in two lines</a> of one file.</li>
+<li><a href="./nas/#4-make-the-project">Paste it</a> into the Docker app of the NAS.</li>
+<li><a href="./nas/#5-open-your-side">Open your side</a> and choose a password.</li>
 </ol>
 </section>
-<section class="part"><div><h2>Sing it yourself</h2><p>Turn the singer down, or off. Drums and bass stay whole, and the words fill with colour as they are sung.</p><p><a href="./sing/">Lyrics, karaoke and parties</a></p></div>${picture("pictures/karaoke.webp", "Karaoke: the line to sing fills with colour, word by word", "./")}</section>
-<section class="part other"><div><h2>Make it look like yours</h2><p>A beach by day, a night sky, neon on a dark wall, cut paper in the morning. Everybody who listens picks their own.</p><p><a href="./start/">Your first songs</a></p></div>${picture("pictures/themes.webp", "The same page in four themes: Ocean, Galaxy, Neon and Pastel", "./")}</section>
-<section class="part"><div><h2>Friends hear it too</h2><p>Send a link, and they have a side of their own. Your side is never on the internet, and they cannot change anything.</p><p><a href="./invite/">Inviting people</a></p></div>${picture("nas/1-two-doors.svg", "The NAS has two doors: your devices reach your side, and the people you invite reach theirs", "./")}</section>` });
+<section class="find" id="find">
+<h2>Find help</h2>
+<div>${GROUPS.map(([name, list]) => `<div><h3>${name}</h3>${list.map((p) => link(p, "./")).join("")}</div>`).join("")}</div>
+</section>` });
 
 // ---- and out
 if (existsSync(out) && readdirSync(out).length && !existsSync(path.join(out, ".nojekyll"))) throw new Error(`${out} holds something else`);
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+writeFileSync(path.join(out, ".nojekyll"), "");      // first, so that a build that stopped half way does not stand in the way of the next
 cpSync(path.join(here, "assets"), out, { recursive: true });
+cpSync(path.join(root, "app", "starlight", "sky-phone.webp"), path.join(out, "pictures", "sky.webp"));      // the night the app itself has
 for (const name of readdirSync(path.join(root, "docs", "nas"))) cpSync(path.join(root, "docs", "nas", name), path.join(out, "pictures", name));
 const put = (name, text) => { mkdirSync(path.dirname(path.join(out, name)), { recursive: true }); writeFileSync(path.join(out, name), text); };
 put("index.html", home());
@@ -194,5 +229,4 @@ put("404.html", around({ slug: "", title: "This page is not here · Housetune", 
   .replaceAll("'self'", "https://oguessyky.github.io"));
 put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...pages.map((p) => `${p.slug}/`)].map((p) => `<url><loc>${HOME}${p}</loc><lastmod>${releases[0].date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 put("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`);
-put(".nojekyll", "");
 console.log(`${pages.length + 1} pages in ${out}`);
