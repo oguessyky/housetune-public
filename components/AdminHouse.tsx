@@ -10,9 +10,10 @@ import { LyricsPage } from "./LyricsPage.tsx";
 import { People, type Around } from "./People.tsx";
 import { Preparing } from "./Preparing.tsx";
 import { useAdding } from "./useAdding.ts";
+import { Videos } from "./Videos.tsx";
 
 const LOOK = 60_000;
-const Own = () => <div className="folds"><Preparing /><Helper /><AdminAccount /><Keys /></div>;
+const Own = () => <div className="folds"><Preparing /><Helper /><Videos /><AdminAccount /><Keys /></div>;
 /** Everything there is, for whoever runs this Housetune. */
 export function AdminHouse() {
   const [waiting, setWaiting] = useState(0);

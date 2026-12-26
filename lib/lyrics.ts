@@ -17,7 +17,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 20;
+export const FOUND_BY = 21;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const ALIKE = 0.03;     // two versions that have as many of the words that were heard, but for this part, fit alike
@@ -203,9 +203,9 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     const than = own ?? found?.lines ?? null, missing = than ? unexplained(than, sung, forIt) : 0;      // subtitles are written for this video and say when: a line of theirs that nobody understood is no gap (D150)
     let gap = missing > 0;
     if (than && gap && !had && drawn && sure && its.length >= drawn.length * 0.6) {
-      const all = whereShown(everyLine(drawn, sure, sung), drawn), open = unexplained(all, sung, true);
-      // it explains that part and the rest as well, or simply has more of all that is heard (D157)
-      if (much(sure) >= much(than) * 0.9 && open < missing / 2 || open <= missing && wordsIn(its, heard) > wordsIn(than.filter((l) => l.words), heard) * (1 + ALIKE)) { own = without(all); gap = false; }
+      const all = whereShown(everyLine(drawn, sure, sung), drawn), open = unexplained(all, sung, true), more = wordsIn(its, heard) / Math.max(1, wordsIn(than.filter((l) => l.words), heard));
+      // it explains that part and the rest as well, or simply has more of all that is heard (D157), or as much of it and explains a good piece of that part (D158)
+      if (much(sure) >= much(than) * 0.9 && open < missing / 2 || open <= missing && more > 1 + ALIKE || open < missing * 0.7 && more >= 1 - ALIKE) { own = without(all); gap = false; }
     }
     // or it fills only what is lacking, where the singer is hardly understood
     const full = than && gap && drawn ? mended(than, drawn, holesIn(than, sung).map((h) => h.part), had) : null;

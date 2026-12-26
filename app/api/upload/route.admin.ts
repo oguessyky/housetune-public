@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeStream } from "node:stream/web";
 import type { NextRequest } from "next/server";
 import { query } from "../../../lib/db.ts";
+import { fitVideos } from "../../../lib/films.ts";
 import { ROOTS } from "../../../lib/folders.ts";
 import { addFile } from "../../../lib/library.ts";
 import { readNames } from "../../../lib/names.ts";
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
     }
     void readNames();
     void learnRhythms();
+    void fitVideos();
     void wantHeard([id]);
     return Response.json(await getSong(id), { status: 201 });
   } catch (e) {

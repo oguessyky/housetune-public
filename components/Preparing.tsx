@@ -48,6 +48,8 @@ export function Preparing() {
       <Progress of={ears} />
       <Taught />
       {ears.left > ears.waiting && <button className="switch" onClick={() => void ask<Listening>("/api/listen", { method: "POST", body: "{}" }).then((a) => { if (a) setEars(a); })}>Prepare all of them now</button>}
+      <div className="py-2"><a className="switch inline-block" href="/api/learning/copy" download>Save what it heard</a>
+        <p className="soft text-sm pt-2">The words heard in your songs, and when. No names of people, passwords or music are in it.</p></div>
     </Fold>
   );
 }

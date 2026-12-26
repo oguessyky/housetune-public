@@ -4,6 +4,7 @@ import { mkdir, opendir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseFile, selectCover, type IAudioMetadata } from "music-metadata";
 import { query } from "./db.ts";
+import { fitVideos, measure } from "./films.ts";
 import { CONVERTED, COVERS, IMPORTS, ROOTS, convertedFile, coverFile, type Root } from "./folders.ts";
 import { kindOf, titleFromName } from "./formats.ts";
 import { tieLinks } from "./links.ts";
@@ -41,6 +42,7 @@ export async function scan(): Promise<void> {
   }
   void readNames();
   void learnRhythms();
+  void fitVideos();
 }
 
 async function scanRoot(root: Root, state: ScanState) {
@@ -133,6 +135,8 @@ async function readSong(root: Root, file: string): Promise<Added> {
   await query("delete from parts where song_id = $1", [id]);
   await query("delete from studies where song_id = $1", [id]);
   await query("delete from placed where song_id = $1", [id]);
+  await query("delete from films where song_id = $1", [id]);
+  if (converted && !problem && tags?.format.hasVideo === true) await measure(id, file, full);
   return { id, problem };
 }
 

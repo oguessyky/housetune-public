@@ -7,9 +7,10 @@ import { piecesOf } from "./singing.ts";
 /** For each line with words in it: how sure the AI is that it is sung there, and when each word is. `alone`: its words as they were heard when it was listened to by itself; null when nothing came of that. */
 export type Told = { sure: number; words: [text: string, from: number, to: number, sure: number][]; alone?: Told["words"] | null };
 /** Raised when lines are put in time in a better way. What the AI told is kept, so it is not asked again. */
-export const PLACED_BY = 9;
+export const PLACED_BY = 10;
 
 const SURE = 0.3, MAYBE = 0.15, CLOSE = 0.25, LONE = 3;
+const OVER = 0.5;          // seconds from the start of a line's last word, after which the next one can begin
 const CONFIRMED = 0.35;    // how sure it has to be of a line nobody heard, in a version that goes its own way
 const middle = (of: number[]) => [...of].sort((a, b) => a - b)[of.length >> 1];
 
@@ -202,6 +203,12 @@ export function placeLines(lines: Line[], told: Told[], snap: (time: number) => 
       a = b;
     }
     i = to;
+  }
+  // nor does it begin while the one before it is still sung, if there is room for it behind that (D158). What stands in brackets is sung behind another
+  for (let i = 1; i < out.length && !written; i++) {
+    const [last, l, next] = [out[i - 1], out[i], out[i + 1]?.time ?? Infinity], over = last.heard ? last.words!.at(-1)!.at + OVER : 0;
+    if (l.heard || !l.text || l.words || l.time >= over || /^[(（]/.test(l.text) || next - over < Math.max(1, piecesOf(l.text).length * 0.2)) continue;
+    l.time = over;
   }
   const done: typeof out = [];
   for (const l of out.sort((a, b) => a.time - b.time)) {

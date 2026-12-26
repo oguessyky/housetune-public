@@ -18,6 +18,7 @@ import type { Player } from "./usePlayer.ts";
 type Coming = { total: number; ready: number; notice: string | null };
 type Now = { mark: string; here: number; coming: number; busy: boolean; synced: string; syncing: boolean };
 type Props = { adding: Adding; player: Player; version: number; onSongs: () => void; onMenu: OpenMenu; onRemoved: (id: string) => void };
+const FILMS = { small: ", played at 720p", waiting: ", its 720p copy is being made", failed: ", could not be made smaller" };
 const TAGS: Record<LinkState, string> = { saved: "Not imported yet", waiting: "Waiting its turn", working: "Importing now", here: "In your music", failed: "Did not work" };
 const LOST = "That did not work. Is Housetune still running?";
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -165,7 +166,7 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
               const link = s.link, video = link?.video;
               return (
                 <SongRow key={s.id} song={s} current={s.id === player.song?.id} playing={player.playing} onMenu={onMenu} onPick={() => player.pick(s, { songs: brought, next: null, playlist: null, name: "your imports" })}
-                  under={<span className="origin soft text-sm"><b>{SOURCES[s.source]}</b><span>{s.type}</span><span>{day(s.added)}</span>
+                  under={<span className="origin soft text-sm"><b>{SOURCES[s.source]}</b><span>{s.type}</span>{s.film && <span>{s.film.size}{s.type.endsWith("video") ? "" : " video"}{s.film.as && FILMS[s.film.as]}</span>}<span>{day(s.added)}</span>
                     {s.sync && <b className="tag" data-is={s.sync}>{SYNC[s.sync]}</b>}
                     {(video === "waiting" || video === "working") && <b className="tag" data-is={video} role="status">{video === "working" ? "Getting the video" : "Waiting for its video"}</b>}</span>}>
                   {(video === "none" || video === "failed") && <button className="quiet text-sm getting" aria-label={`Get the video of ${s.title}`} title={link!.problem ?? "Fetches its picture too, to play behind the lyrics"} onClick={() => void start([link!.id], { video: true })}>{video === "failed" ? "Try the video again" : "Get video"}</button>}

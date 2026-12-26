@@ -11,6 +11,8 @@ export const ROOTS: Record<Root, string> = {
 export const CONVERTED = path.join(/*turbopackIgnore: true*/ data, "converted");
 export const COVERS = path.join(/*turbopackIgnore: true*/ data, "covers");
 export const convertedFile = (id: string) => path.join(/*turbopackIgnore: true*/ CONVERTED, `${id}.mp3`);
+/** The copy with 720 lines of a video that is larger (D159). */
+export const smallFilm = (id: string) => path.join(/*turbopackIgnore: true*/ CONVERTED, `${id}.small.mp4`);
 export const coverFile = (id: string) => path.join(/*turbopackIgnore: true*/ COVERS, id);
 /** The same picture as it is in a list: small, so a page of them is there at once. */
 export const smallCover = (id: string) => path.join(/*turbopackIgnore: true*/ COVERS, `${id}.small.jpg`);

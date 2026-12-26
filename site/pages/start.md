@@ -6,6 +6,8 @@ description: The first steps in Housetune: add your own music, import a link fro
 
 Whatever is in the folder `music` on your NAS appears by itself. Housetune only reads that folder and never changes it. You can also drop files anywhere on Housetune, or choose them on the **Import** page: MP3, FLAC, MP4 and more.
 
+A video that is larger than 720p gets a smaller copy, and that is what is played, so it starts quickly and uses less data. Your own file stays as it is. To play it in full, turn on **Play larger videos as they are** in **Settings**, under **Videos**.
+
 ## From YouTube
 
 Paste links on the **Import** page. Housetune remembers each one with its title and author, and downloads nothing until you press **Import**. Choose **Sound and video** or **Only the sound**. From YouTube Music there is only the sound.

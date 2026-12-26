@@ -27,6 +27,8 @@ const open = (password: string) => `
   revoke all on all tables in schema public from ${ROLE};
   create schema listen;
   create view listen.songs as select * from public.songs s where ${HEARD_BY_ALL};
+  -- which file of a video is played, and not how large it is: that is the admin's to know (D159)
+  create view listen.films as select song_id, film, small, held from public.films where song_id in (select id from listen.songs);
   create view listen.links as select video_id, song_id, video_sound, music, video_file from public.links where song_id in (select id from listen.songs);
   ${OF_SONGS.map((t) => `create view listen.${t} as select * from public.${t} where song_id in (select id from listen.songs);`).join("\n  ")}
   -- at a party at home the sound comes from the admin's own screen, so its guests may pick from all songs: the names, and only while it lasts (D87)

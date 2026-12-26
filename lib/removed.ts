@@ -1,7 +1,7 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { query } from "./db.ts";
-import { ROOTS, VIDEOS, convertedFile, coverFile, partFile, smallCover, type Root } from "./folders.ts";
+import { ROOTS, VIDEOS, convertedFile, coverFile, partFile, smallCover, smallFilm, type Root } from "./folders.ts";
 import { importWanted } from "./importer.ts";
 import { forgetLinksOf, tieLinks } from "./links.ts";
 import { takeFromAll } from "./playlists.ts";
@@ -34,7 +34,7 @@ export async function deleteForGood(ids: string[]): Promise<number> {
   if (!songs.length) return 0;
   for (const { id, path: file, video } of songs) {
     await rm(path.join(/*turbopackIgnore: true*/ ROOTS.added, file), { force: true });      // first, so that a file that cannot be deleted keeps its song in the list
-    const made = [convertedFile(id), coverFile(id), smallCover(id), partFile(id, "band"), partFile(id, "voice"), ...(video ? [path.join(/*turbopackIgnore: true*/ VIDEOS, video)] : [])];
+    const made = [convertedFile(id), coverFile(id), smallCover(id), smallFilm(id), partFile(id, "band"), partFile(id, "voice"), ...(video ? [path.join(/*turbopackIgnore: true*/ VIDEOS, video)] : [])];
     await Promise.all(made.map((f) => rm(f, { force: true })));
   }
   const gone = songs.map((s) => s.id);
@@ -51,10 +51,10 @@ export async function twins(): Promise<{ groups: Twin[][]; more: number }> {
     query<{ id: string; title: string; artist: string; duration: number | null }>("select id, title, artist, duration from songs where not missing and problem is null order by added_at, id"),
     query<{ one: string; other: string }>("select one, other from apart")]);
   const found = twinsIn(songs, apart.map((a) => [a.one, a.other])), shown = found.slice(0, MOST_SHOWN), LINK = "exists (select from links k where k.song_id = songs.id";
-  const rows = shown.length ? await query<Song & { root: Root; path: string; linked: boolean; music: boolean; lists: number }>(
-    `select ${COLUMNS}, root, path, ${LINK}) as linked, ${LINK} and k.music) as music,
+  const rows = shown.length ? await query<Song & { root: Root; path: string; linked: boolean; music: boolean; filmed: boolean; lists: number }>(
+    `select ${COLUMNS}, root, path, ${LINK}) as linked, ${LINK} and k.music) as music, songs.video as filmed,
             (select count(*)::int from playlist_songs p where p.root = songs.root and p.path = songs.path) as lists from songs where id = any($1)`, [shown.flat().map((s) => s.id)]) : [];
-  const known = new Map(rows.map(({ root, path, linked, music, ...song }): [string, Twin] => [song.id, { ...song, source: sourceOf({ root, path, linked, music }), type: typeOf(path, song.video) }]));
+  const known = new Map(rows.map(({ root, path, linked, music, filmed, ...song }): [string, Twin] => [song.id, { ...song, source: sourceOf({ root, path, linked, music }), type: typeOf(path, filmed) }]));
   return { groups: shown.map((g) => g.flatMap((s) => known.get(s.id) ?? [])), more: found.length - shown.length };
 }
 /** Someone looked, and they are different songs. */

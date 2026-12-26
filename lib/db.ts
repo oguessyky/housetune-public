@@ -216,6 +216,8 @@ const STEPS = [
    delete from people;
    delete from invites;
    alter table people add column known_as text not null, add column shown text;`,
+  `-- how large each song's video is, whether a smaller copy is played, and whether it waits for that (D159)
+   create table films (song_id uuid primary key references songs (id) on delete cascade, film text not null, wide int, high int, small boolean not null default false, held boolean not null default false, failed boolean not null default false);`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

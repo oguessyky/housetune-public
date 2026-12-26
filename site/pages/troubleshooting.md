@@ -23,6 +23,8 @@ description: Answers for when Housetune does not open, a song has no words, an i
 
 **A song has no words.** Nobody may have published them. Once the song has been prepared, the words that were surely heard are shown, with a gap where it is not sure.
 
+**A video I added does not show yet.** A large one gets a smaller copy first, which can take longer than the video itself. The **Import** page says how far it is, and the song plays meanwhile.
+
 **Some words are wrong, or a line is missing.** Press the three dots of the song, then **Edit lyrics**. If the song has a video with its lyrics, or a shorter version that has them, import that too: Housetune takes the right words from there. After an update of Housetune your songs are looked at again by themselves, which can take some hours.
 
 **The words come early or late.** Move them with the clock on **Now playing**. Housetune learns from it.

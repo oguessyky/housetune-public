@@ -14,7 +14,7 @@ const holder = globalThis as typeof globalThis & { housetuneStudies?: Kept };
 const kept = (): Kept => (holder.housetuneStudies ??= { running: false, again: false, next: [] });
 
 /** The video of a song, by name: another one is studied again. */
-const FILM = "case when s.video then s.path else (select l.video_file from links l where l.song_id = s.id and l.video_sound and not l.music limit 1) end";
+export const FILM = "case when s.video then s.path else (select l.video_file from links l where l.song_id = s.id and l.video_sound and not l.music limit 1) end";
 const UNKNOWN = `not s.missing and s.problem is null and ${FILM} is not null and not exists (select from studies t where t.song_id = s.id and t.version >= ${STUDY} and t.film = ${FILM})`;
 
 /** Looks through every video that was not studied yet (D118), one at a time and out of the way of everything else. */

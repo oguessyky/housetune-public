@@ -1,6 +1,6 @@
 import path from "node:path";
 import { query } from "./db.ts";
-import { ROOTS, VIDEOS, convertedFile, type Root } from "./folders.ts";
+import { ROOTS, VIDEOS, convertedFile, smallFilm, type Root } from "./folders.ts";
 import { mimeOf, videoMimeOf } from "./formats.ts";
 import { PAGE, cut } from "./paging.ts";
 import { asSounds } from "./sounds.ts";
@@ -14,7 +14,8 @@ const ORDER: Record<Sort, { by: string; row: string; past: string }> = {
 };
 /** Of the table `songs`, by that name. */
 export const COLUMNS = "songs.id, title, artist, album, duration, cover_type is not null as cover, "
-  + "video or exists (select from links l where l.song_id = songs.id and l.video_sound and not l.music) as video";
+  // a video that is too large has none until its smaller copy is there; one in the admin's own files that nobody looked at yet may be (D159)
+  + "(video or exists (select from links l where l.song_id = songs.id and l.video_sound and not l.music)) and not coalesce((select f.held from films f where f.song_id = songs.id), songs.video) as video";
 /** What stands as the problem of a song that was taken out (D114): so nothing shows or plays it, until it is put back. */
 export const REMOVED = "removed";
 export const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
@@ -59,6 +60,12 @@ export async function videoOf(id: string) {
   if (!song?.video && !song?.video_file) return undefined;
   return { file: song.video ? path.join(/*turbopackIgnore: true*/ ROOTS[song.root], song.path) : path.join(/*turbopackIgnore: true*/ VIDEOS, song.video_file!),
     mime: videoMimeOf(song.video ? song.path : song.video_file!) };
+}
+
+/** That video as it is played: its smaller copy where there is one, and nothing while that is still to be made (D159). */
+export async function playedVideoOf(id: string) {
+  const video = await videoOf(id), [film] = await query<{ small: boolean; held: boolean }>("select coalesce(f.small, false) as small, coalesce(f.held, s.video) as held from songs s left join films f on f.song_id = s.id where s.id = $1", [id]);
+  return !video || film?.held ? undefined : film?.small ? { file: smallFilm(id), mime: "video/mp4" } : video;
 }
 
 type Stored = { root: Root; path: string; converted: boolean; cover_type: string | null };

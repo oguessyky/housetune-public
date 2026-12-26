@@ -4,6 +4,7 @@ import { access, mkdir, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { query } from "./db.ts";
+import { fitVideos } from "./films.ts";
 import { IMPORTS, ROOTS, VIDEOS } from "./folders.ts";
 import { addFile } from "./library.ts";
 import { readNames } from "./names.ts";
@@ -45,6 +46,7 @@ export async function importWanted(): Promise<void> {
         try {
           await joinSound(link.video_file!, link.song_path!);
           await query("update links set video_sound = true where video_id = $1", [link.video_id]);
+          void fitVideos();
           void listenAll();           // its words may stand in the picture
         } catch (e) {
           console.warn(`the sound of ${link.video_id} could not be put in its video:`, (e as Error).message);
@@ -102,6 +104,7 @@ async function importOne(folder: string, id: string, title: string | null, autho
     if (problem) throw new Error(problem);
     void readNames();
     void learnRhythms();
+    void fitVideos();
     void wantHeard([song]);
     return song;
   } finally {

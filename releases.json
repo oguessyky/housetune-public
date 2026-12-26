@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.18",
+    "date": "2026-12-27",
+    "server": [
+      "A video you add that is larger than 720p is played from a copy at 720p, so it starts quickly and uses less data. Your own file stays as it is. Until its copy is there, the song plays without its video.",
+      "To play larger videos as they are, turn that on in Settings, under Videos. Import says how large each video is, and only you see that.",
+      "The words in a song's own video are taken more often, where the published ones leave more of the song open. A line nobody could place no longer begins while the one before it is still sung. Your songs are looked at once more for this, by themselves.",
+      "Save what it heard, in Settings under Preparing songs, gives you one file for whoever works on Housetune. It holds no names of people, passwords or music."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.17",
     "date": "2026-12-27",
     "server": [
