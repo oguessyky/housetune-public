@@ -13,6 +13,7 @@ import { FINGERS } from "../lib/touch.ts";
 import { backgroundOf, styleOf, type Background, type Style } from "../lib/settings.ts";
 import { ADMIN } from "../lib/side.ts";
 import { Artists, OneArtist } from "./Artists.tsx";
+import { Aside } from "./Aside.tsx";
 import { Backdrop } from "./Backdrop.tsx";
 import { Icon } from "./Icon.tsx";
 import { Karaoke } from "./Karaoke.tsx";
@@ -247,7 +248,7 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
         {song && lyrics && (karaoke && lines ? <Karaoke key={song.id} lines={lines} heard={heard} />
           : reads && <Lines key={`${song.id} ${look}`} look={look} lines={lines} plain={lyrics.plain} heard={heard} onSeek={seek} source={source} study={study} translate={!!language} />)}
         {pressed && <span key={pressed.n} className="pressed" aria-hidden="true"><Icon name={pressed.plays ? "play" : "pause"} size={34} /></span>}
-        {song && (words || karaoke) && says && <p className="note" role="status">{says}</p>}
+        {song && (words || karaoke) && says && <Aside key={`${song.id} ${says}`} says={says} over={reads} song={song.id} go={go} />}
         {song && karaoke && lines && (
           <label className="singer" ref={overSinger} onPointerDown={() => { unseen.current = idle; }} onTouchEnd={(e) => { if (unseen.current) e.preventDefault(); }} title={parts === "here" ? undefined : canPart ? "The quick way for now, so some echo stays. A better one is being made" : undefined}>
             <span>Singer</span>

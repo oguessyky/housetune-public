@@ -5,7 +5,7 @@ import { placeIn, soundOf, type Where } from "./ears.ts";
 import { LEAST_LINES, LEAST_SONGS, LineNet, inWindow, learnFrom, riseIn, windowAt } from "./learn-lines.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 import { partOf, sungOf } from "./parts.ts";
-import { PLACED_BY, gathered, outOfSilence, placeLines, taughtBy, type Told } from "./timing.ts";
+import { PLACED_BY, agreedOn, gathered, outOfSilence, placeLines, taughtBy, unsureOf, withAlone, writtenFor, type Told, type Unsure } from "./timing.ts";
 
 // A song's lyrics, as they are known before, are put where the AI says their words are sung (D53). It is asked once for
 // each text; other lyrics, or a file that was changed, are asked about again. What it told is kept with the sound around
@@ -19,10 +19,10 @@ const holder = globalThis as typeof globalThis & { housetunePlacing?: Kept };
 const kept = () => (holder.housetunePlacing ??= { learning: false, again: false });
 const netNow = () => (kept().net ??= query<{ net: unknown }>("select net from learned where name = 'lines'").then(([row]) => LineNet.read(row?.net)));
 
-/** The lyrics as they were placed; null when these have not been. */
+/** The lyrics as they were placed; null when these have not been. When lines are put in time in a better way, they stay as they are until it is their turn (D147). */
 export async function placedAs(id: string, raw: string): Promise<{ raw: string | null } | null> {
-  const [row] = await query<Row>("select of, raw, placed_by from placed where song_id = $1", [id]);
-  return row?.of === nameOf(raw) && row.placed_by >= PLACED_BY ? { raw: row.raw } : null;
+  const [row] = await query<Row>("select of, raw, placed_by, near from placed where song_id = $1", [id]);
+  return row?.of === nameOf(raw) && row.near ? { raw: row.raw } : null;
 }
 
 /** `all`: someone wrote these words for this very recording, so none is left out. `own`: times someone wrote in the song's own file are theirs, so only its words get times. */
@@ -42,12 +42,31 @@ export async function placeSong(id: string, raw: string, own: boolean, language:
       told = gathered(outOfSilence(told, await sungOf(id)), lines.filter((l) => l.text).map((l) => l.time));
       const heard = new Int16Array(sound.buffer, sound.byteOffset, sound.length >> 1);
       near = Buffer.concat(told.map((t) => windowAt(heard, 16_000, t.words[0]?.[1] ?? 0)));
-      made = toLrc(placed(lines, told, own, startOf(told, near, await netNow()), all));
+      const start = startOf(told, near, await netNow()), unsure = unsureOf(lines, told, placed(lines, told, own, start, all, false));
+      if (unsure.length) {
+        for (const line of unsure) {
+          const alone = await aloneIn(sound, line, language, where);
+          if (alone === "away") { await remember(id, of, told, known); return "away"; }
+          told[line.no] = { ...told[line.no], alone: agreedOn(line, alone, told[line.no].words) };
+        }
+      }
+      made = toLrc(placed(lines, told, own, start, all));
     }
   }
   await query(`insert into placed (song_id, of, told, raw, placed_by, before, near, own, whole) select id, $2, $3, $4, $5, $6, $7, $8, $9 from songs where id = $1
      on conflict (song_id) do update set of = $2, told = $3, raw = $4, placed_by = $5, before = $6, near = $7, own = $8, whole = $9, made_at = now()`, [id, of, told && JSON.stringify(told), made, PLACED_BY, raw, near ?? Buffer.alloc(0), own, all]);
   return "done";
+}
+
+/** What was told so far, when the listener goes away in the middle: it is not asked for that again. */
+const remember = (id: string, of: string, told: Told[], known: boolean) => (known ? query("update placed set told = $2 where song_id = $1 and of = $3", [id, JSON.stringify(told), of])
+  : query("insert into placed (song_id, of, told, placed_by) select id, $3, $2, 0 from songs where id = $1 on conflict (song_id) do update set of = $3, told = $2, raw = null, placed_by = 0, before = null, near = null", [id, JSON.stringify(told), of]));
+
+/** One line in its own stretch of the song: beside the lines around it, it was lost. */
+async function aloneIn(voice: Buffer, line: Unsure, language: string | null, where: Where): Promise<Told["words"] | "away"> {
+  const from = Math.max(0, line.time - 0.4), part = voice.subarray(Math.round(from * 16_000) * 2, Math.round((line.until + 0.2) * 16_000) * 2);
+  const told = part.length ? await placeIn(part, [{ time: line.time - from, text: line.text }], language, where) : "failed";
+  return told === "away" ? "away" : told === "failed" ? [] : told[0].words.map(([w, a, b, p]) => [w, a + from, b + from, p]);
 }
 
 const windowsIn = (near: Buffer, lines: number) => { const size = near.length / lines; return (i: number) => { const w = near.subarray(i * size, (i + 1) * size); return inWindow(w) ? w : null; }; };
@@ -57,10 +76,11 @@ function startOf(told: Told[], near: Buffer, net: LineNet | null): (time: number
   return (time) => { const w = window(of.get(time) ?? -1); return w ? time + (net ? net.startIn(w) : riseIn(w)) : time; };
 }
 
-export function placed(lines: Line[], told: Told[], own: boolean, snap: (time: number) => number, all = false): Line[] {
-  if (!own) return placeLines(lines, told, snap, all);
+export function placed(lines: Line[], told: Told[], own: boolean, snap: (time: number) => number, all = false, alone = true): Line[] {
+  const known = alone ? (shown: Line[]) => withAlone(lines, told, shown, !own && !writtenFor(lines, told)) : (shown: Line[]) => shown;
+  if (!own) return known(placeLines(lines, told, snap, all));
   const heard: Heard[] = told.filter((t) => t.sure >= 0.3).flatMap((t) => t.words.map(([text, at, , p]) => ({ text, at, p })));
-  return withWords(lines.map(({ time, text }) => ({ time, text })), heard, null);
+  return known(withWords(lines.map(({ time, text }) => ({ time, text })), heard, null));
 }
 
 // ---- learning

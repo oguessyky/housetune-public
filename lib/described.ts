@@ -7,7 +7,8 @@ import { inSimple, isSimple } from "./simple.ts";
 // Below a video there are often its lyrics, between links and thanks. Whether they are what is sung is told by lib/lyrics.ts.
 
 const LEAST = 8;           // lines, before it is more than a few sentences
-const isLine = (line: string) => /\p{L}/u.test(line) && piecesOf(line).length <= 40 && line.length <= 100 && !/https?:|www\.|[@#▶►]|^[【\[].*[】\]]$|^[^:：]{1,24}[:：]/u.test(line);
+const OWNED = /版[权權]所有|未[经經](许可|許可|授[权權])|無断(転載|使用)|all rights reserved|[©℗]/i;
+const isLine = (line: string) => !OWNED.test(line) && /\p{L}/u.test(line) && piecesOf(line).length <= 40 && line.length <= 100 && !/https?:|www\.|[@#▶►]|^[【\[].*[】\]]$|^[^:：]{1,24}[:：]/u.test(line);
 
 /** The parts of a video's description that are written like lyrics, each without its empty lines. */
 export function lyricsIn(description: string): string[] {
@@ -62,6 +63,27 @@ export function spelled<T extends Line & { parts?: string[] }>(lines: T[], heard
     const text = right(line.text);
     return text === line.text ? line : { ...line, text, ...(line.parts && { parts: line.parts.map(right) }) };
   });
+}
+
+const PACE = 1.6;
+/**
+ * What is read from a video without the stories, names and signs in it (D150). Lines that follow each other and of which none was heard are such, when it would take
+ * far more time to sing them than there is singing, by the pace of the lines that were heard, and the AI heard much less there than they say.
+ */
+export function notTold(drawn: Line[], placed: Line[] | null, heard: { at: number; text: string }[], sung: Stretch[] | null): Line[] {
+  const size = (l: { text: string }) => piecesOf(l.text).length, its = new Set(placed?.filter((l) => l.words).map((l) => l.text)), known = drawn.map((l) => its.has(l.text));
+  const time = (from: number, to: number) => (sung ?? [[from, to] as Stretch]).reduce((n, [a, b]) => n + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0), till = (i: number) => drawn[i + 1]?.time ?? drawn[i].time + 6;
+  const paces = drawn.flatMap((l, i) => (known[i] ? [size(l) / Math.max(1, time(l.time, till(i)))] : [])).sort((a, b) => a - b), pace = paces[paces.length >> 1];
+  if (paces.length < 4) return drawn;
+  const out = new Set<Line>();
+  for (let i = 0; i < drawn.length; i++) {
+    if (known[i]) continue;
+    let k = i; while (k + 1 < drawn.length && !known[k + 1]) k++;
+    const run = drawn.slice(i, k + 1), says = run.reduce((n, l) => n + size(l), 0), from = drawn[i].time, to = till(k);
+    if (says > 8 && says > pace * PACE * Math.max(1, time(from, to)) && heard.filter((h) => h.at > from - 0.5 && h.at < to).reduce((n, h) => n + size(h), 0) < says * 0.4) for (const l of run) out.add(l);
+    i = k;
+  }
+  return drawn.filter((l) => !out.has(l));
 }
 
 const NEAR = 2;            // seconds a line may be from where it is shown, when the others are not

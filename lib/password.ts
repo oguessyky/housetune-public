@@ -29,6 +29,13 @@ export function nameProblem(name: unknown): string | null {
   return name.trim().length > 40 || /[\p{Cc}\p{Cf}]/u.test(name) ? "Use a name of at most 40 letters." : null;
 }
 
+/** What somebody signs in with (D146): one word, so it is typed the same everywhere. */
+export function usernameProblem(name: unknown): string | null {
+  if (typeof name !== "string" || !name.trim()) return "Choose a username.";
+  if (/\s/.test(name.trim())) return "Leave out the spaces: a username is one word.";
+  return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}._-]{1,29}$/u.test(name.trim()) ? null : "Use 2 to 30 letters and numbers. A dot, a dash or _ may stand between them.";
+}
+
 /** What an invite link or a sign-in is known by: 192 bits, or 256. */
 export const newCode = (bytes = 24) => randomBytes(bytes).toString("base64url");
 export const hashOf = (code: string) => createHash("sha256").update(code).digest("base64url");

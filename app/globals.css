@@ -411,6 +411,13 @@ textarea.search { resize: vertical; }
 .pressed { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; background: color-mix(in srgb, var(--floor) 82%, transparent); color: var(--ink); pointer-events: none; opacity: 0; animation: pressed 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes pressed { from { opacity: 0.95; transform: scale(0.8); } 55% { opacity: 0.95; transform: none; } }
 .note { position: absolute; left: clamp(1rem, 5vw, 5rem); bottom: calc(1.5rem + var(--ground, 0rem)); max-width: 80%; padding: 0.5rem 1rem; border-radius: 99px; background: var(--floor); color: var(--soft); }
+/* over lyrics it is said for a moment, beside the button that brings it back (D148) */
+.note[data-over="true"] { left: calc(clamp(1rem, 5vw, 5rem) + 3.25rem); bottom: calc(1.25rem + var(--ground, 0rem)); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; min-height: 2.75rem; border-radius: 1.4rem; animation: note-comes 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.about { position: absolute; left: clamp(1rem, 5vw, 5rem); bottom: calc(1.25rem + var(--ground, 0rem)); width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--floor) 70%, transparent); color: var(--soft); transition: opacity 0.4s ease, color 0.2s ease; }
+.about:is(:hover, [data-open="true"]) { background: var(--floor); color: var(--ink); }
+.stage:has(.singer) :is(.note[data-over="true"], .about) { bottom: calc(4.75rem + var(--ground, 0rem)); }
+@keyframes note-comes { from { opacity: 0; transform: translateY(0.5rem); } }
+@media (prefers-reduced-motion: reduce) { .note[data-over="true"] { animation: none; } }
 /* from the moment a video is wanted, not when it is there: from one video to the next it stays dark */
 .stage[data-film="true"] { color-scheme: dark; color: var(--ink); }
 .tools {
@@ -631,6 +638,7 @@ textarea.search { resize: vertical; }
 .house[data-full="true"] :is(.singer, .note, .join) { transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .house[data-full="true"] .singer { transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease; }
 .house[data-full="true"][data-idle="true"] :is(.singer, .note, .join:not([data-alone="true"])) { translate: 0 calc(var(--up) - 0.25rem); }
+.house[data-full="true"][data-idle="true"] .about { opacity: 0; pointer-events: none; }
 .house[data-full="true"] .transport { z-index: 1; transition: opacity 0.4s ease; }
 .house[data-full="true"][data-idle="true"] .transport:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; }
@@ -763,6 +771,8 @@ textarea.search { resize: vertical; }
   .singer { left: 1.25rem; right: 1.25rem; max-width: 34rem; margin-inline: auto; }
   .singer .slider { flex: 1; width: auto; min-width: 0; }
   .note { left: 1.25rem; right: 1.25rem; max-width: none; width: fit-content; margin-inline: auto; border-radius: 1.25rem; text-align: center; text-wrap: balance; }
+  .about { left: 0.75rem; bottom: calc(0.75rem + var(--ground, 0rem)); }
+  .note[data-over="true"] { left: 4rem; right: 0.75rem; bottom: calc(0.75rem + var(--ground, 0rem)); margin-inline: 0; text-align: start; text-wrap: wrap; font-size: 0.9rem; }
 
   /* what is shown: one control over the whole width. It stays, so a press where one is always presses it */
   .tools { top: max(0.75rem, env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; justify-content: space-between; padding: 0; background: none; pointer-events: none; }

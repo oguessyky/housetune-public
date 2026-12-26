@@ -12,9 +12,9 @@ Your friends can only open their side from elsewhere when it is on the internet.
 
 ![The People page: make a link, and who is there already](../assets/pictures/people.webp)
 
-1. Open **People** and press **Make a link**.
+1. Open **People**, write who it is for, and press **Make a link**. You see them by that name, and only you do.
 2. Send the link to that person. It works once, for 7 days.
-3. They choose a name and a password of their own: 10 to 64 characters, without spaces. You never see the password.
+3. They choose a username, which is one word, and a password of 10 to 64 characters without spaces. You never see the password.
 
 ## Songs they ask for
 

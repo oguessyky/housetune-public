@@ -208,6 +208,14 @@ const STEPS = [
    create index fixes_whose on fixes (person_id, made_at desc);
    create index fixes_waiting on fixes (made_at) where state = 'waiting';
    alter table fixes enable row level security;`,
+  `-- the admin knows somebody by the name on their invite, they sign in with a username, and what they show themselves is their own (D146).
+   -- Who was invited before has none of these and is let go: "no need to care for current invited user, you may just wipe it"
+   update songs set shared = true where shared is null and id in (select k.song_id from requests r join links k on k.video_id = r.video_id where r.state = 'taken');
+   delete from plays where who in (select id::text from people);
+   delete from parties where host in (select id::text from people);
+   delete from people;
+   delete from invites;
+   alter table people add column known_as text not null, add column shown text;`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.1.13",
+    "date": "2026-12-26",
+    "server": [
+      "Everybody you invited needs a new invite after this update: the people you invited before are removed, with what they played. Your music, playlists and lyrics stay.",
+      "The name you write on an invite is the name you know them by. They choose a username to sign in with, which nobody else has, and may give themselves a name that only they see.",
+      "After you change a line of lyrics, its words follow the singing again, also where a crowd sings along. One line that is hard to hear no longer puts the lines before it seconds too late.",
+      "Japanese songs follow the singing better: more of their lines are recognised, and first lines that came far too late stand where they are sung. Your songs are looked at once more for this, by themselves.",
+      "Subtitles that come with a video stay whole, so lines no longer go missing, and a story or names written across a video are no longer taken for lyrics.",
+      "The note over lyrics that were written down by listening goes after a few seconds and leaves a small button. Between two lines the lyrics page no longer offers words that were only half heard."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.12",
     "date": "2026-12-25",
     "server": [

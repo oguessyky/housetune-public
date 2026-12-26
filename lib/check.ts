@@ -36,8 +36,12 @@ export function checked(lines: Line[], heard: Heard[], sung: Stretch[] | null, a
     let parts: Stretch[] = [[from, to]];
     for (const [a, b] of spans) parts = parts.flatMap(([x, y]): Stretch[] => (b <= x || a >= y ? [[x, y]] : [...(a > x ? [[x, a] as Stretch] : []), ...(b < y ? [[b, y] as Stretch] : [])]));
     return parts.filter(([a, b]) => b - a >= SUNG).flatMap(([a, b]) => {
-      const its = linesOf(clear.filter((h) => h.at >= a - 0.3 && h.at < b));
-      return its.length ? its.map((l, i) => ({ from: l.time, to: its[i + 1]?.time ?? b, text: l.text.trim() })).filter((l) => new Set(piecesOf(l.text)).size > 1) : [{ from: a, to: b, text: "" }];
+      const within = (words: Heard[], from: number, to: number) => words.filter((h) => h.at >= from - 0.3 && h.at < to), its = linesOf(within(clear, a, b));
+      if (!its.length) return [{ from: a, to: b, text: "" }];
+      // what only one listening thought it heard, and was not sure of, would be written into the lyrics as if it were known (D147)
+      const known = (text: string, from: number, to: number) => { const words = within(clear, from, to - 0.3); return again ? heardAs(text, within(again, from - 0.5, to + 0.5)) >= LIKE : words.reduce((n, h) => n + (h.p ?? 1), 0) / words.length >= SURE; };
+      const all = its.map((l, i): Hole => ({ from: l.time, to: its[i + 1]?.time ?? b, text: l.text.trim() })).filter((l) => new Set(piecesOf(l.text)).size > 1);
+      return all.map((l) => (known(l.text, l.from, l.to) ? l : { ...l, text: "" })).reduce<Hole[]>((out, l) => { const last = out.at(-1); if (last && !last.text && !l.text) last.to = l.to; else out.push({ ...l }); return out; }, []);
     });
   });
   return { lines: told, holes: holes.sort((a, b) => a.from - b.from) };

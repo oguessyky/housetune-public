@@ -64,10 +64,10 @@ export function People({ onSongs, go, onWritten }: { onSongs: () => void; go: (p
           <div className="options">
             <h2>Invite someone</h2>
             <form className="flex items-center gap-3 py-1" onSubmit={(e) => { e.preventDefault(); void invite({ note: whom }, whom.trim()); }}>
-              <input className="search" value={whom} maxLength={40} placeholder="Who is it for?" aria-label="Who the invite is for, only you see this" onChange={(e) => setWhom(e.target.value)} />
-              <button className="switch strong">Make a link</button>
+              <input className="search" value={whom} maxLength={40} placeholder="Who is it for?" aria-label="The name you know them by, only you see this" required onChange={(e) => setWhom(e.target.value)} />
+              <button className="switch strong" disabled={!whom.trim()}>Make a link</button>
             </form>
-            <p className="soft text-sm">The link is for one person, and works for 7 days.</p>
+            <p className="soft text-sm">The link is for one person, and works for 7 days. You see them by the name you write here; they never do.</p>
             {made && <Ready key={made.link} {...made} online={all.online} onDone={() => setMade(null)} />}
             {all.invites.map((i) => <div key={i.id} className="someone"><span><b>{i.note || "Someone"}</b><span className="soft block text-sm">{i.again ? "New password" : "Invited"}, until {day(i.until)}</span></span>
               <button className="quiet text-sm" onClick={() => void change(says(`/api/invites/${i.id}`, "DELETE"))}>Take back</button></div>)}
@@ -115,7 +115,7 @@ function Someone({ of, onNew, onRemove }: { of: Person; onNew: () => void; onRem
   const [sure, setSure] = useState(false);
   return (
     <div className="someone">
-      <span className="min-w-0"><b className="block truncate">{of.name}</b><span className="soft block text-sm">{ago(of.seen)}{of.devices > 1 ? `, on ${of.devices} devices` : ""}</span></span>
+      <span className="min-w-0 flex-1"><b className="block truncate">{of.name}</b><span className="soft block text-sm">Signs in as {of.username}. {ago(of.seen)}{of.devices > 1 ? `, on ${of.devices} devices` : ""}</span></span>
       {sure ? <span className="flex flex-wrap items-center gap-3 text-sm">Remove {of.name}?<button className="switch" onClick={onRemove}>Remove</button><button className="quiet" autoFocus onClick={() => setSure(false)}>Keep</button></span>
         : <span className="flex gap-4 text-sm"><button className="quiet" onClick={onNew}>New password</button><button className="quiet" onClick={() => setSure(true)}>Remove</button></span>}
     </div>

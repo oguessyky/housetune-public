@@ -33,7 +33,7 @@ export const withdraw = async (person: string, id: string) => (await query("dele
 
 // ---- for the admin
 export const allRequests = () => query<Asked>(
-  `select r.id, r.said, r.video_id as video, r.state, r.made_at as at, p.name as who, s.id as song, coalesce(s.title, k.title) as title, k.problem is not null as failed
+  `select r.id, r.said, r.video_id as video, r.state, r.made_at as at, p.known_as as who, s.id as song, coalesce(s.title, k.title) as title, k.problem is not null as failed
      from requests r join people p on p.id = r.person_id left join links k on k.video_id = r.video_id left join songs s on s.id = k.song_id and not s.missing and s.problem is null
     order by r.state <> 'waiting', case when r.state = 'waiting' then r.made_at end, r.answered_at desc limit 200`);
 export const waitingRequests = async () => (await query<{ n: number }>("select count(*)::int as n from requests where state = 'waiting'"))[0].n;

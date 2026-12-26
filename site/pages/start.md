@@ -28,6 +28,7 @@ Press the three dots of a song to play it next, put it into a playlist, or corre
 - A line marked **Check** did not sound like what is written. **Show the next one** takes you from one to the next.
 - Japanese and Chinese lines also show how they sound, in Latin letters, so you can follow along without reading them.
 - A line comes too early or too late? Press it, and move it.
+- After you save, Housetune listens to the lines you changed. A minute or two later their words follow the singing again.
 - **Tap along** plays the song, and you press once when each line begins.
 - **As one text** is where you paste the words of a song that has none.
 

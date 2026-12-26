@@ -30,9 +30,9 @@ export function Gate({ join }: Props) {
           <p className="pt-4"><a className="switch inline-block" href="/">I have a password already</a></p>
         </> : <>
           <h1>{again ? `Hello ${again}` : invite ? "You are invited" : "Sign in"}</h1>
-          <p className="soft leading-relaxed">{again ? "Choose a new password. You are then signed out everywhere else." : invite ? "Choose a name and a password. With them you can listen here on any of your devices." : "This music is only for people who were invited."}</p>
+          <p className="soft leading-relaxed">{again ? "Choose a new password. You are then signed out everywhere else." : invite ? "Choose a username and a password. With them you can listen here on any of your devices." : "This music is only for people who were invited."}</p>
           <form onSubmit={enter}>
-            {!again && <label><span className="soft text-sm">Name</span><input className="search" name="username" autoComplete="username" autoCapitalize="words" maxLength={40} required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></label>}
+            {!again && <label><span className="soft text-sm">Username</span><input className="search" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={30} required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></label>}
             {again && <input type="hidden" name="username" autoComplete="username" value={again} />}
             <label><span className="soft text-sm">{invite ? "New password" : "Password"}</span><input className="search" name="password" type={seen ? "text" : "password"} autoComplete={invite ? "new-password" : "current-password"} aria-describedby={invite ? "rules" : undefined} maxLength={200} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
             {invite && <Rules id="rules" password={password} name={name} />}
@@ -40,7 +40,7 @@ export function Gate({ join }: Props) {
             <p role="alert" className="wrong">{note}</p>
             <button className="switch strong" disabled={busy}>{busy ? "One moment" : invite ? again ? "Save and listen" : "Join and listen" : "Sign in"}</button>
           </form>
-          <p className="soft text-sm leading-relaxed">{invite ? "Whoever invited you can see your name, but never your password." : "Forgot your password? Ask whoever invited you for a new link."}</p>
+          <p className="soft text-sm leading-relaxed">{invite ? "Whoever invited you can see your username, but never your password." : "Forgot your password? Ask whoever invited you for a new link."}</p>
         </>}
       </section>
     </main>

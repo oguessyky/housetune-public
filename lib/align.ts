@@ -24,7 +24,7 @@ function keysFor(texts: string[]): (text: string) => string {
 }
 /** What was heard, sign by sign where words are written without spaces. */
 const earsOf = (heard: Heard[], keyed: (text: string) => string) => heard.flatMap((h) => {
-  const signs = /^\p{Script=Han}{2,}$/u.test(h.text) ? [...h.text] : [h.text];
+  const signs = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]{2,}$/u.test(h.text) ? [...h.text] : [h.text];
   return signs.map((s, n) => ({ at: h.at + n * 0.1, key: keyed(s) }));
 }).filter((h) => h.key).slice(0, 5000);
 
@@ -234,7 +234,22 @@ export function together<T extends Heard>(first: T[], second: T[]): T[] {
     while (i < first.length - 1 && first[i + 1].at <= s.at) i++;
     return Math.abs(first[i].at - s.at) >= 1.5 && Math.abs((first[i + 1] ?? first[i]).at - s.at) >= 1.5;
   });
-  return [...first, ...alone].sort((a, b) => a.at - b.at);
+  return [...first, ...elsewhere(alone, first, second)].sort((a, b) => a.at - b.at);
+}
+
+const NEAR = 25, WORDS = 6;      // seconds; and how many words or signs make a sentence that is not said by chance
+/** Without the sentences the first one heard a little earlier or later, where the second has none: that is the same singing, written at a wrong time (D149). */
+function elsewhere<T extends Heard>(alone: T[], first: T[], second: T[]): T[] {
+  const runs: T[][] = [];
+  for (const w of alone) { const run = runs.at(-1); if (run && w.at - run.at(-1)!.at < 1.5) run.push(w); else runs.push([w]); }
+  return runs.filter((run) => {
+    const said = earsOf(run, key), from = run[0].at, to = run.at(-1)!.at, ears = earsOf(first.filter((f) => f.at > from - NEAR && f.at < to + NEAR), key);
+    if (said.length < WORDS || !ears.length) return true;
+    const { pairs } = part(said.map((w) => w.key), ears.map((w) => w.key));
+    if (pairs.length < Math.max(WORDS, said.length * 0.6)) return true;
+    const [a, b] = [ears[pairs[0][1]].at, ears[pairs.at(-1)![1]].at];
+    return second.some((s) => s.at > a - 0.5 && s.at < b + 0.5);
+  }).flat();
 }
 
 /** The lines without one that is there twice for the same sung words: its text was written once more than it is sung. */

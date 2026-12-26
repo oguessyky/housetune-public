@@ -56,7 +56,7 @@ export const waitingFixes = async () => (await query<{ n: number }>("select coun
 /** What waits, the oldest first, then the latest answers. */
 export async function allFixes(): Promise<Fix[]> {
   const rows = await query<Mine & { artist: string; who: string; said: string; raw: string | null; before: string | null }>(
-    `select f.id, f.song_id as song, s.title, s.artist, f.kind, f.what, f.at_s::float8 as at, f.state, p.name as who, f.said, case when f.state = 'waiting' then f.raw end as raw, f.before
+    `select f.id, f.song_id as song, s.title, s.artist, f.kind, f.what, f.at_s::float8 as at, f.state, p.known_as as who, f.said, case when f.state = 'waiting' then f.raw end as raw, f.before
        from fixes f join songs s on s.id = f.song_id and not s.missing join people p on p.id = f.person_id
       order by f.state <> 'waiting', case when f.state = 'waiting' then f.made_at end, f.answered_at desc limit 100`);
   const now = new Map(await Promise.all([...new Set(rows.filter((r) => r.raw).map((r) => r.song))].map(async (song) => [song, await shownNow(song) ?? null] as const)));

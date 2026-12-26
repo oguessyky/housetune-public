@@ -4,10 +4,10 @@ import { piecesOf } from "./singing.ts";
 
 // The AI is given a song's words and says when each is sung (D53). Here that becomes lines in time.
 
-/** For each line with words in it: how sure the AI is that it is sung there, and when each word is. */
-export type Told = { sure: number; words: [text: string, from: number, to: number, sure: number][] };
+/** For each line with words in it: how sure the AI is that it is sung there, and when each word is. `alone`: its words as they were heard when it was listened to by itself; null when nothing came of that. */
+export type Told = { sure: number; words: [text: string, from: number, to: number, sure: number][]; alone?: Told["words"] | null };
 /** Raised when lines are put in time in a better way. What the AI told is kept, so it is not asked again. */
-export const PLACED_BY = 8;
+export const PLACED_BY = 9;
 
 const SURE = 0.3, MAYBE = 0.15, CLOSE = 0.25, LONE = 3;
 const CONFIRMED = 0.35;    // how sure it has to be of a line nobody heard, in a version that goes its own way
@@ -26,10 +26,17 @@ export function toldIn(answer: unknown, lines: number): Told[] {
   });
 }
 
+/** A first word that was given no length, at the time of the next one, was sung before that: where the voice sets in, if that is as long ago as it takes to sing it (D149). */
+function begun(t: Told, sung: [from: number, to: number][] | null): Told {
+  const [first, next] = t.words, start = first && sung?.find(([a, b]) => first[1] >= a && first[1] < b)?.[0];
+  if (!next || start === undefined || first[2] - first[1] > 0.03 || next[1] - first[1] > 0.03 || first[1] - start < 0.15 || first[1] - start > 0.3 + 0.3 * [...first[0]].length) return t;
+  return { ...t, words: [[first[0], start, first[1], first[3]], ...t.words.slice(1)] };
+}
 const SILENT = 1;          // seconds before the voice, from which on a word was not sung there
 /** The first words of a line are sometimes stretched over the pause before it. They go to where the voice sets in. */
 export function outOfSilence(told: Told[], sung: [from: number, to: number][] | null): Told[] {
-  return told.map((t) => {
+  return told.map((given) => {
+    const t = begun(given, sung);
     const [from, end] = [t.words[0]?.[1], t.words.at(-1)?.[2]];
     if (from === undefined || !sung || sung.some(([a, b]) => from >= a - SILENT && from < b)) return t;
     const start = sung.find(([a, b]) => a > from && b - a >= 0.4)?.[0];
@@ -56,10 +63,10 @@ export function gathered(told: Told[], times: number[] = []): Told[] {
   });
 }
 
+const lettersAt = (words: Told["words"]) => words.flatMap(([word, a, b]) => [...word.replace(/\s/g, "")].map((_, i, all) => a + ((b - a) * i) / all.length));
 /** When each piece of a line is sung. The AI cuts words its own way, so they are matched letter by letter. */
 function piecesAt(text: string, words: Told["words"], from: number): TimedWord[] {
-  const letters: number[] = [];
-  for (const [word, a, b] of words) { const all = [...word.replace(/\s/g, "")]; all.forEach((_, i) => letters.push(a + ((b - a) * i) / all.length)); }
+  const letters = lettersAt(words);
   let at = 0, last = from;
   return piecesOf(text).map((piece, i) => {
     const time = i ? Math.max(last, letters[at] ?? last) : from;
@@ -68,6 +75,51 @@ function piecesAt(text: string, words: Told["words"], from: number): TimedWord[]
   });
 }
 
+// ---- lines it was not sure of (D147)
+export type Unsure = { no: number; text: string; time: number; until: number };
+const LONGEST = 11, SAME = 0.2;      // seconds a line lasts at most; and how far apart two listenings may be to say the same
+/** The lines that are shown without times for their words, and were not listened to by themselves yet. `no` counts the lines with words. */
+export function unsureOf(lines: Line[], told: Told[], shown: Line[]): Unsure[] {
+  return besides(lines, shown).flatMap(({ no, at }) => {
+    const line = shown[at];
+    if (!line || line.words?.length || !told[no] || told[no].alone !== undefined || piecesOf(line.text).length < 2) return [];
+    return [{ no, text: line.text, time: line.time, until: Math.min(shown[at + 1]?.time ?? Infinity, line.time + LONGEST) }];
+  });
+}
+/** Where each line with words stands among those that are shown: -1 when it was left out. */
+function besides(lines: Line[], shown: Line[]): { no: number; at: number; line: Line }[] {
+  const used = new Set<number>();
+  return lines.filter((l) => l.text).map((line, no) => {
+    const at = shown.reduce((best, s, i) => (s.text !== line.text || used.has(i) || (best >= 0 && Math.abs(shown[best].time - line.time) <= Math.abs(s.time - line.time)) ? best : i), -1);
+    if (at >= 0) used.add(at);
+    return { no, at, line };
+  });
+}
+/** What the AI is not sure of still counts when it hears the same by itself (`alone`) as among the lines around it (`among`): where that could be checked, its words were 0.05 s off then (17 lines), and 0.6 s when only the voice and the whole song agreed (5 lines). */
+export function agreedOn({ text, time, until }: Pick<Unsure, "text" | "time" | "until">, alone: Told["words"], among: Told["words"]): Told["words"] | null {
+  const starts = (words: Told["words"]) => { const letters = lettersAt(words); let at = 0; return piecesOf(text).map((p) => { const t = letters[at]; at += [...p.replace(/\s/g, "")].length; return t; }); };
+  const one = starts(alone), other = starts(among), n = one.length;
+  if (!n || [...one, ...other].some((t) => t === undefined)) return null;
+  const there = one.filter((t) => t > time - 0.6 && t < until + 0.3).length, apart = new Set(one.map((t) => Math.round(t * 20))).size;
+  return there >= n * 0.8 && apart >= n / 2 && middle(one.map((t, i) => Math.abs(t - other[i]))) <= SAME ? alone : null;
+}
+/** Every line that has no times for its words yet gets those it had by itself, or those it was written with. `move`: its start goes there too, as nobody put it in time for this recording. */
+export function withAlone(lines: Line[], told: Told[], shown: Line[], move = false): Line[] {
+  const out = [...shown];
+  for (const { no, at, line } of besides(lines, shown)) {
+    const is = out[at], alone = told[no]?.alone;
+    if (!is || is.words?.length) continue;
+    if (alone) {
+      const start = alone[0][1], time = move && Math.abs(start - is.time) < 1.2 && start > (out[at - 1]?.time ?? -1) + CLOSE && start < (out[at + 1]?.time ?? Infinity) - CLOSE ? start : is.time;
+      out[at] = { ...is, time, words: piecesAt(is.text, alone, time) };
+    }
+    else if (line.words?.length) out[at] = { ...is, words: line.words.map((w) => ({ ...w, at: Math.max(is.time, w.at + is.time - line.time) })) };
+  }
+  return out;
+}
+
+/** Whether people wrote these times for this very recording. */
+export const writtenFor = (lines: Line[], told: Told[]) => compared(lines, told, (t) => t).written;
 /** Lines beside what the AI told of them. `written`: people wrote the times for this very recording, all of them `off` by the same. */
 /** Lines are sung in the order they are written in: of those that were heard, the ones that fit that order best, and where they were known to be. A line that comes twice is easily heard in its other place. No line starts while the one before it has only begun, and two or three words far from their place tell nothing. */
 function inOrder(heard: { line: Line; at: number | null; sure: number; words: Told["words"] }[]): Set<unknown> {
@@ -139,9 +191,15 @@ export function placeLines(lines: Line[], told: Told[], snap: (time: number) => 
     if (out[i].heard) continue;
     const to = out.findIndex((l, n) => n > i && l.heard), before = out[i - 1], run = out.slice(i, to < 0 ? out.length : to), until = out[to]?.time;
     if (until === undefined) break;
-    if ((before?.time ?? -1) < until && run.some((l) => l.time >= until || l.time <= (before?.time ?? -1))) {
-      const end = before?.words?.at(-1)?.at ?? before?.time ?? 0, after = end < until - 0.3 * (run.length + 1) ? end : before?.time ?? 0, from = Math.max(after, until - 4 * (run.length + 1));
-      run.forEach((l, k) => { const time = from + ((until - from) * (k + 1)) / (run.length + 1), by = time - l.time; l.time = time; l.words = l.words?.map((w) => ({ ...w, at: w.at + by })); });
+    // only those that stand beyond a line that was heard are moved, to between the ones beside them that stand well (D147)
+    const first = before?.time ?? -1, well = run.map((l) => l.time > first && l.time < until);
+    for (let a = 0; a < run.length && first < until; a++) {
+      if (well[a]) continue;
+      let b = a; while (b + 1 < run.length && !well[b + 1]) b++;
+      const some = run.slice(a, b + 1), last = run[a - 1] ?? before, next = run[b + 1]?.time ?? until, end = last?.words?.at(-1)?.at ?? last?.time ?? 0;
+      const after = end < next - 0.3 * (some.length + 1) ? end : last?.time ?? 0, from = Math.max(after, next - 4 * (some.length + 1));
+      some.forEach((l, k) => { const time = from + ((next - from) * (k + 1)) / (some.length + 1), by = time - l.time; l.time = time; l.words = l.words?.map((w) => ({ ...w, at: w.at + by })); });
+      a = b;
     }
     i = to;
   }

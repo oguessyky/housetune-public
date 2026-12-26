@@ -99,8 +99,9 @@ is, and opens for the people you invited who can hear that song.
 **Edit lyrics** opens a page of its own for the words of a song. Press a line's time to hear it, type to put it right, and move
 it earlier or later. Lines that do not sound like what is written are marked **Check**, so you find them also in a language you
 do not read; Japanese and Chinese lines are written in Latin letters too. **Tap along** gives lines their times while the song
-plays, and **As one text** is where you paste words. Lines you leave alone keep their time. Words without times are put in time
-by the listening AI; without it they can only be read. A song with a video shows it beside its lines.
+plays, and **As one text** is where you paste words. Lines you leave alone keep their time. After you save,
+the listening AI listens to the lines you changed, so their words follow the singing again; that takes a minute or two. Words
+without times are put in time by it as well; without it they can only be read. A song with a video shows it beside its lines.
 
 People you invited can help: in a song's menu they press **Suggest better lyrics**, or **Something is wrong with the lyrics** to
 say what and at which part. You find both on **People**, with only the lines that differ, and nothing changes before you say yes.
@@ -129,7 +130,8 @@ you invite: they play your music, sing along, and ask for songs, and cannot chan
 
 On the **People** page:
 
-- **Make a link** and send it to someone. It works once, for 7 days, and they choose their own name and password with it.
+- **Make a link** and send it to someone. It works once, for 7 days, and they choose a username and a password with it.
+  Write who it is for: you see them by that name, and they never do. What they are called on their own side is theirs to change.
 - **Songs they ask for** wait there for you. Nothing is fetched until you press Get it.
 - **Remove** someone, and they are out within seconds. **New password** makes a link for someone who forgot theirs.
 - **Songs from YouTube too** decides whether they hear what you imported. It is off, because downloads are for personal use

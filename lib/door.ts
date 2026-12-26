@@ -23,7 +23,7 @@ const be = (...paths: string[]) => new RegExp(`^/api/(?:${paths.join("|")})$`);
 /** Opened by the browser itself, which cannot add a token. */
 const MEDIA = be(`songs/${ID}/(?:audio|video|cover|band|voice)`);
 const READS = be("songs", `songs/${ID}`, `songs/${ID}/(?:lyrics|rhythm|scenes|parts|second)`, `songs/${ID}/lyrics/(?:check|fix)`, "fixes", "songs/(?:any|next)", "artists", `artists/${SOME}`, "playlists", `playlists/${ID}`, "share/[\\w-]{10}", "plays", "me", "requests", "party");
-const SENDS: Record<string, RegExp> = { POST: be("plays", "share", "songs/some", "requests", `songs/${ID}/lyrics/fix`, "party"), PATCH: be("party"), DELETE: be("plays", "me", `requests/${ID}`, `fixes/${ID}`, "party", `party/${ID}`) };
+const SENDS: Record<string, RegExp> = { POST: be("plays", "share", "songs/some", "requests", `songs/${ID}/lyrics/fix`, "party"), PATCH: be("party", "me"), DELETE: be("plays", "me", `requests/${ID}`, `fixes/${ID}`, "party", `party/${ID}`) };
 /** All that a guest of a party may do: look for songs, and ask for them. */
 const GUESTS: Record<string, RegExp> = { GET: be("party/guest", "party/guest/songs"), POST: be("party/guest"), DELETE: be("party/guest", `party/guest/${ID}`) };
 /** Whether a browser opens this as a page: a wrong address, and nothing that is for scripts or for Next.js itself, however it is written. */
