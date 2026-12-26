@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.15",
+    "date": "2026-12-26",
+    "server": [
+      "A song whose words were only written down by listening takes them from its other version, when you have one with written words: a short one with a video, or a live one. What only this song sings stays as it was heard.",
+      "Add the other version later, or correct its lyrics, and the song is looked at again by itself."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.14",
     "date": "2026-12-26",
     "server": [

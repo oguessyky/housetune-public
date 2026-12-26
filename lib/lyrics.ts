@@ -12,11 +12,12 @@ export type FoundLyrics = { source: "own" | "file" | "lrclib" | "video" | "heard
 type Sources = { embedded: string | null; sidecar: string | null; online: boolean; fetch?: typeof fetch;
   heard?: (() => Promise<(Heard & By & { line?: number })[]>) | null; /** what a second listener heard; null when there was none yet */ again?: (() => Promise<Heard[] | null>) | null; sung?: (() => Promise<Stretch[] | null>) | null;
   /** What stands below its video, and its subtitles in the language that is sung. */ said?: (() => Promise<string | null>) | null; subtitles?: (() => Promise<Line[] | null>) | null;
-  /** What is drawn into its picture: for a song nobody has published the words of, or that has words of its own in a part. */ pictured?: (() => Promise<(Line & { parts?: string[] })[] | null>) | null };
+  /** What is drawn into its picture: for a song nobody has published the words of, or that has words of its own in a part. */ pictured?: (() => Promise<(Line & { parts?: string[] })[] | null>) | null;
+  /** What somebody wrote for other versions of the song that are here too (D152). */ versions?: (() => Promise<Line[][]>) | null };
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 17;
+export const FOUND_BY = 18;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const LASTING = 15;     // seconds of singing without a line, in all: then it may go on in another language (D142)
@@ -67,6 +68,18 @@ function bothHeard(heard: (Heard & { line?: number })[], clear: (Heard & { line?
     const its = heard.find((h) => h.at === l.time)?.line, rest = its === undefined ? [] : heard.filter((h) => h.line === its && h.at !== l.time);
     return !rest.length || rest.some((h) => shown.has(h.at));
   });
+}
+
+/** The lines of another version that are sung in this one, where most of them are: else it is another song of that name. None that was not understood is
+ *  kept, unless it stands between two that were and there is room for it. */
+function fromVersion(written: Line[][], heard: Heard[], length: number | null, sung: Stretch[] | null): Line[] {
+  let best: Line[] = [];
+  for (const its of written) {
+    const own = its.filter((l) => l.text), lines = once(align(own, heard, length, sung) ?? []), known = lines.filter((l) => l.words);
+    if (known.length < Math.max(4, own.length * 0.5) || known.length <= best.filter((l) => l.words).length) continue;
+    best = lines.filter((l, i) => l.words || (i > 0 && lines[i - 1].words && lines[i + 1]?.words && lines[i - 1].text !== l.text && lines[i + 1].time - l.time > piecesOf(l.text).length * 0.2));
+  }
+  return best;
 }
 
 /** The file first, then LRCLIB (D12), in time with the recording where what was heard in it tells how. Null
@@ -203,6 +216,16 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };
     if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };
+    const theirs = fromVersion(await from.versions?.() ?? [], heard, song.duration, sung);
+    if (theirs.length) {      // it says what was misheard; what only this version sings stays as it was heard
+      const spans = theirs.map((l) => [l.time - 0.5, (l.words?.at(-1)!.at ?? l.time + piecesOf(l.text).length * 0.3) + 0.5]), alone = heard.filter((h) => !spans.some(([a, b]) => h.at > a && h.at < b));
+      // a word or two right beside one of them belong to it: it was misheard there
+      const runs: Heard[][] = [];
+      for (const h of alone) { const run = runs.at(-1), last = run?.at(-1); if (last && h.at - last.at < 1.5 && !spans.some(([a]) => a > last.at && a <= h.at)) run!.push(h); else runs.push([h]); }
+      const own = new Set(runs.filter((r) => r.length > 2 || !spans.some(([a, b]) => r.at(-1)!.at > a - 1.5 && r[0].at < b + 0.7)).flat()), free = (h: Heard) => own.has(h);
+      const all = [...theirs, ...bothHeard(heard.filter(free), clear.filter(free), second)].sort((a, b) => a.time - b.time);
+      return { source: "heard", raw: toLrc(all), ...(unexplained(all, sung) >= LASTING && { gap: true as const }) };
+    }
     const sureOf = bothHeard(heard, clear, second), lacks = unexplained(sureOf, sung) >= LASTING && { gap: true as const };
     return size30(sureOf) ? { source: "heard", raw: toLrc(sureOf), ...lacks } : { source: "none", raw: null };
   } catch {

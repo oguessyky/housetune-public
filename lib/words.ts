@@ -24,6 +24,7 @@ import { givenBy } from "./described.ts";
 import { writtenIn, type Seen } from "./pictured.ts";
 import { ADMIN } from "./side.ts";
 import { getSong, storedSong, videoOf, type Song } from "./songs.ts";
+import { versionsOf } from "./versions.ts";
 
 type Words = (Heard & By & { line?: number })[];
 type Details = { id: string; root: Root; path: string; title: string; artist: string; album: string; duration: number | null; embedded_lyrics: string | null; own: string | null;
@@ -89,7 +90,7 @@ function lookFor(song: Details): Promise<void> {
 async function look(song: Details): Promise<void> {
   try {
     const heard = async (): Promise<Words> => { if (song.video_id) await captioned(song.id, song.video_id); return heardIn(song.id); };
-    const found = online() ? await findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again: () => heardAgain(song.id), sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id) }) : null;
+    const found = online() ? await findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again: () => heardAgain(song.id), sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id), versions: () => ofVersions(song) }) : null;
     // the listener's own shift stays only as long as the lyrics are the ones that were shifted
     if (found) await query(
       `insert into lyrics (song_id, source, raw, found_by, ears, unsure, gap) values ($1, $2, $3, $4, $5, $6, $7)
@@ -183,6 +184,22 @@ async function forThis(song: Details, raw: string): Promise<boolean> {
   if (givenBy(lines, await inPicture(song.id)) || givenBy(lines, await ownSubtitles(song))) return true;
   const heard = await heardIn(song.id);
   return !align(lines, heard, song.duration, await sungOf(song.id)) && !!asOne(lines, heard);
+}
+/** What somebody wrote for the other versions of a song that are here: the admin first, then whoever published it. */
+async function ofVersions(song: Details): Promise<Line[][]> {
+  const all = await query<{ id: string; title: string; artist: string }>(`select s.id, s.title, s.artist from songs s left join lyrics l on l.song_id = s.id where not s.missing and s.id <> $1
+     and (l.source in ('file', 'lrclib', 'video') and l.raw is not null or exists (select from own_lyrics o where o.song_id = s.id))`, [song.id]), these = versionsOf(song, all).map((s) => s.id);
+  if (!these.length) return [];
+  const rows = await query<{ raw: string }>("select coalesce(o.raw, l.raw) as raw from songs s left join lyrics l on l.song_id = s.id left join own_lyrics o on o.song_id = s.id where s.id = any($1)", [these]);
+  return rows.flatMap(({ raw }) => { const lines = parseLyrics(raw).timed?.filter((l) => l.text).map(({ time, text }) => ({ time, text })); return lines?.length ? [lines] : []; });
+}
+/** The words of a song are written now, so its versions whose words were only heard are looked at again. */
+async function tellVersions(song: Details): Promise<void> {
+  const all = await query<{ id: string; title: string; artist: string }>(`select s.id, s.title, s.artist from songs s join lyrics l on l.song_id = s.id where not s.missing and s.problem is null and s.id <> $1
+     and l.source in ('heard', 'none') and not exists (select from own_lyrics o where o.song_id = s.id)`, [song.id]), these = versionsOf(song, all).map((s) => s.id);
+  if (!these.length) return;
+  await query("update lyrics set found_by = 0 where song_id = any($1)", [these]); kept().looks.clear();
+  await query("update songs set listen = true where id = any($1)", [these]);
 }
 /** Has its video read, once. */
 async function readVideo(id: string, where: Where): Promise<"read" | "nothing" | "away"> {
@@ -330,6 +347,7 @@ async function hear(id: string, where: Where): Promise<boolean> {
     if ((await placeSong(id, now.raw, !!own?.raw && !!parseLyrics(own.raw).timed, told?.language ?? null, where, now.source === "video" || now.source === "own" || await forThis(song!, now.raw))) === "away") return false;
   } catch (e) { console.warn(`the lyrics of ${id} could not be placed:`, (e as Error).message.slice(0, 200)); }
   await query("update songs set listen = false where id = $1", [id]);
+  if (song && now?.raw && now.source !== "heard") await tellVersions(song);
   return true;
 }
 

@@ -148,7 +148,7 @@ what stands below it, where the singer may have written the lyrics, and its name
 
 **The listening AI** is a second part that hears each song once, finds when each word is sung, and parts the singer from the
 music. "Prepare all of them now" in Settings does it for every song. It runs on your own computer and sends nothing
-anywhere. Words that nobody has published are shown only when it heard the same twice; where it is not sure, there is a gap. When nobody has published the words of a song, it reads them in its video, where they are drawn into the picture.
+anywhere. Words that nobody has published are shown only when it heard the same twice; where it is not sure, there is a gap. When nobody has published the words of a song, it reads them in its video, where they are drawn into the picture, or takes them from another version of the song that you have.
 What is known of the lyrics is said over them for some seconds, once in a visit. Then a small round button stays in the corner: press it to read it again, or to put the words right.
 It also teaches itself: from songs with well-timed lyrics, and from every time you move a song's lyrics. To have it, set `EARS_KEY` and `COMPOSE_PROFILES=ears` in
 `.env`, as written there, and start Housetune again. It needs up to 1.5 GB of memory while it works. Five minutes after the
