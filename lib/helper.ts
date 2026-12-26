@@ -58,5 +58,9 @@ export const MOST_HELPERS = 3;
 export const helpersIn = (value: unknown): string[] => (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string").slice(0, MOST_HELPERS);
 /** With one more, or null when there are enough. */
 export const withHelper = (all: string[], at: string): string[] | null => (all.includes(at) ? all : all.length < MOST_HELPERS ? [...all, at] : null);
+/** Whether the server works as well while a computer helps (D151): yes, until somebody turns it off. */
+export const alongsideIn = (value: unknown): boolean => value !== false;
+export const alongside = async (): Promise<boolean> => alongsideIn((await query<{ value: unknown }>("select value from settings where name = 'server helps too'"))[0]?.value);
+export const keepAlongside = (on: boolean) => query("insert into settings (name, value) values ('server helps too', $1) on conflict (name) do update set value = $1", [JSON.stringify(on)]);
 export const helpers = async (): Promise<string[]> => helpersIn((await query<{ value: unknown }>("select value from settings where name = $1", [NAME]))[0]?.value);
 export const keepHelpers = (all: string[]) => (all.length ? query("insert into settings (name, value) values ($1, $2) on conflict (name) do update set value = $2", [NAME, JSON.stringify(all)]) : query("delete from settings where name = $1", [NAME]));

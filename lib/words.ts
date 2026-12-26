@@ -10,7 +10,7 @@ import { query } from "./db.ts";
 import { believed, ears, earsNow, EARS_PARTS, EARS_VERSION, hintFrom, listenTo, maybeIn, partsHeard, readIn, soundOf, withParts, type Where } from "./ears.ts";
 import { ROOTS, type Root } from "./folders.ts";
 import { certain, parseLyrics, type Line } from "./lrc.ts";
-import { helpers } from "./helper.ts";
+import { alongside, helpers } from "./helper.ts";
 import { byHand } from "./own-lyrics.ts";
 import { findOwnNames } from "./own-names.ts";
 import { readNames, soundsOf } from "./names.ts";
@@ -18,7 +18,7 @@ import { keepSung, makeParts, partOf, partsState, sungOf } from "./parts.ts";
 import { learnStarts, placeSong, placedAs } from "./placing.ts";
 import { PLACED_BY } from "./timing.ts";
 import { sungIn } from "./voice.ts";
-import { shareOut } from "./lanes.ts";
+import { fromTheBack, shareOut } from "./lanes.ts";
 import { FOUND_BY, findLyrics, type FoundLyrics } from "./lyrics.ts";
 import { givenBy } from "./described.ts";
 import { writtenIn, type Seen } from "./pictured.ts";
@@ -237,7 +237,7 @@ export async function listening(): Promise<Preparing> {
     query<Prepared>(`select id, title, artist from songs where ${WAITING} ${TURN} limit 50`, [k.next]),
     query<Prepared>(`select id, title, artist from songs join heard on heard.song_id = songs.id and by = 'ears' and version >= ${EARS_VERSION} where not listen and not missing and problem is null order by made_at desc limit 50`),
     query<Prepared>("select id, title, artist from songs where id = any($1)", [[...k.now.keys()]])]);
-  return { on: !!ears(), away: k.away, ...counts, now: now.flatMap((s) => { const is = k.now.get(s.id); return is ? [{ ...s, step: is.step }] : []; }), next, done, elsewhere: [...k.now.values()].some((is) => is.elsewhere) };
+  return { on: !!ears(), away: k.away, ...counts, now: now.flatMap((s) => { const is = k.now.get(s.id); return is ? [{ ...s, step: is.step, elsewhere: is.elsewhere }] : []; }), next, done, elsewhere: [...k.now.values()].some((is) => is.elsewhere) };
 }
 
 let back: ReturnType<typeof setTimeout> | undefined;
@@ -267,7 +267,9 @@ export async function listenAll(): Promise<void> {
       k.again = false;
       k.away = "away" === await shareOut<Where>({
         song: async (going) => (await query<{ id: string }>(`select id from songs where ${WAITING} and not (id = any($2)) ${TURN} limit 1`, [k.next, going]))[0]?.id ?? null,
-        place: async (going, out) => earsNow(await helpers(), going, out),          // for each song again: a PC may be turned on or off meanwhile
+        place: async (going, out) => earsNow(await helpers(), going, out, await alongside()),          // for each song again: a PC may be turned on or off meanwhile
+        instead: async (where, going, next) => (where.elsewhere || !going.length ? next
+          : fromTheBack((await query<{ id: string }>(`select id from songs where ${WAITING} and not (id = any($2)) ${TURN}`, [k.next, going])).map((s) => s.id), going, k.next)),
         work: async (id, where) => {
           k.away = false;
           try { const done = await hear(id, where); if (done) k.next = k.next.filter((n) => n !== id); return done; } finally { k.now.delete(id); }

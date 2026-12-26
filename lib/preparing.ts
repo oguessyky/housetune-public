@@ -3,9 +3,12 @@ export type Step = "part" | "hear" | "again" | "read" | "place";
 export type Prepared = { id: string; title: string; artist: string };
 /** `ready` of `total` are done, `waiting` were asked for, `left` have never been listened to. */
 export type Counts = { on: boolean; away: boolean; total: number; ready: number; waiting: number; left: number };
-export type Preparing = Counts & { /** One for each computer that works. */ now: (Prepared & { step: Step })[]; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
+export type Preparing = Counts & { /** One for each computer that works. */ now: (Prepared & { step: Step; elsewhere: boolean })[]; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
 
 export const doing = (step: Step) => ({ part: "taking the singer out", hear: "listening to the words", again: "listening once more, to be sure", read: "reading the words in its video", place: "putting the lyrics in time" })[step];
+
+/** Who does it, when the server and a computer that helps both work; else there is nothing to tell apart. */
+export const whoDoes = (now: { elsewhere: boolean }[], one: { elsewhere: boolean }): string => (now.some((n) => n.elsewhere !== one.elsewhere) ? (one.elsewhere ? ", on a computer that helps" : ", on this server") : "");
 
 export function stateOf({ away, total, ready, waiting }: Counts): string {
   if (!total) return "There are no songs yet.";

@@ -5,7 +5,7 @@ import { Fold } from "./Fold.tsx";
 import { ask, call } from "./kept.ts";
 
 type State = "ready" | "key" | "away";
-type Help = { key: string | null; helpers: { at: string; is: State }[]; most: number; tailnet: string | null };
+type Help = { key: string | null; helpers: { at: string; is: State }[]; most: number; alongside: boolean; tailnet: string | null };
 /** The page of the help that has the button for the helper, and the same steps with pictures. */
 const GET_IT = HELP + "helper/";
 const STATES: Record<State, string> = { ready: "Ready", key: "It has another key. On that computer delete the file key.txt beside the start file, open the start file again, and paste the key from step 3.", away: "Off, or not reachable. Docker Desktop and Tailscale have to run on it." };
@@ -74,6 +74,8 @@ export function Helper() {
       {help.helpers.map((h) => <div key={h.at} className="someone"><span className="min-w-0"><b className="block truncate">{h.at.replace(/^http:\/\//, "").replace(/:8000$/, "")}</b><span role="status" className="soft block text-sm">{STATES[h.is]}</span></span>
         <button className="quiet text-sm" disabled={busy} aria-label={`Remove ${h.at.replace(/^http:\/\//, "")}`} onClick={() => void turn("DELETE", { address: h.at })}>Remove</button></div>)}
       {help.helpers.length > 0 && <button className="quiet text-sm" disabled={busy} onClick={() => void turn("GET")}>{busy ? "Looking" : "Look again"}</button>}
+      {help.helpers.length > 0 && <label className="flex items-center gap-4 py-2"><span className="flex-1">This server prepares songs too<span className="soft block text-sm">Slower, and one at a time. The song you open is left to the faster computer. Off: this server rests while another one works.</span></span>
+        <input type="checkbox" className="onoff" role="switch" checked={help.alongside} disabled={busy} onChange={(e) => { setHelp({ ...help, alongside: e.target.checked }); void turn("PATCH", { alongside: e.target.checked }); }} /></label>}
       {help.helpers.length < help.most && <details className="named" open={!help.helpers.length || undefined}><summary>{help.helpers.length ? "Add another computer" : "How to set one up"}</summary>{steps}</details>}
       <p role="status" className="text-sm" style={{ color: "var(--lamp)" }}>{note}</p>
     </Fold>

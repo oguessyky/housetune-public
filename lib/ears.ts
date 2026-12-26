@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { Heard } from "./align.ts";
-import { asks, earsKey, through } from "./helper.ts";
+import { MOST_HELPERS, asks, earsKey, through } from "./helper.ts";
 import type { Line } from "./lrc.ts";
 import { seenIn, type Seen } from "./pictured.ts";
 import { ADMIN } from "./side.ts";
@@ -24,10 +24,10 @@ const places = () => (process.env.HOUSETUNE_EARS ?? "").split(",").map((p) => p.
 /** Whether there is a listening AI at all. */
 export const ears = () => ADMIN && places().length > 0 && !!earsKey();
 /** The one to ask now: the first of them that is on and has nothing to do. `helpers`, the computers from Settings, stand before the server's own, which keeps its strength while
- *  another one works (D108). `going` work on a song of ours already, and `out` just went away. */
-export async function earsNow(helpers: string[] = [], going: string[] = [], out: string[] = []): Promise<Where | null> {
+ *  another one works (D108), or works `alongside` (D151): then too no more songs go at once than there can be helpers, as each is held in memory. `going` work on a song of ours already, and `out` just went away. */
+export async function earsNow(helpers: string[] = [], going: string[] = [], out: string[] = [], alongside = false): Promise<Where | null> {
   const known = [...new Set([...helpers, ...places()])], own = places().at(-1), key = earsKey();
-  const all = known.filter((at) => !going.includes(at) && !out.includes(at) && !(at === own && going.length));
+  const all = known.filter((at) => !going.includes(at) && !out.includes(at) && !(at === own && going.length && (!alongside || going.length >= MOST_HELPERS)));
   if (!key) return null;
   // all are asked at once, so one that is off costs no time when another is there
   const free = all.map((at) => asks(new URL("/health", at), {}).then((r) => r?.status === 200 && !(JSON.parse(r.body) as { busy?: boolean }).busy).catch(() => false));

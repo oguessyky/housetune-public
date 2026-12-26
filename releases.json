@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.14",
+    "date": "2026-12-26",
+    "server": [
+      "This server prepares songs too while a computer helps, so a big collection is done sooner. It does one song at a time, from the end of the queue, and leaves the song you open to the faster computer.",
+      "If the server gets too warm or slow, turn that off in Settings, under A computer that helps. While both work, Preparing songs says which song is done where."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.13",
     "date": "2026-12-26",
     "server": [

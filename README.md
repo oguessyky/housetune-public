@@ -155,7 +155,8 @@ last song it gives that back, and takes about 20 MB until something new comes in
 
 **On another computer.** A PC or Mac that is faster than your server can do this work. It needs Docker Desktop, Tailscale, and the Housetune
 helper from [its help page](https://oguessyky.github.io/housetune-public/helper/), which downloads about 800 MB once and is started with a double click.
-Then type its address in **Settings**, under **A computer that helps**. It is asked first; when it is off or busy, the server does the work itself. Up to three can share the songs.
+Then type its address in **Settings**, under **A computer that helps**. It is asked first; when it is off, the server does the work itself. Up to three can share the songs.
+The server prepares songs too while they work, slower and from the end of the queue. A switch at the same place turns that off.
 What is sent between the two is encrypted by Tailscale.
 
 Lyrics that still come early or late are moved with the clock on Now playing.

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doing, looksAgain, shortly, stateOf, type Prepared, type Preparing as Listening } from "../lib/preparing.ts";
+import { doing, looksAgain, shortly, stateOf, whoDoes, type Prepared, type Preparing as Listening } from "../lib/preparing.ts";
 import { Fold } from "./Fold.tsx";
 import { ask } from "./kept.ts";
 
@@ -25,7 +25,7 @@ function Progress({ of }: { of: Listening }) {
     <div className="progress">
       <p role="status">{stateOf(of)}</p>
       {total > 0 && ready < total && <progress max={total} value={ready} aria-label="Songs that are ready" />}
-      {now.map((s) => <p key={s.id} className="soft text-sm"><b>{s.title}</b>: {doing(s.step)}</p>)}
+      {now.map((s) => <p key={s.id} className="soft text-sm"><b>{s.title}</b>: {doing(s.step)}{whoDoes(now, s)}</p>)}
       {list("Waiting", wait, waiting - (next.length - wait.length))}
       {list("Ready", done, ready)}
     </div>

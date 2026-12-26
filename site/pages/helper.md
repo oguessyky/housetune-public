@@ -2,7 +2,7 @@ title: A computer that helps
 about: Your PC or Mac prepares the songs faster than the NAS
 description: How to let a Windows PC or a Mac prepare songs for lyrics and karaoke, so that the NAS does not have to.
 
-Each song is prepared once: an AI hears when every word is sung, and takes the singer out for karaoke. The NAS does this by itself, slowly. A Windows PC or a Mac does it faster. When that computer is off, the NAS goes on by itself. Up to three computers can help at the same time: each prepares a song of its own.
+Each song is prepared once: an AI hears when every word is sung, and takes the singer out for karaoke. The NAS does this by itself, slowly. A Windows PC or a Mac does it faster. When that computer is off, the NAS goes on by itself. Up to three computers can help at the same time: each prepares a song of its own. The NAS works along with them, unless you turn that off.
 
 {{download helper}}
 
@@ -29,6 +29,10 @@ From then on it starts together with Docker Desktop. Only your own Tailscale dev
 ## Another computer
 
 Do the same four steps on it. In Settings they are under **Add another computer**. The key is the same for all of them.
+
+## Let the NAS work too
+
+While a computer helps, the NAS prepares songs as well: slower, one at a time, and from the end of the queue, so a big collection is done sooner. The song you open is left to the faster computer. If the NAS gets too warm or slow, turn off **This server prepares songs too** in Settings, under **A computer that helps**. Then it rests while the other one works.
 
 ## To stop it for good
 
