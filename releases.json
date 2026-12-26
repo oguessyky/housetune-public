@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.16",
+    "date": "2026-12-26",
+    "server": [
+      "Fewer lyrics are missing in songs whose words were only written down by listening. A line that was heard twice in nearly the same way is shown whole, with its first word, and long lines are cut where the singer rests.",
+      "The note about the lyrics is now a small ! in the corner. Move the mouse over it, or tap it on a phone, and it opens; then it goes back, so it never lies over the lyrics by itself."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.15",
     "date": "2026-12-26",
     "server": [

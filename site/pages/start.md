@@ -36,9 +36,9 @@ A song that has a video shows it beside its lines, so you can compare them while
 
 Nothing changes for anybody until you press **Save**.
 
-## The small round button beside the lyrics
+## The small ! in the corner of the lyrics
 
-It is there when Housetune has something to say about the words, such as that they were written down by listening and some may be wrong. The first time it says so for a few seconds by itself. Press the button to read it again, and to put the words right.
+It is there when Housetune has something to say about the words, such as that they were written down by listening and some may be wrong. Move the mouse over it, or tap it on a phone, and it opens: there you read what it is, and can put the words right. It closes by itself, so it never lies over the lyrics.
 
 ## Let the people you invited help
 

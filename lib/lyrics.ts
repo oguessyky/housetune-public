@@ -1,4 +1,4 @@
-import { asOne, agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, type By, type Heard, type Stretch } from "./align.ts";
+import { asOne, agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, weighed, type By, type Heard, type Stretch } from "./align.ts";
 import { everyLine, lyricsIn, mended, notTold, spelled, whereShown, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 import { inSimple } from "./simple.ts";
@@ -17,7 +17,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 18;
+export const FOUND_BY = 19;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const LASTING = 15;     // seconds of singing without a line, in all: then it may go on in another language (D142)
@@ -58,9 +58,11 @@ function holesIn(lines: Line[], sung: Stretch[] | null, all = false): { part: St
 /** How many seconds that is. */
 export const unexplained = (lines: Line[], sung: Stretch[] | null, all = false): number => holesIn(lines, sung, all).reduce((n, h) => n + h.free, 0);
 
-/** What two listeners heard, as lines. A word or two inside of one that were hardly heard belong to it, for without them it is cut in pieces; and one word that is left of a longer line says nothing (D141). */
-function bothHeard(heard: (Heard & { line?: number })[], clear: (Heard & { line?: number })[], second: Heard[]): Line[] {
-  const is = new Set(clear), whole = heard.filter((h, i) => is.has(h) || (h.line !== undefined && [-1, 1].every((way) => [1, 2].some((n) => { const o = heard[i + n * way]; return o && o.line === h.line && is.has(o); }))));
+/** What two listeners heard, as lines. A word or two inside of one that were hardly heard belong to it, for without them it is cut in pieces, and so does one at its end that both wrote the same way (D153);
+ *  and one word that is left of a longer line says nothing (D141). */
+function bothHeard(heard: (Heard & { line?: number; both?: true })[], clear: (Heard & { line?: number })[], second: Heard[]): Line[] {
+  const is = new Set(clear), beside = (h: Heard & { line?: number }, i: number) => [-1, 1].filter((way) => [1, 2].some((n) => { const o = heard[i + n * way]; return o && o.line === h.line && is.has(o); })).length;
+  const whole = heard.filter((h, i) => is.has(h) || (h.line !== undefined && beside(h, i) >= (h.both ? 1 : 2)));
   const lines = linesOf(whole).filter(agreed(whole, second)), last = (l: Line) => l.words!.at(-1)!.at;
   const all = [...lines, ...linesOf(clear).filter(agreed(clear, second)).filter((l) => !lines.some((o) => o.time <= last(l) && last(o) >= l.time))].sort((a, b) => a.time - b.time), shown = new Set(all.flatMap((l) => l.words!.map((w) => w.at)));
   return all.filter((l) => {
@@ -216,17 +218,18 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };
     if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };
-    const theirs = fromVersion(await from.versions?.() ?? [], heard, song.duration, sung);
+    const [told, says] = weighed(heard, second), sureIn = told.filter((h) => (h.p ?? 1) >= 0.4);
+    const theirs = fromVersion(await from.versions?.() ?? [], told, song.duration, sung);
     if (theirs.length) {      // it says what was misheard; what only this version sings stays as it was heard
-      const spans = theirs.map((l) => [l.time - 0.5, (l.words?.at(-1)!.at ?? l.time + piecesOf(l.text).length * 0.3) + 0.5]), alone = heard.filter((h) => !spans.some(([a, b]) => h.at > a && h.at < b));
+      const spans = theirs.map((l) => [l.time - 0.5, (l.words?.at(-1)!.at ?? l.time + piecesOf(l.text).length * 0.3) + 0.5]), alone = told.filter((h) => !spans.some(([a, b]) => h.at > a && h.at < b));
       // a word or two right beside one of them belong to it: it was misheard there
       const runs: Heard[][] = [];
       for (const h of alone) { const run = runs.at(-1), last = run?.at(-1); if (last && h.at - last.at < 1.5 && !spans.some(([a]) => a > last.at && a <= h.at)) run!.push(h); else runs.push([h]); }
       const own = new Set(runs.filter((r) => r.length > 2 || !spans.some(([a, b]) => r.at(-1)!.at > a - 1.5 && r[0].at < b + 0.7)).flat()), free = (h: Heard) => own.has(h);
-      const all = [...theirs, ...bothHeard(heard.filter(free), clear.filter(free), second)].sort((a, b) => a.time - b.time);
+      const all = [...theirs, ...bothHeard(told.filter(free), sureIn.filter(free), says)].sort((a, b) => a.time - b.time);
       return { source: "heard", raw: toLrc(all), ...(unexplained(all, sung) >= LASTING && { gap: true as const }) };
     }
-    const sureOf = bothHeard(heard, clear, second), lacks = unexplained(sureOf, sung) >= LASTING && { gap: true as const };
+    const sureOf = bothHeard(told, sureIn, says), lacks = unexplained(sureOf, sung) >= LASTING && { gap: true as const };
     return size30(sureOf) ? { source: "heard", raw: toLrc(sureOf), ...lacks } : { source: "none", raw: null };
   } catch {
     return null;

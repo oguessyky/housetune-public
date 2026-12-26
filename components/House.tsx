@@ -201,7 +201,7 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
   /** Nothing to read, and no video or fluid to see: on a phone the cover is the picture then (D100). With a subtitle there is room for both. */
   const bare = here && !next && !!song && !showFilm && behind === "cover" && (low ? reads : words || karaoke ? !!lyrics && !reads : true);
   /** With a mouse the picture is a large play button; what stands on it has its own use. On a phone only the button at the bottom is one (D102). */
-  const onPress = (e: React.MouseEvent) => { if (!song || matchMedia(FINGERS).matches || (e.target as HTMLElement).closest("button, a, input, label, .tools, .note")) return;
+  const onPress = (e: React.MouseEvent) => { if (!song || matchMedia(FINGERS).matches || (e.target as HTMLElement).closest("button, a, input, label, .tools, .note, .aside")) return;
     setPressed((p) => ({ n: (p?.n ?? 0) + 1, plays: !playing })); void toggle(); };
   const theme = themeOf(lit, tone), other: ThemeName = theme === "dark" ? "light" : "dark", times = timesOf(tone);
   const isAt = (to: string) => (to === "/" ? here : path === to || path.startsWith(`${to}/`));

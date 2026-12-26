@@ -28,17 +28,21 @@ const earsOf = (heard: Heard[], keyed: (text: string) => string) => heard.flatMa
   return signs.map((s, n) => ({ at: h.at + n * 0.1, key: keyed(s) }));
 }).filter((h) => h.key).slice(0, 5000);
 
-function likeness(a: string, b: string): number {
-  if (a === b) return isHan(a) ? 0.8 : a.length < 3 ? 0.4 : 1;      // "the" and "I" are in every song
-  if (isHan(a) && isHan(b)) return a.length > 1 && a.slice(1) === b.slice(1) ? 0.6 : 0;
-  if (Math.min(a.length, b.length) < 4 || isHan(a) || isHan(b)) return 0;
+/** How much two words are written the same, letter by letter. */
+function spelledAlike(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
     for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + Number(a[i - 1] !== b[j - 1]));
     row = next;
   }
-  const like = 1 - row[b.length] / Math.max(a.length, b.length);
+  return 1 - row[b.length] / Math.max(a.length, b.length, 1);
+}
+function likeness(a: string, b: string): number {
+  if (a === b) return isHan(a) ? 0.8 : a.length < 3 ? 0.4 : 1;      // "the" and "I" are in every song
+  if (isHan(a) && isHan(b)) return a.length > 1 && a.slice(1) === b.slice(1) ? 0.6 : 0;
+  if (Math.min(a.length, b.length) < 4 || isHan(a) || isHan(b)) return 0;
+  const like = spelledAlike(a, b);
   return like >= 0.6 ? like : 0;
 }
 
@@ -330,6 +334,40 @@ export function agreed(one: Heard[], other: Heard[]): (line: Line) => boolean {
     return its.filter((h) => h.ok).length >= Math.max(1, its.length * AGREED) && its.reduce((sum, h) => sum + h.p, 0) >= its.length * CLEAR;
   };
 }
+const SAME = 0.7, SURER = 0.1, FEW = 3;        // how much of a line's letters are the same before it is the same singing; how much surer the other has to be of a word; words that are weighed at once
+/** `both`: the two listeners wrote the same word there. */
+type Told = Heard & By & { line?: number; both?: true };
+/**
+ * What two listeners heard of a line, as one (D153). They often part the same sounds into other words ("a song defying", "a signifying"): then the one who is surer says which, and the line counts
+ * for both. Gives what is to be shown, and what the second one says of it.
+ */
+export function weighed(one: Told[], two: Heard[]): [Told[], Heard[]] {
+  const lines: Told[][] = [];
+  for (const h of one) { const last = lines.at(-1), was = last?.at(-1); if (was && h.line !== undefined && was.line === h.line && h.at - was.at < 2.5) last!.push(h); else lines.push([h]); }
+  const out: Told[] = [], other = [...two], sure = (l: Heard[]) => l.reduce((n, h) => n + (h.p ?? 1), 0) / Math.max(1, l.length);
+  for (const its of lines) {
+    const from = its[0].at - 0.7, to = its.at(-1)!.at + 0.7, theirs = two.filter((h) => h.at >= from && h.at <= to), n = its.length, m = theirs.length;
+    if (its.some((h) => h.by || isHan(key(h.text))) || !m) { out.push(...its); continue; }
+    const best = Array.from({ length: n + 1 }, () => new Float32Array(m + 1)), like = (i: number, j: number) => (Math.abs(its[i].at - theirs[j].at) < 1 ? likeness(key(its[i].text), key(theirs[j].text)) : 0);
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) { const is = like(i, j); best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], is ? is + best[i + 1][j + 1] : 0); }
+    const told: Told[] = [], pick = (a: Told[], b: Heard[]) => told.push(...(a.length && b.length && a.length <= FEW && b.length <= FEW && sure(b) > sure(a) + SURER ? b.map((h) => ({ ...h, line: its[0].line })) : a));
+    let a: Told[] = [], b: Heard[] = [], met = 0;
+    for (let i = 0, j = 0; i < n || j < m;) {
+      const is = i < n && j < m ? like(i, j) : 0;
+      if (is && best[i][j] === Math.fround(is + best[i + 1][j + 1])) {
+        pick(a, b); a = []; b = []; met++;
+        if (key(its[i].text) === key(theirs[j].text)) told.push({ ...its[i], p: Math.max(its[i].p ?? 1, theirs[j].p ?? 1), both: true }); else pick([its[i]], [theirs[j]]);
+        i++; j++;
+      } else if (j === m || (i < n && best[i][j] === best[i + 1][j])) a.push(its[i++]); else b.push(theirs[j++]);
+    }
+    pick(a, b);
+    const letters = (l: Heard[]) => l.map((h) => key(h.text)).join("");
+    if (!met || letters(its).length < 8 || spelledAlike(letters(its), letters(theirs)) < SAME) { out.push(...(met ? its.map((h) => told.find((t) => t.both && t.at === h.at) ?? h) : its)); continue; }
+    out.push(...told); other.push(...told);
+  }
+  return [out, other.sort((a, b) => a.at - b.at)];
+}
+
 /** The lines, and between them what was heard where this version sings words of its own. A line that was only guessed to be
  *  there stays when what was heard could be it, and makes room when far more was sung. Only for a song whose singer was
  *  heard alone, which is when `sung` is known: with the music around, too much is heard that nobody sings. `again` is what a second
@@ -356,16 +394,23 @@ export function filled(lines: Line[], heard: (Heard & By & { line?: number })[],
   return out.length ? out : between(-1, Infinity, 0);
 }
 
+const WIDEST = 10;        // words in a line
+/** A long line in pieces: cut where a sentence ends or the singer rests, and near its middle when there is nothing of that. Signs come without either, so of those ten are taken at a time. */
+function parted<T extends Heard>(run: T[]): T[][] {
+  if (run.length <= WIDEST) return [run];
+  if (run.some((h) => isHan(key(h.text)))) return [run.slice(0, WIDEST), ...parted(run.slice(WIDEST))];
+  let cut = 0, most = -Infinity;
+  for (let i = 2; i <= run.length - 2; i++) {
+    const good = (/[,.;:!?，。、！？]["”’)]?$/u.test(run[i - 1].text) ? 1 : 0) + Math.min(1.5, run[i].at - run[i - 1].at) - Math.abs(i / run.length - 0.5);
+    if (good > most) { most = good; cut = i; }
+  }
+  return [...parted(run.slice(0, cut)), ...parted(run.slice(cut))];
+}
 /** What was heard, as lines of their own, for a song nobody has written down. */
 export function linesOf(heard: (Heard & { line?: number })[]): Line[] {
-  const lines: Line[] = [];
-  let was: number | undefined, count = 0;
-  for (const h of heard) {
-    const joined = isHan(h.text) ? "" : " ", last = lines.at(-1), gap = last ? h.at - last.words!.at(-1)!.at : Infinity;
-    if (last && h.line === was && gap < 2.5 && count < 10) { last.words!.push({ text: h.text, at: h.at }); last.text += joined + h.text; count++; }
-    else { lines.push({ time: h.at, text: h.text, words: [{ text: h.text, at: h.at }] }); count = 1; }
-    was = h.line;
-  }
+  const runs: (Heard & { line?: number })[][] = [];
+  for (const h of heard) { const run = runs.at(-1), last = run?.at(-1); if (last && h.line === last.line && h.at - last.at < 2.5) run!.push(h); else runs.push([h]); }
+  const lines = runs.flatMap(parted).map((run): Line => ({ time: run[0].at, text: run.map((h) => h.text).reduce((all, t) => all + (isHan(t) ? "" : " ") + t), words: run.map(({ text, at }) => ({ text, at })) }));
   // a word or two that stood alone go with the line beside them
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i], size = (x?: Line) => x?.words!.length ?? 99, near = (a?: Line, b?: Line) => !!a && !!b && b.time - a.words!.at(-1)!.at < 1.5 && size(a) + size(b) <= 13;
