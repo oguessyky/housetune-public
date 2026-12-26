@@ -1,7 +1,7 @@
-import { asOne, agreed, align, filled, linesOf, once, roughly, sungOf, timePlain, toLrc, weighed, type By, type Heard, type Stretch } from "./align.ts";
-import { everyLine, lyricsIn, mended, notTold, spelled, whereShown, withMissing } from "./described.ts";
+import { asOne, agreed, align, filled, heardAs, linesOf, once, roughly, sungOf, timePlain, toLrc, weighed, type By, type Heard, type Stretch } from "./align.ts";
+import { everyLine, lyricsIn, mended, notTold, spelled, timesShown, typedFor, whereShown, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
-import { inSimple } from "./simple.ts";
+import { inSimple, isSimple } from "./simple.ts";
 import { piecesOf } from "./singing.ts";
 
 export type SongDetails = { title: string; artist: string; album: string; duration: number | null };
@@ -17,9 +17,10 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 19;
+export const FOUND_BY = 20;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
+const ALIKE = 0.03;     // two versions that have as many of the words that were heard, but for this part, fit alike
 const LASTING = 15;     // seconds of singing without a line, in all: then it may go on in another language (D142)
 const MOST_SEARCHES = 14, LIBRARY = "https://lrclib.net/api";
 const NOISE = /\b(official|music video|lyrics?( video)?|audio|video|mv|m\/v|visuali[sz]er|hd|hq|4k|full( ver(sion)?)?|live( at .*)?|concert|best|performance|ost|soundtrack|(ep|episode|ver(sion)?)\.?\s*\d+(\.\d+)*|(feat|ft)\.? .*)(?=\W|$)/gi;
@@ -42,6 +43,9 @@ export function namesIn(title: string): string[] {
   const names = [...quoted, ...inBrackets(title), ...rest].map((n) => n.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, "")).filter((n) => fold(n).length > 1 && !(LABEL.test(n) && title.includes(`【${n}】`)));
   return [...new Map(names.map((n) => [fold(n), n])).values()].slice(0, 5);
 }
+
+/** How many of the words that were heard stand in these lines, in their order. */
+const wordsIn = (lines: Line[], heard: Heard[]) => { const text = lines.map((l) => l.text).join(" "); return Math.round(heardAs(text, heard) * piecesOf(text).length); };
 
 /** Where someone sings between lines that were understood, for more than a line or two. `all`: a line counts that was not understood, too. */
 function holesIn(lines: Line[], sung: Stretch[] | null, all = false): { part: Stretch; free: number }[] {
@@ -110,9 +114,11 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     const fit = (entry: Entry, ears: Heard[], piece = false) => {
       const timed = text(entry.syncedLyrics) && parseLyrics(entry.syncedLyrics!).timed;
       const lines = timed && align(timed, ears, song.duration, sung, piece ? "some" : null), known = lines ? lines.filter((l) => l.words) : [];
-      return lines && known.length ? { entry, lines, sure: known.length / timed.filter((l) => l.text).length, count: known.length, from: known[0].time, to: known.at(-1)!.words!.at(-1)!.at } : null;
+      return lines && known.length ? { entry, lines, sure: known.length / timed.filter((l) => l.text).length, count: known.length, words: wordsIn(known, ears), from: known[0].time, to: known.at(-1)!.words!.at(-1)!.at } : null;
     };
     type Fit = NonNullable<ReturnType<typeof fit>>;
+    const simple = isSimple(song.title), asNamed = (f: Fit) => isSimple(f.entry.syncedLyrics ?? "") === simple;
+    const better = (a: Fit, b: Fit) => (Math.abs(a.words - b.words) > Math.max(a.words, b.words) * ALIKE ? a.words > b.words : a.count !== b.count ? a.count > b.count : asNamed(a) && !asNamed(b));
 
     // under a video's title it is not known by that name, so it is searched for by the names in it
     const names = namesIn(song.title), artist = song.artist.split(/[,(&、]| - Topic/)[0].trim(), entries: Entry[] = exact ? [exact] : [], seen = new Set(entries.map((e) => e.syncedLyrics ?? e.plainLyrics));
@@ -129,11 +135,11 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       }
       return true;
     };
-    /** The entry with the most lines that were heard; it stops looking once one fits well. */
+    /** The entry with the most of the words that were heard, however its lines are cut (D157); it stops looking once one fits well. Of those that fit alike the one with the most lines, and then one that is written the way the song's name is. */
     const best = async (ears: Heard[], piece = false): Promise<Fit | null> => {
       let found: Fit | null = null;
       for (let n = 0; ;) {
-        for (; n < entries.length; n++) { const f = fit(entries[n], ears, piece); if (f && f.count > (found?.count ?? 0)) found = f; }
+        for (; n < entries.length; n++) { const f = fit(entries[n], ears, piece); if (f && (!found || better(f, found))) found = f; }
         if ((found && (piece ? found.count >= PART.lines + 2 : found.sure >= 0.4)) || !(await search())) return found;
       }
     };
@@ -160,10 +166,10 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     // words that someone wrote for this very recording are better, when more of them is sung in it, or as much and none of their lines is lost
     const size = (lines: Line[]) => lines.reduce((n, l) => n + piecesOf(l.text).length, 0), much = (lines: Line[]) => size(lines.filter((l) => l.words));
     const [said, subtitles] = heard.length ? await Promise.all([from.said?.() ?? null, from.subtitles?.() ?? null]) : [null, null];
-    let own: Line[] | null = null, forIt = false;
+    let own: Line[] | null = null, typed: Line[] | null = null, forIt = false, had: Set<Line> | undefined;
     for (const written of [subtitles, ...lyricsIn(said ?? "").map((t) => roughly(t, heard))]) {
       const lines = written && align(written, heard, song.duration, sung), than = own ?? found?.lines ?? [], all = lines && everyLine(written, lines, sung);
-      if (all && (much(lines) > much(than) * 1.1 || (much(lines) >= much(than) * 0.9 && size(all) > size(than) * 1.1))) { own = all; forIt = written === subtitles; }
+      if (all && (much(lines) > much(than) * 1.1 || (much(lines) >= much(than) * 0.9 && size(all) > size(than) * 1.1))) { own = all; typed = written; forIt = written === subtitles; }
     }
     // line by line it lost many of them, but they were written for a recording as long, and those that were heard stand where the whole of it puts them: then none is left out (D149)
     const all = !own && found && song.duration && Math.abs((found.entry.duration ?? 0) - song.duration) <= 4 ? parseLyrics(found.entry.syncedLyrics!).timed! : null, many = (l: Line[]) => l.filter((x) => x.text).length;
@@ -178,18 +184,31 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     }
     // what stands in its picture was written for this very recording. It goes before the published words where it explains a part that those do not, and the rest just as well
     // it is shown while it is sung: what stands there while only the band plays is a title, a greeting or an advert (D129)
+    // one sign alone that was drawn, which nobody was heard to sing or with nothing sung near it, is an ornament or a countdown (D157). It is left out at the end, for a picture full of them is no lyrics
+    const without = (lines: Line[], known: Line[] = []) => lines.filter((l) => l.words || !/^\P{L}*\p{Script=Han}\P{L}*$/u.test(l.text) || known.some((k) => k.text === l.text)
+      || (heard.some((h) => Math.abs(h.at - l.time) < 3 && inSimple(h.text).includes(inSimple(l.text).replace(/\P{L}/gu, ""))) && lines.some((o) => o !== l && o.text && Math.abs(o.time - l.time) < 8)));
     const near = (at: number) => !sung || sung.some(([a, b]) => Math.min(b, at + 5) - Math.max(a, at - 1) > 0.5);
     const film = heard.length ? await from.pictured?.() ?? null : null;
-    const onFilm = (film && spelled(film, heard))?.filter((l) => near(l.time)).map(({ parts, ...l }, i, all): Line => (parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l)) ?? null;
+    const stood = new Map<Line, string>(), onFilm = (film && spelled(film, heard))?.filter((l) => near(l.time)).map(({ parts, ...l }, i, all): Line => {
+      const line = parts ? { ...l, text: sungOf(parts, l.time, Math.min(all[i + 1]?.time ?? Infinity, l.time + 8), heard).join(" ") } : l;
+      stood.set(line, l.text);
+      return line;
+    }) ?? null;
     const drawn = onFilm && notTold(onFilm, align(onFilm, heard, song.duration, sung), heard, sung), sure = drawn && align(drawn, heard, song.duration, sung), its = sure ? sure.filter((l) => l.words) : [];
+    if (own && typed && !forIt && drawn && typedFor(own, drawn, holesIn(own, sung).map((h) => h.part))) {      // its makers typed these words, and the picture says when each is sung (D155)
+      const { lines, shown, had: its } = timesShown(typed, drawn, stood), again = align(lines, heard, song.duration, sung);
+      forIt = true; had = its;
+      if (again) own = whereShown(everyLine(lines, again, sung), shown);
+    }
     const than = own ?? found?.lines ?? null, missing = than ? unexplained(than, sung, forIt) : 0;      // subtitles are written for this video and say when: a line of theirs that nobody understood is no gap (D150)
     let gap = missing > 0;
-    if (than && gap && drawn && sure && its.length >= drawn.length * 0.6 && much(sure) >= much(than) * 0.9) {
-      const all = whereShown(everyLine(drawn, sure, sung), drawn);
-      if (unexplained(all, sung, true) < missing / 2) { own = all; gap = false; }
+    if (than && gap && !had && drawn && sure && its.length >= drawn.length * 0.6) {
+      const all = whereShown(everyLine(drawn, sure, sung), drawn), open = unexplained(all, sung, true);
+      // it explains that part and the rest as well, or simply has more of all that is heard (D157)
+      if (much(sure) >= much(than) * 0.9 && open < missing / 2 || open <= missing && wordsIn(its, heard) > wordsIn(than.filter((l) => l.words), heard) * (1 + ALIKE)) { own = without(all); gap = false; }
     }
     // or it fills only what is lacking, where the singer is hardly understood
-    const full = than && gap && drawn ? mended(than, drawn, holesIn(than, sung).map((h) => h.part)) : null;
+    const full = than && gap && drawn ? mended(than, drawn, holesIn(than, sung).map((h) => h.part), had) : null;
     if (full) gap = false;
     // what nobody wrote down is only shown when two listeners heard the same
     const other = heard.length && from.again ? await from.again() : undefined, second = other === undefined ? heard : [...(other ?? []), ...heard.filter((h) => h.by)];
@@ -197,7 +216,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       const lines = once(known), all = filled(lines, heard, sung, second), unsure = other === null && toLrc(filled(lines, heard, sung)) !== toLrc(all);
       return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }), ...(gap && { gap: true as const }) };
     };
-    if (full) return whole(own ? "video" : "lrclib", full);
+    if (full) return whole(own ? "video" : "lrclib", without(full, than!));
     if (own) return whole("video", await others(own));
     if (found) return whole("lrclib", await others(subtitles ? withMissing(found.lines, subtitles, sung) : found.lines));
 
@@ -214,7 +233,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
       return { source: "lrclib", raw: placed ? toLrc(placed) : words };
     }
     // a picture has signs and titles too: it is only believed when most of what it says is sung, and enough of it
-    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) { const all = whereShown(everyLine(drawn, sure, sung), drawn); gap = unexplained(all, sung) >= LASTING; return whole("video", all); }
+    if (drawn && sure && its.length >= 4 && much(sure) >= size(drawn) * 0.4) { const all = without(whereShown(everyLine(drawn, sure, sung), drawn)); gap = unexplained(all, sung) >= LASTING; return whole("video", all); }
     const clear = heard.filter((h) => (h.p ?? 1) >= 0.4), size30 = (l: Line[]) => l.reduce((n, x) => n + x.words!.length, 0) >= 30;
     if (clear.length < 30) return { source: "none", raw: null };
     if (!other) return { source: "heard", raw: toLrc(linesOf(clear)), ...(other === null && { unsure: true as const }) };

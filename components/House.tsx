@@ -107,7 +107,7 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
   }, [forget, changed]);
   const left = useRef("/music");                                    // the page that was open before Now playing
   useEffect(() => { if (!here) left.current = path; }, [here, path]);
-  const flipNow = useCallback(() => go(here ? left.current : "/"), [go, here]);
+  const flipNow = useCallback(() => { if (!full) go(here ? left.current : "/"); }, [full, go, here]);      // the full screen shows no page to go back to (D156)
   useEffect(() => { if (version) void refresh(); }, [version, refresh]);
 
   useEffect(() => {
@@ -124,11 +124,16 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
   const sing = player.setKaraoke;
   useEffect(() => { sing(karaoke); }, [karaoke, sing]);
 
+  const leaveFull = useCallback(() => { if (document.fullscreenElement) void document.exitFullscreen(); setFull(false); }, []), wasHere = useRef(false);
+  useEffect(() => {      // a link to another page leaves the full screen, which would hide that page
+    if (full && !here && wasHere.current) leaveFull();
+    wasHere.current = full && here;
+  }, [full, here, leaveFull]);
   const toggleFull = useCallback(() => {
-    if (full) { if (document.fullscreenElement) void document.exitFullscreen(); setFull(false); return; }
+    if (full) { leaveFull(); return; }
     setFull(true); go("/");
     house.current?.requestFullscreen?.().catch(() => { /* it still fills the window */ });
-  }, [full, go]);
+  }, [full, go, leaveFull]);
   useEffect(() => {
     const left = () => { if (!document.fullscreenElement) setFull(false); };
     document.addEventListener("fullscreenchange", left);
@@ -278,9 +283,9 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
         onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, input, .seek")) flipNow(); }}>
         <Seek key={`seek ${song?.id}`} time={player.time} length={player.length} rhythm={rhythm} lines={lines} disabled={!song} onSeek={seek} />
         <div className="playing-now" key={song?.id ?? "none"}>
-          <Go to={here ? left.current : "/"} go={flipNow} className="art" aria-label={here ? "Back to where you were" : "Open now playing"} title={here ? "Back" : "Now playing"}>
+          {full ? <span className="art">{song && <Cover song={song} size={52} />}</span> : <Go to={here ? left.current : "/"} go={flipNow} className="art" aria-label={here ? "Back to where you were" : "Open now playing"} title={here ? "Back" : "Now playing"}>
             {song && <Cover song={song} size={52} />}
-          </Go>
+          </Go>}
           <div className="min-w-0">
             <p className="truncate font-semibold">{song?.title ?? "Nothing playing"}</p>
             {player.trouble ? <p role="alert" className="truncate text-sm" style={{ color: "var(--lamp)" }}>{player.trouble}</p>

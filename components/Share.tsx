@@ -33,7 +33,7 @@ export function Share({ song, time, at, onClose }: { song: Song; time: number; a
         <input ref={field} className="search text-sm" readOnly value={link} aria-label="Link to this song" onFocus={(e) => e.target.select()} />
         <button className="switch strong" disabled={!link} onClick={() => void copy()}>Copy</button>
       </div>
-      {here > 0 && <label className="choice"><span>Start at {clock(here)}</span><input type="checkbox" checked={fromHere} onChange={(e) => setFromHere(e.target.checked)} /></label>}
+      {here > 0 && <label className="choice"><span>Start at {clock(here)}</span><input type="checkbox" className="onoff" role="switch" checked={fromHere} onChange={(e) => setFromHere(e.target.checked)} /></label>}
       <p role="status" className="soft text-sm pt-1">{note ?? made?.says ?? (theirs.known && !theirs.is ? LOST : "")}</p>
       {ADMIN && <Heard of={theirs} />}
     </Popup>

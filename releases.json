@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.17",
+    "date": "2026-12-27",
+    "server": [
+      "Songs show the words their own singer sings. Where several versions of a song are published, the one with the most of the words that are heard is taken, and the words in the song's own video go first where they fit better.",
+      "Lyrics typed below a video stay whole. Parts of a few lines are no longer missing, and they replace the same words read from the picture, which could have spelling mistakes. Your songs are looked at once more for this, by themselves.",
+      "In full screen, a press on the player no longer takes the video and the lyrics away.",
+      "Start at this time, in Share, is a switch in the design of your theme."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.16",
     "date": "2026-12-26",
     "server": [

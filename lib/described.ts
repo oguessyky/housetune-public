@@ -10,12 +10,41 @@ const LEAST = 8;           // lines, before it is more than a few sentences
 const OWNED = /版[权權]所有|未[经經](许可|許可|授[权權])|無断(転載|使用)|all rights reserved|[©℗]/i;
 const isLine = (line: string) => !OWNED.test(line) && /\p{L}/u.test(line) && piecesOf(line).length <= 40 && line.length <= 100 && !/https?:|www\.|[@#▶►]|^[【\[].*[】\]]$|^[^:：]{1,24}[:：]/u.test(line);
 
-/** The parts of a video's description that are written like lyrics, each without its empty lines. */
+const HEADING = /^[【\[][^】\]]*[】\]]$/u;      // who sings a part, or which part it is
+/** The parts of a video's description that are written like lyrics, each without its empty lines. A heading in brackets does not end one (D155), but what stands under each is given by itself as well. */
 export function lyricsIn(description: string): string[] {
-  const parts: string[][] = [[]];
-  for (const line of description.split(/\r?\n/).map((l) => l.trim())) if (isLine(line)) parts.at(-1)!.push(line); else if (line) parts.push([]);
-  const all = parts.filter((p) => p.length >= LEAST);
-  return [...(all.length > 1 ? [all.flat()] : []), ...all].map((p) => p.join("\n"));      // a medley has one for each song
+  const parts: string[][][] = [[[]]];
+  for (const line of description.split(/\r?\n/).map((l) => l.trim())) if (HEADING.test(line)) parts.at(-1)!.push([]); else if (isLine(line)) parts.at(-1)!.at(-1)!.push(line); else if (line) parts.push([[]]);
+  const all = parts.map((p) => p.flat()).filter((p) => p.length >= LEAST), each = parts.flat().filter((p) => p.length >= LEAST);
+  return [...new Set([...(all.length > 1 ? [all.flat()] : []), ...all, ...each].map((p) => p.join("\n")))];      // a medley has one for each song
+}
+
+/** Whether what was read from a video's picture are these same words, which its makers typed below it (D155): then a line there that nobody understood is sung in it all the same, and nothing is misread. `parts` are the
+ *  stretches where none of them was understood: other words that stand there belong to a version of its own (D126). */
+export function typedFor(typed: Line[], drawn: Line[], parts: Stretch[]): boolean {
+  const own = typed.filter((l) => l.text).map((l) => soundsOf(l.text)), other = drawn.filter((d) => { const is = soundsOf(d.text); return !own.some((o) => stands(is, o)); });
+  const inside = (l: Line) => parts.some(([a, b]) => l.time > a - 1 && l.time < b), strange = other.filter(inside).length;
+  return drawn.length >= 6 && other.length <= drawn.length * 0.4 && (strange < 2 || strange < drawn.filter(inside).length / 3);
+}
+
+const PIECES = 6;          // seconds from the first piece of a line to its last, where a picture shows it bit by bit
+/** The typed lines at the times the picture shows them, and which of them it shows: it may cut a line in two, misread some of it, or show another one beside it. One it does not show stands between its neighbours. `had`: what the picture shows of them.
+ *  `whole`: all that stood in the picture at a line, where some of it was taken for a sign. */
+export function timesShown(typed: Line[], drawn: Line[], whole: Map<Line, string> = new Map()): { lines: Line[]; shown: Line[]; had: Set<Line> } {
+  const its = typed.filter((l) => l.text), n = its.length, m = drawn.length, [say, are] = [its, drawn].map((of) => of.map((l) => soundsOf(whole.get(l) ?? l.text))), best = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const like = (i: number, j: number) => (are[j].length && say[i].length && (stands(are[j], say[i]) || stands(say[i], are[j])) ? 1 - Math.min(60, Math.abs(its[i].time - drawn[j].time)) / 1000 : 0);      // of a line that comes twice, the one close by
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) { const is = like(i, j); best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], is && best[i + 1][j + 1] + is); }
+  const at = new Map<number, number>();
+  for (let i = 0, j = 0, free = 0; i < n && j < m;) if (best[i][j] === best[i + 1][j]) i++; else if (best[i][j] === best[i][j + 1]) j++; else {
+    let first = j; while (first > free && drawn[j].time - drawn[first - 1].time < PIECES && like(i, first - 1)) first--;
+    at.set(i++, drawn[first].time); free = ++j;
+  }
+  const known = [...at.keys()], lines = its.map((l, i): Line => {
+    if (at.has(i)) return { time: at.get(i)!, text: l.text };
+    const a = known.findLast((k) => k < i), b = known.find((k) => k > i);
+    return { time: a !== undefined && b !== undefined ? at.get(a)! + ((at.get(b)! - at.get(a)!) * (i - a)) / (b - a) : l.time + (a !== undefined || b !== undefined ? at.get(a ?? b!)! - its[a ?? b!].time : 0), text: l.text };
+  });
+  return { lines, shown: known.map((i) => lines[i]), had: new Set(drawn.filter((d, j) => known.some((i) => Math.abs(lines[i].time - d.time) < PIECES && like(i, j)))) };
 }
 
 /** Lyrics that someone wrote for this very recording: a line that was not understood is sung all the same, so it is put
@@ -126,17 +155,19 @@ const stands = (a: string[], b: string[]) => !a.length || alike(a, b) || shared(
 /**
  * Published lyrics with what they lack, from the words that stand in the song's own video, which come when they are sung (D128). `parts` are
  * the stretches where someone sings and no published line was understood; elsewhere a line has to be more than a word or two. The two have to say the same in the rest of the song: then the
- * video is right about these parts too, however badly the singer is understood. Null when it is not so, or nothing is lacking.
+ * video is right about these parts too, however badly the singer is understood. Null when it is not so, or nothing is lacking. `had` are lines
+ * of the picture that are known to be among the published ones.
  */
-export function mended(found: Line[], drawn: Line[], parts: Stretch[]): Line[] | null {
+export function mended(found: Line[], drawn: Line[], parts: Stretch[], had: Set<Line> = new Set()): Line[] | null {
   const ours = found.filter((l) => l.text).flatMap((line) => soundsOf(line.text).map((is, k) => ({ line, k, is, at: line.words?.[k]?.at ?? line.time + k * 0.35, used: false })));
   const lacking: Line[] = [], shown = new Map<Line, number>();
   let same = 0, other = 0;
-  for (const { time, text } of drawn) {
-    const its = soundsOf(text), near = ours.filter((o) => !o.used && o.at > time - 5 && o.at < time + 8), taken: typeof ours = [];
+  for (const d of drawn) {
+    const { time, text } = d, its = soundsOf(text), near = ours.filter((o) => !o.used && o.at > time - 5 && o.at < time + 8), taken: typeof ours = [];
     for (let i = 0, from = 0; i < its.length; i++) { const k = near.findIndex((o, n) => n >= from && o.is === its[i]); if (k >= 0) { taken.push(near[k]); from = k + 1; } }
     if (!its.length) continue;
     if (taken.length >= its.length * 0.6) { same++; for (const o of taken) o.used = true; if (!taken[0].k) shown.set(taken[0].line, time); continue; }
+    if (had.has(d)) { same++; for (const o of taken) o.used = true; continue; }
     if (ours.some((o) => o.at > time - 3 && o.at < time + 4)) other++;
     lacking.push({ time, text });
   }

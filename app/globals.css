@@ -579,7 +579,7 @@ textarea.search { resize: vertical; }
 }
 .playing-now { display: flex; align-items: center; gap: 0.75rem; min-width: 0; animation: arrive 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .playing-now .art { flex: none; border-radius: 4px; transition: opacity 0.2s ease; }
-.playing-now .art:hover { opacity: 0.8; }
+.playing-now a.art:hover, .playing-now button.art:hover { opacity: 0.8; }
 .by a:hover, .by a:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 0.18em; }
 .seek { cursor: default; grid-column: 1 / -1; display: grid; grid-template-columns: 3.2rem 1fr 3.2rem; gap: 0.75rem; align-items: center; }
 .key { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--ink); }
@@ -644,7 +644,7 @@ textarea.search { resize: vertical; }
 .house[data-full="true"] .singer { transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease; }
 .house[data-full="true"][data-idle="true"] :is(.singer, .note, .join:not([data-alone="true"])) { translate: 0 calc(var(--up) - 0.25rem); }
 .house[data-full="true"][data-idle="true"] .aside:not([data-open="true"]) { opacity: 0; pointer-events: none; }
-.house[data-full="true"] .transport { z-index: 1; transition: opacity 0.4s ease; }
+.house[data-full="true"] .transport { z-index: 1; cursor: auto; transition: opacity 0.4s ease; }
 .house[data-full="true"][data-idle="true"] .transport:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; }
 
