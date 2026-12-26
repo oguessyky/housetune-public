@@ -107,7 +107,7 @@ services:
     volumes: ["./tailscale-listen:/var/lib/tailscale"]
     networks: [street, porch]
 
-  # The listening AI, for lyrics and karaoke. It works when no PC helps, and reaches nothing but your side
+  # The listening AI, for lyrics and karaoke. It works along with a PC that helps, unless you turn that off in Settings, and reaches nothing but your side
   ears:
     <<: *careful
     image: ghcr.io/oguessyky/housetune-ears:${HOUSETUNE_VERSION:-latest}

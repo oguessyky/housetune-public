@@ -99,7 +99,8 @@ Everybody can now see that page to sign in, and only those you invited get furth
 
 The NAS prepares each song for lyrics and karaoke by itself, slowly. Any Windows PC or Mac can do it faster: with Docker Desktop, Tailscale, and
 [the Housetune helper](https://oguessyky.github.io/housetune-public/helper/), which downloads about 800 MB once. That page says how to start it. Then type its address in **Settings**, under **A computer that helps**.
-When that computer is off, the NAS does the work. Up to three can help at the same time, each with a song of its own.
+Up to three can help at the same time, each with a song of its own. The NAS prepares songs too while they work, and does it all when they are off.
+Is the NAS too warm or slow then? Turn off **This server prepares songs too** at the same place, and it rests while another computer works.
 
 ## Moving from a PC
 

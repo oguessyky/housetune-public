@@ -21,6 +21,8 @@ description: Answers for when Housetune does not open, a song has no words, an i
 
 **A song has no words.** Nobody may have published them. Once the song has been prepared, the words that were surely heard are shown, with a gap where it is not sure.
 
+**Some words are wrong, or a line is missing.** Press the three dots of the song, then **Edit lyrics**. After an update of Housetune your songs are looked at again by themselves, which can take some hours.
+
 **The words come early or late.** Move them with the clock on **Now playing**. Housetune learns from it.
 
 **The words are not of this song.** Open the menu of the song, press **Edit details**, and correct its title and artist. It then looks for them again.
@@ -32,6 +34,8 @@ description: Answers for when Housetune does not open, a song has no words, an i
 **"It is off, or not reachable".** Is that computer on, with Docker Desktop and Tailscale started? Its address may have changed: open the start file again, and it shows the new one.
 
 **"It is there, but has another key".** Delete the file `key.txt` in the folder of the helper, open the start file again, and paste the key from Settings.
+
+**The NAS is warm or slow while that computer helps.** The NAS prepares songs along with it. Turn off **This server prepares songs too** in **Settings**, under **A computer that helps**.
 
 ## Still stuck?
 

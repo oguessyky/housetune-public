@@ -135,6 +135,22 @@ try {
   }
   if (wanted("share")) { await page.size(1200, 630, 1); await dress(page, { tone: "ocean", theme: "light" }); await play(page, "Paper Boats", 38.6); await page.shot("share", { png: true }); }      // what a shared link shows
   if (wanted("music")) { await page.size(390, 844, 1.6, true); await dress(page, { tone: "pastel", theme: "light" }); await play(page, "Paper Boats", 36); await page.say(press("Music")); await wait(900); await page.shot("music-phone"); }
+  if (wanted("people")) {      // who is invited: made-up people, each with a username that is not the admin's name for them
+    const guest = await tab(); await guest.send("Page.enable"); await guest.go(GUESTS);
+    await page.say(`${token} const all=await call('/api/people'); for (const p of all.people) await call('/api/people/'+p.id,'DELETE'); for (const i of all.invites??[]) await call('/api/invites/'+i.id,'DELETE')`);
+    for (const [note, username] of [["Kim", "paperboat"], ["Pat", "slowtram"], ["Sam", "kettle7"]]) {
+      const { code } = await page.say(`${token} return await call('/api/invites','POST',{note:'${note}'})`);
+      const said = await guest.say(`return (await fetch('/api/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:'${code}',name:'${username}',password:'a-made-up-password-9'})})).status`); if (said !== 200) throw new Error(`${note} could not join: ${said}`);
+    }
+    await page.say(`${token} await call('/api/invites','POST',{note:'Robin'})`);
+    await page.size(1280, 800, 1); await dress(page, { tone: "cold", theme: "dark" }); await page.go(`${APP}/people`); await page.until("document.querySelectorAll('.someone').length>=4", "the people"); await wait(500); await page.shot("people");
+  }
+  if (wanted("helper")) {      // Settings, A computer that helps, with its steps open. Its key is hidden, and belongs to the test copy
+    await page.size(1280, 1500, 1); await dress(page, { tone: "cold", theme: "dark" }); await page.go(`${APP}/settings`); const card = "[...document.querySelectorAll('summary')].find(b=>b.textContent.includes('A computer that helps'))";
+    await page.say(`${token} for (const h of (await call('/api/helper')).helpers) await call('/api/helper','DELETE',{address:h.at})`); await page.go(`${APP}/settings`); await page.until(card, "the card");
+    await page.say(`${card}.click(); await new Promise(r=>setTimeout(r,900)); ${card}.parentElement.scrollIntoView({block:'start'})`); await wait(700);
+    const at = await page.say(`const r=${card}.parentElement.getBoundingClientRect(); return {x:r.x-26,y:Math.max(0,r.y),width:r.width+60,height:r.height}`); await page.shot("helper", { clip: at });
+  }
   if (wanted("list")) {
     await page.size(390, 844, 1.6, true); await dress(page, { tone: "starlight", theme: "dark" });
     await page.say(`${token} for (const l of (await call('/api/playlists')).playlists??[]) await call('/api/playlists/'+l.id,'DELETE'); for (const [name,of] of [['Sunday, late',['Night Ferry','Porch Light','Moth Season','星の歌','Slow Tram Home','Paper Boats']],['For the kitchen',['Orange Peel Sunday','Kite Weather','Tin Roof','Cardboard Rocket']]]) await call('/api/playlists','POST',{name,ids:of.map(id)})`);

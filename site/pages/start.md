@@ -36,6 +36,10 @@ A song that has a video shows it beside its lines, so you can compare them while
 
 Nothing changes for anybody until you press **Save**.
 
+## The small round button beside the lyrics
+
+It is there when Housetune has something to say about the words, such as that they were written down by listening and some may be wrong. The first time it says so for a few seconds by itself. Press the button to read it again, and to put the words right.
+
 ## Let the people you invited help
 
 They know songs you do not. In the menu of a song they can press:

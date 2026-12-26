@@ -16,6 +16,8 @@ Your friends can only open their side from elsewhere when it is on the internet.
 2. Send the link to that person. It works once, for 7 days.
 3. They choose a username, which is one word, and a password of 10 to 64 characters without spaces. You never see the password.
 
+On **People** you see each of them by your name for them, with their username under it. In their own **Settings** they can change what they are called on their side. Yours stays.
+
 ## Songs they ask for
 
 They wait on **People**. Nothing is fetched until you press **Get it**.
