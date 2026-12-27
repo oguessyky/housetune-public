@@ -1,6 +1,7 @@
 import type { Heard } from "./align.ts";
 import { changedIn, pairsIn, piecesOf, type Change, type Piece } from "./fix.ts";
 import { parseLyrics, toLrc, type Line } from "./lrc.ts";
+import { wordsIn, type FoundLyrics } from "./lyrics.ts";
 import { inSimple } from "./simple.ts";
 import type { Told } from "./timing.ts";
 
@@ -16,6 +17,14 @@ export function partsFor(at: number | null, length: number): [from: number, to: 
 const NEAR = 0.6;
 /** What was heard before, and from now only what stands where nothing was heard. */
 export const fresh = <T extends Heard>(before: T[], now: T[]): T[] => [...before, ...now.filter((n) => !before.some((b) => Math.abs(b.at - n.at) < NEAR))].sort((a, b) => a.at - b.at);
+
+const CLEARLY = 1.05;
+/** What a report is compared with: the published words when they have clearly more of what is heard than those that would be shown. Else words that are lacking in the video would never be told (D167). */
+export function fuller(found: FoundLyrics | null, published: FoundLyrics | null, heard: Heard[]): FoundLyrics | null {
+  if (published?.source !== "lrclib" || !published.raw) return found;
+  const has = (raw: string) => wordsIn(parseLyrics(raw).timed ?? [], heard);
+  return !found?.raw || has(published.raw) > has(found.raw) * CLEARLY ? published : found;
+}
 
 const fold = (text: string | null) => (text ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const APART = 15, SHARE = 0.5, LOSES = 0.9;      // seconds that a line lies at most from where it is shown; how much of the shorter of two lines both have when they are one; how much of a line has to be left when words are missing

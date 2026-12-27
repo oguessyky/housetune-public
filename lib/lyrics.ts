@@ -18,7 +18,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 23;
+export const FOUND_BY = 24;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const ALIKE = 0.03;     // two versions that have as many of the words that were heard, but for this part, fit alike
@@ -46,7 +46,8 @@ export function namesIn(title: string): string[] {
 }
 
 /** How many of the words that were heard stand in these lines, in their order. */
-const wordsIn = (lines: Line[], heard: Heard[]) => { const text = lines.map((l) => l.text).join(" "); return Math.round(heardAs(text, heard) * piecesOf(text).length); };
+/** How many of the words that were heard these lines have. */
+export const wordsIn = (lines: Line[], heard: Heard[]) => { const text = lines.map((l) => l.text).join(" "); return Math.round(heardAs(text, heard) * piecesOf(text).length); };
 
 /** Where someone sings between lines that were understood, for more than a line or two. `all`: a line counts that was not understood, too. */
 function holesIn(lines: Line[], sung: Stretch[] | null, all = false): { part: Stretch; free: number }[] {
@@ -205,8 +206,8 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     let gap = missing > 0;
     if (than && gap && !had && drawn && sure && its.length >= drawn.length * 0.6) {
       const all = whereShown(everyLine(drawn, sure, sung), drawn), open = unexplained(all, sung, true), more = wordsIn(its, heard) / Math.max(1, wordsIn(than.filter((l) => l.words), heard));
-      // it explains that part and the rest as well, or simply has more of all that is heard (D157), or as much of it and explains a good piece of that part (D158)
-      if (much(sure) >= much(than) * 0.9 && open < missing / 2 || open <= missing && more > 1 + ALIKE || open < missing * 0.7 && more >= 1 - ALIKE) { own = without(all); gap = false; }
+      // it simply has more of all that is heard (D157), or as much of it and explains a good piece of that part (D158). With less of it, it only fills what is lacking: it was misread, or does not show it all (D167)
+      if (open <= missing && more > 1 + ALIKE || open < missing * 0.7 && more >= 1 - ALIKE) { own = without(all); gap = false; }
     }
     // or it fills only what is lacking, where the singer is hardly understood
     const full = than && gap && drawn ? mended(than, drawn, holesIn(than, sung).map((h) => h.part), had) : null;

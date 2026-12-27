@@ -228,6 +228,8 @@ const STEPS = [
    update songs set listen = true where id in (select song_id from heard where by = 'ears' and language = 'la');
    update lyrics set found_by = 0, ears = 0 where song_id in (select song_id from heard where by = 'ears' and language = 'la');
    delete from heard where by in ('ears', 'again') and song_id in (select song_id from heard where by = 'ears' and language = 'la');`,
+  `-- a report that words are wrong was compared with the video's own words, and told that nothing else was found: it is looked at again (D167)
+   update fixes set checked = null, checked_at = null, made_at = now() where kind = 'report' and state = 'waiting' and what <> 'time' and checked = 'same';`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

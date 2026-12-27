@@ -12,7 +12,7 @@ import { Cover, Go } from "./Songs.tsx";
 export const LOST = "That did not work. Is Housetune still running?", LATER = "The lyrics were changed since. A yes puts these in their place.", when = (at: number) => sayTime(at).replace(/\.\d+$/, "");
 const ANSWER = { taken: "put right", refused: "left as it was", waiting: "" };
 
-const HEARD = { found: "Housetune listened to it again, and would change this.", same: "Housetune listened to it again, and found nothing else.", own: "These words are your own, or from the song’s file, so Housetune left them alone.", failed: "Housetune could not listen to it again." };
+const HEARD = { found: "Housetune listened to it again, and would change this.", same: "Housetune listened to it again, and found nothing else.", own: "These words are your own, or from the song’s file, so Housetune left them alone.", failed: "Housetune could not check it again." };
 
 export const says = (f: Fix) => <>{WHAT[f.what!]}{f.at !== null && `, at ${when(f.at)}`}</>;
 const Song = ({ of }: { of: Fix }) => <header><Cover song={{ id: of.song, cover: of.cover }} size={48} /><p className="min-w-0"><b className="block truncate">{of.title}</b><span className="soft block truncate text-sm">{of.artist}</span></p></header>;

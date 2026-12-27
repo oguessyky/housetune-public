@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.21",
+    "date": "2026-12-27",
+    "server": [
+      "Published lyrics stay when they have more of what is sung. Before, the words read from a video's picture could take their place, with gaps and misread words.",
+      "A report that words are missing is compared with the published lyrics too, so it no longer says that nothing else was found when they have more. Reports that were told so are looked at again, by themselves.",
+      "When the lyrics could not be looked up, a report says that it could not be checked.",
+      "Your songs are looked at once more for this, by themselves."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.20",
     "date": "2026-12-27",
     "server": [

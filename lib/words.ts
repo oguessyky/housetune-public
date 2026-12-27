@@ -14,7 +14,7 @@ import { alongside, helpers } from "./helper.ts";
 import { byHand } from "./own-lyrics.ts";
 import { findOwnNames } from "./own-names.ts";
 import { readNames, soundsOf } from "./names.ts";
-import { fresh, partsFor, replaced, retimed, wordsOnly } from "./recheck.ts";
+import { fresh, fuller, partsFor, replaced, retimed, wordsOnly } from "./recheck.ts";
 import { changedIn } from "./fix.ts";
 import { rowsOf, textOf } from "./edit-lines.ts";
 import { keepSung, makeParts, partOf, partsState, sungOf } from "./parts.ts";
@@ -91,7 +91,9 @@ function lookFor(song: Details): Promise<void> {
 }
 
 /** Looks everywhere for the lyrics that fit best to what was heard. */
-const seek = (song: Details, heard: () => Promise<Words>, again: () => Promise<Heard[] | null>) => findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again, sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id), versions: () => ofVersions(song) });
+/** `published`: without what its video says. */
+const seek = (song: Details, heard: () => Promise<Words>, again: () => Promise<Heard[] | null>, published = false) => findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again, sung: () => sungOf(song.id), versions: () => ofVersions(song),
+  ...(!published && { said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id) }) });
 async function look(song: Details): Promise<void> {
   try {
     const heard = async (): Promise<Words> => { if (song.video_id) await captioned(song.id, song.video_id); return heardIn(song.id); };
@@ -379,7 +381,7 @@ async function recheck(song: Details, file: string, where: Where): Promise<"done
     atStep(song.id, "check", where);
     const shown = await lyricsOf(song.id), shift = shown?.shift ?? 0, text = (raw: string) => textOf(rowsOf(parseLyrics(raw), shift)), base = shown?.raw ? text(shown.raw) : "";
     const part = await partOf(song.id, "voice"), mix = await soundOf(file), voice = part ? await soundOf(part.file) : mix, length = mix.length / 32_000;
-    let one = await heardIn(song.id), two = (await heardAgain(song.id)) ?? [], turn = 0, candidate: string | null = null, written: Line[] = [];
+    let one = await heardIn(song.id), two = (await heardAgain(song.id)) ?? [], turn = 0, candidate: string | null = null, written: Line[] = [], lost = false;
     const wrong = asked.filter((r) => r.what !== "time");
     if (wrong.length) {
       for (const [from, to] of wrong.some((r) => r.at === null) ? partsFor(null, length) : wrong.flatMap((r) => partsFor(r.at! - shift, length))) {
@@ -389,7 +391,10 @@ async function recheck(song: Details, file: string, where: Where): Promise<"done
         one = fresh(one, alone); two = fresh<Heard>(two, around);
       }
       if (!own) {
-        const found = online() ? await seek(song, async () => one, async () => two).catch(() => null) : null, raw = found?.raw ? certain(found.raw) : shown?.raw ?? "", lines = parseLyrics(raw).timed;
+        const look = async (published: boolean) => (online() ? await seek(song, async () => one, async () => two, published).catch(() => null) : null);
+        // the published words by themselves too: the video's may be the ones that lack something (D167)
+        const found = await look(false), published = found?.source === "lrclib" ? null : await look(true), best = fuller(found, published, one), raw = best?.raw ? certain(best.raw) : shown?.raw ?? "", lines = parseLyrics(raw).timed;
+        lost = online() && !best && !!song.title && !!song.artist;      // it could not be looked for, so nobody knows whether there is more
         written = lines ?? [];
         candidate = lines || !raw ? text(toLrc(filled(lines ? withWords(lines, one, song.duration) : [], one, await sungOf(song.id), two))) : null;
       }
@@ -403,8 +408,8 @@ async function recheck(song: Details, file: string, where: Where): Promise<"done
         if (told === "away") return "away";
         const put = told === "failed" ? lines : retimed(lines, told.map((t) => ({ ...t, words: t.words.map(([w, x, y, p]) => [w, x + a + shift, y + a + shift, p] as [string, number, number, number]) }))), now = every.length ? text0(every.map((l) => put[lines.indexOf(l)] ?? l)) : base;
         await (changedIn(base, now).length ? say(r.id, "found", now, base, hears) : say(r.id, told === "failed" ? "failed" : "same", null, null, hears));
-      } else if (own || !candidate) await say(r.id, own ? "own" : "same", null, null, hears);
-      else { const now = replaced(base, candidate, from, to, r.what === "missing", (l) => !written.some((w) => Math.abs(w.time + shift - l.time) < 0.02)); await (wordsOnly(base, now).length ? say(r.id, "found", now, base, hears) : say(r.id, "same", null, null, hears)); }
+      } else if (own || !candidate) await say(r.id, own ? "own" : lost ? "failed" : "same", null, null, hears);
+      else { const now = replaced(base, candidate, from, to, r.what === "missing", (l) => !written.some((w) => Math.abs(w.time + shift - l.time) < 0.02)); await (wordsOnly(base, now).length ? say(r.id, "found", now, base, hears) : say(r.id, lost ? "failed" : "same", null, null, hears)); }
     }
   } catch (e) {
     console.warn(`a report about ${song.id} could not be looked at:`, (e as Error).message.slice(0, 200));
