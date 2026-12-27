@@ -38,7 +38,7 @@ import { useLyrics, useParts, useStudy, useRhythm } from "./useSong.ts";
 import { useSwipe, useWheel } from "./useTouch.ts";
 
 const REPEAT_SAYS: Record<Repeat, string> = { off: "Repeat is off", all: "Repeating the whole list", one: "Repeating this song" };
-const PLACES = [["/", "now", "Now playing"], ["/music", "note", "Music"], ["/playlists", "list", "Playlists"], ["/artists", "person", "Artists"], ...(ADMIN ? [["/import", "plus", "Import"], ["/people", "people", "People"]] as const : [["/ask", "plus", "Ask"]] as const), ["/settings", "settings", "Settings"]] as const;
+const PLACES = [["/", "now", "Now playing"], ["/music", "note", "Music"], ["/playlists", "list", "Playlists"], ["/artists", "person", "Artists"], ...(ADMIN ? [["/import", "plus", "Import"], ["/people", "people", "People"], ["/reports", "flag", "Reports"]] as const : [["/ask", "plus", "Ask"]] as const), ["/settings", "settings", "Settings"]] as const;
 const OFTEN = 3;         // how many of them stand under a phone's player; the others are in its menu
 const WIDE = 0.08;       // below this both sides of a song are the same, and taking the singer out would take everything
 
@@ -61,10 +61,13 @@ async function huesOf(song: Song, tone: Tone): Promise<Hues> {
 }
 
 /** What only one of the two sides has. It is given to the page and not named here, so the other side is not sent it. */
-type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
+type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Reports?: typeof import("./Reports.tsx").Reports; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
 const nothingAdded = () => null;
+/** How much waits for an answer, by the page it is on. */
+export type Waiting = Record<string, number>;
 
-export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting }: { only: Only; waiting: number }) {
+export function House({ only: { Import, People, Reports, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting: waits }: { only: Only; waiting: Waiting }) {
+  const waiting = Object.values(waits).reduce((n, k) => n + k, 0);
   const player = usePlayer(), { song, playing, audio, heard, analyser, seek, move, toggle, mute, setWay, volume, repeat, showing: showFilm, noFilm, refresh } = player;
   const path = usePathname(), page = pageOf(path) ?? { name: "now" as const }, here = page.name === "now" || page.name === "shared";
   const [version, setVersion] = useState(0);
@@ -215,7 +218,7 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
       <nav className="nav" aria-label="Pages">
         <p className="brand">Housetune</p>
         {PLACES.map(([to, icon, name], i) => (
-          <Go key={to} to={to} go={go} className={`place${i < OFTEN ? "" : " rare"}`} aria-current={isAt(to) ? "page" : undefined}><Icon name={icon} size={20} /><span>{name}</span>{to === "/people" && waiting > 0 && <b className="badge" aria-label={`${waiting} waiting for an answer`}>{waiting}</b>}</Go>
+          <Go key={to} to={to} go={go} className={`place${i < OFTEN ? "" : " rare"}`} aria-current={isAt(to) ? "page" : undefined}><Icon name={icon} size={20} /><span>{name}</span>{waits[to] > 0 && <b className="badge" aria-label={`${waits[to]} waiting for an answer`}>{waits[to]}</b>}</Go>
         ))}
         {adding?.status && page.name !== "import" && <p role="status" className="going">{adding.status}</p>}
         {!tone.only && <button className="place theme" aria-label={`Change to ${times[other].toLowerCase()}`} title={`Change to ${times[other].toLowerCase()}`} onClick={() => choose(other)}><Icon name={other} size={20} /><span>{times[other]}</span></button>}
@@ -231,7 +234,8 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
       {page.name === "settings" && <Settings own={<Own />} language={language} onLanguage={(to) => { setLanguage(languageOf(to)); save("translate", to); }} look={look} onLook={(to) => { setLook(to); save("style", to); }} background={background} onBackground={(to) => { setBackground(to); save("background", to); }}
         canFlow={canFlow} noFlow={noFlow} theme={theme} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
       {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onRemoved={removed} onSongs={() => { changed(); void adding.watch(); }} />}
-      {People && page.name === "people" && <People onSongs={changed} go={go} onWritten={wrote} />}
+      {People && page.name === "people" && <People onSongs={changed} />}
+      {Reports && page.name === "reports" && <Reports go={go} onWritten={wrote} />}
       {LyricsPage && page.name === "lyrics" && <LyricsPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
       {Ask && page.name === "ask" && <Ask player={player} />}
 
@@ -318,7 +322,7 @@ export function House({ only: { Import, People, Ask, LyricsPage, Own, useAdding 
 
       {placesAt && <MorePlaces at={placesAt} onClose={() => setPlacesAt(null)}>
         {adding?.status && page.name !== "import" && <p role="status" className="px-3 pb-2 text-sm" style={{ color: "var(--lamp)" }}>{adding.status}</p>}
-        {PLACES.slice(OFTEN).map(([to, icon, name]) => <Go key={to} to={to} go={go} className="choice" aria-current={isAt(to) ? "page" : undefined}><Icon name={icon} size={22} /><span>{name}</span>{to === "/people" && waiting > 0 && <b className="badge">{waiting}</b>}</Go>)}
+        {PLACES.slice(OFTEN).map(([to, icon, name]) => <Go key={to} to={to} go={go} className="choice" aria-current={isAt(to) ? "page" : undefined}><Icon name={icon} size={22} /><span>{name}</span>{waits[to] > 0 && <b className="badge">{waits[to]}</b>}</Go>)}
         {!tone.only && <button className="choice" onClick={() => choose(other)}><Icon name={other} size={22} /><span>{times[other]}</span></button>}
       </MorePlaces>}
       {partyAt && <PartyMenu here={party} at={partyAt} onClose={() => setPartyAt(null)} onStart={() => { setKaraoke(true); save("karaoke", "on"); if (!full) toggleFull(); }} />}

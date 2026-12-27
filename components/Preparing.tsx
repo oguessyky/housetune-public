@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { doing, looksAgain, shortly, stateOf, whoDoes, type Prepared, type Preparing as Listening } from "../lib/preparing.ts";
 import { Fold } from "./Fold.tsx";
 import { ask } from "./kept.ts";
+import { saveFile } from "./save-file.ts";
 
 type Learned = { on: boolean; before: number; after: number; lines: number; songs: number; learning: boolean; needs: { lines: number; songs: number } };
 /** How far the timing of lyrics has taught itself. */
@@ -34,7 +35,7 @@ function Progress({ of }: { of: Listening }) {
 
 /** What the listening AI does, in the settings of the admin's side. In a file of its own, so listeners are not sent it. */
 export function Preparing() {
-  const [ears, setEars] = useState<Listening | null>(null), busy = looksAgain(ears);
+  const [ears, setEars] = useState<Listening | null>(null), [saving, setSaving] = useState<"now" | "failed" | null>(null), busy = looksAgain(ears);
   useEffect(() => {
     let gone = false;
     const look = () => void ask<Listening>("/api/listen").then((a) => { if (!gone && a) setEars(a); });
@@ -48,7 +49,8 @@ export function Preparing() {
       <Progress of={ears} />
       <Taught />
       {ears.left > ears.waiting && <button className="switch" onClick={() => void ask<Listening>("/api/listen", { method: "POST", body: "{}" }).then((a) => { if (a) setEars(a); })}>Prepare all of them now</button>}
-      <div className="py-2"><a className="switch inline-block" href="/api/learning/copy" download>Save what it heard</a>
+      <div className="py-2"><button className="switch" disabled={saving === "now"} onClick={() => { setSaving("now"); void saveFile("/api/learning/copy", "housetune-heard.jsonl.gz").then((ok) => setSaving(ok ? null : "failed")); }}>{saving === "now" ? "Getting it ready" : "Save what it heard"}</button>
+        {saving === "failed" && <p role="alert" className="text-sm pt-2" style={{ color: "var(--lamp)" }}>It could not be saved. Is Housetune still running?</p>}
         <p className="soft text-sm pt-2">The words heard in your songs, and when. No names of people, passwords or music are in it.</p></div>
     </Fold>
   );

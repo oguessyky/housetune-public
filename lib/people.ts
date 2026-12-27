@@ -96,6 +96,7 @@ export async function remove(id: string): Promise<boolean> {
   // what was fetched for them stays with the others
   await query("update songs set shared = true where shared is null and id in (select k.song_id from requests r join links k on k.video_id = r.video_id where r.person_id = $1 and r.state = 'taken')", [id]);
   await query("delete from plays where who = $1", [id]);
+  await query("delete from last_played where who = $1", [id]);
   await query("delete from parties where host = $1", [id]);
   return (await query("delete from people where id = $1 returning 1", [id])).length > 0;
 }

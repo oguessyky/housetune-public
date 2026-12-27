@@ -3,17 +3,20 @@ import path from "node:path";
 import { pausesIn, type Pause } from "./breaks.ts";
 import { checked, type Checked } from "./check.ts";
 import type { Prepared, Preparing, Step } from "./preparing.ts";
-import { align, asOne, timePlain, toLrc, together, withWords, type By, type Heard } from "./align.ts";
+import { align, asOne, filled, timePlain, toLrc, together, withWords, type By, type Heard } from "./align.ts";
 import type { Subtitle } from "./caption.ts";
 import { captionsOf, describedBy, subtitlesOf } from "./captions.ts";
 import { query } from "./db.ts";
-import { believed, ears, earsNow, EARS_PARTS, EARS_VERSION, hintFrom, listenTo, maybeIn, partsHeard, readIn, soundOf, withParts, type Where } from "./ears.ts";
+import { believed, ears, earsNow, EARS_PARTS, EARS_VERSION, hintFrom, listenTo, maybeIn, partsHeard, placeIn, readIn, soundOf, withParts, type Where } from "./ears.ts";
 import { ROOTS, type Root } from "./folders.ts";
 import { certain, parseLyrics, type Line } from "./lrc.ts";
 import { alongside, helpers } from "./helper.ts";
 import { byHand } from "./own-lyrics.ts";
 import { findOwnNames } from "./own-names.ts";
 import { readNames, soundsOf } from "./names.ts";
+import { fresh, partsFor, replaced, retimed, wordsOnly } from "./recheck.ts";
+import { changedIn } from "./fix.ts";
+import { rowsOf, textOf } from "./edit-lines.ts";
 import { keepSung, makeParts, partOf, partsState, sungOf } from "./parts.ts";
 import { learnStarts, placeSong, placedAs } from "./placing.ts";
 import { PLACED_BY } from "./timing.ts";
@@ -87,10 +90,12 @@ function lookFor(song: Details): Promise<void> {
   return job;
 }
 
+/** Looks everywhere for the lyrics that fit best to what was heard. */
+const seek = (song: Details, heard: () => Promise<Words>, again: () => Promise<Heard[] | null>) => findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again, sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id), versions: () => ofVersions(song) });
 async function look(song: Details): Promise<void> {
   try {
     const heard = async (): Promise<Words> => { if (song.video_id) await captioned(song.id, song.video_id); return heardIn(song.id); };
-    const found = online() ? await findLyrics(song, { embedded: null, sidecar: null, online: true, heard, again: () => heardAgain(song.id), sung: () => sungOf(song.id), said: () => saidOf(song), subtitles: () => ownSubtitles(song), pictured: () => inPicture(song.id), versions: () => ofVersions(song) }) : null;
+    const found = online() ? await seek(song, heard, () => heardAgain(song.id)) : null;
     // the listener's own shift stays only as long as the lyrics are the ones that were shifted
     if (found) await query(
       `insert into lyrics (song_id, source, raw, found_by, ears, unsure, gap) values ($1, $2, $3, $4, $5, $6, $7)
@@ -346,9 +351,66 @@ async function hear(id: string, where: Where): Promise<boolean> {
     const [told] = await query<{ language: string | null }>("select language from heard where song_id = $1 and by = 'ears'", [id]);
     if ((await placeSong(id, now.raw, !!own?.raw && !!parseLyrics(own.raw).timed, told?.language ?? null, where, now.source === "video" || now.source === "own" || await forThis(song!, now.raw))) === "away") return false;
   } catch (e) { console.warn(`the lyrics of ${id} could not be placed:`, (e as Error).message.slice(0, 200)); }
+  if (song?.heard && stored && await recheck(song, stored.file, where) === "away") return false;
   await query("update songs set listen = false where id = $1", [id]);
   if (song && now?.raw && now.source !== "heard") await tellVersions(song);
   return true;
+}
+
+// ---- what somebody says is wrong is looked at again, before the admin is told (D161)
+/** Puts the songs that were reported before the others. */
+export async function checkReports(): Promise<void> {
+  if (!ears()) return;
+  const ids = (await query<{ id: string }>("update songs set listen = true where not missing and problem is null and id in (select song_id from fixes where kind = 'report' and state = 'waiting' and checked is null) returning id")).map((s) => s.id);
+  if (!ids.length) return;
+  const k = kept(); k.next = [...ids, ...k.next.filter((id) => !ids.includes(id))].slice(0, 50);
+  if (!k.running) void listenAll();
+}
+const cut = (sound: Buffer, from: number, to: number) => sound.subarray(Math.round(from * 16_000) * 2, Math.round(to * 16_000) * 2);
+/** Listens anew to the parts that were reported, looks for the lyrics once more with what is heard there, and keeps what would be put right for the admin to say yes to. Nothing that is shown changes. */
+async function recheck(song: Details, file: string, where: Where): Promise<"done" | "away"> {
+  const asked = await query<{ id: string; what: string; at: number | null }>("select id, what, at_s::float8 as at from fixes where song_id = $1 and kind = 'report' and state = 'waiting' and checked is null", [song.id]);
+  if (!asked.length) return "done";
+  const text0 = (lines: Line[]) => textOf(rowsOf({ timed: [...lines].sort((a, b) => a.time - b.time), plain: "" }, 0));
+  const say = (id: string, checked: string, raw: string | null = null, base: string | null = null, hears: string | null = null) => query("update fixes set checked = $2, checked_at = now(), raw = $3, base = $4, hears = $5 where id = $1 and state = 'waiting' and checked is null", [id, checked, raw, base, hears]);
+  try {
+    const own = !!(await inFile(song))?.raw, [first] = await query<{ language: string | null }>("select language from heard where song_id = $1 and by = 'ears'", [song.id]);
+    if (asked.some((r) => r.what !== "time") && !own && (await readVideo(song.id, where)) === "away") return "away";
+    atStep(song.id, "check", where);
+    const shown = await lyricsOf(song.id), shift = shown?.shift ?? 0, text = (raw: string) => textOf(rowsOf(parseLyrics(raw), shift)), base = shown?.raw ? text(shown.raw) : "";
+    const part = await partOf(song.id, "voice"), mix = await soundOf(file), voice = part ? await soundOf(part.file) : mix, length = mix.length / 32_000;
+    let one = await heardIn(song.id), two = (await heardAgain(song.id)) ?? [], turn = 0, candidate: string | null = null, written: Line[] = [];
+    const wrong = asked.filter((r) => r.what !== "time");
+    if (wrong.length) {
+      for (const [from, to] of wrong.some((r) => r.at === null) ? partsFor(null, length) : wrong.flatMap((r) => partsFor(r.at! - shift, length))) {
+        const hear = async (sound: Buffer) => { const told = await listenTo(cut(sound, from, to), asHint(first?.language), where); turn++; return told === "away" ? told : told === "failed" ? [] : told.words.map((w) => ({ ...w, at: w.at + from, line: turn * 10_000 + w.line })); };
+        const alone = await hear(voice), around = alone === "away" ? alone : await hear(mix);
+        if (alone === "away" || around === "away") return "away";
+        one = fresh(one, alone); two = fresh<Heard>(two, around);
+      }
+      if (!own) {
+        const found = online() ? await seek(song, async () => one, async () => two).catch(() => null) : null, raw = found?.raw ? certain(found.raw) : shown?.raw ?? "", lines = parseLyrics(raw).timed;
+        written = lines ?? [];
+        candidate = lines || !raw ? text(toLrc(filled(lines ? withWords(lines, one, song.duration) : [], one, await sungOf(song.id), two))) : null;
+      }
+    }
+    for (const r of asked) {
+      const [from, to] = r.at === null ? [0, Infinity] : [r.at - 12, r.at + 18], hears = r.at === null ? null : one.filter((w) => w.at + shift > r.at! - 4 && w.at + shift < r.at! + 8).map((w) => w.text.trim()).join(["zh", "ja", "yue"].includes(first?.language ?? "") ? "" : " ").slice(0, 300) || null;
+      if (r.what === "time") {
+        // with the music around the singer, which is another sound than the one its lines were put in time by
+        const every = parseLyrics(base).timed ?? [], lines = every.filter((l) => l.text && l.time >= from && l.time <= to), [a, b] = r.at === null ? [0, length] : [Math.max(0, from - shift - 5), Math.min(length, to - shift + 8)];
+        const told = lines.length ? await placeIn(cut(mix, a, b), lines.map((l) => ({ time: l.time - shift - a, text: l.text })), first?.language ?? null, where) : "failed";
+        if (told === "away") return "away";
+        const put = told === "failed" ? lines : retimed(lines, told.map((t) => ({ ...t, words: t.words.map(([w, x, y, p]) => [w, x + a + shift, y + a + shift, p] as [string, number, number, number]) }))), now = every.length ? text0(every.map((l) => put[lines.indexOf(l)] ?? l)) : base;
+        await (changedIn(base, now).length ? say(r.id, "found", now, base, hears) : say(r.id, told === "failed" ? "failed" : "same", null, null, hears));
+      } else if (own || !candidate) await say(r.id, own ? "own" : "same", null, null, hears);
+      else { const now = replaced(base, candidate, from, to, r.what === "missing", (l) => !written.some((w) => Math.abs(w.time + shift - l.time) < 0.02)); await (wordsOnly(base, now).length ? say(r.id, "found", now, base, hears) : say(r.id, "same", null, null, hears)); }
+    }
+  } catch (e) {
+    console.warn(`a report about ${song.id} could not be looked at:`, (e as Error).message.slice(0, 200));
+    for (const r of asked) await say(r.id, "failed");
+  }
+  return "done";
 }
 
 /** Under another name other lyrics may be found, and it is found by how that sounds. */

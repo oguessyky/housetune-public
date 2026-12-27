@@ -11,13 +11,13 @@ import { untilThere } from "../lib/recover.ts";
 import { aheadIn, loaded, stillness } from "../lib/steady.ts";
 import { woken } from "../lib/wake.ts";
 import type { Song } from "../lib/songs.ts";
-import { ask, call, ownLink, save, saveHere, saved, savedHere } from "./kept.ts";
+import { whichPlace, type KeptQueue as Kept, type Last } from "../lib/devices.ts";
+import { ask, call, deviceHere, ownLink, save, saveHere, saved, savedHere } from "./kept.ts";
 
 export type Repeat = "off" | "all" | "one";
 export const REPEATS: Repeat[] = ["off", "all", "one"];
 /** Where a song was picked from. `next` is the address the list goes on at, `playlist` is null for all music, and "artist:" with a name for an artist. */
 export type List = { songs: Song[]; next: string | null; playlist: string | null; name?: string };
-type Kept = { past: string[]; added: string[]; rest: string[]; liked?: number; byHand: boolean; next: string | null; playlist: string | null; name?: string };
 
 /** Songs whoever listens may like, one after the other (D58): for shuffle, and for when a list is over. */
 const LIKED = "/api/songs/next", MOST_KEPT = 400, AHEAD = 20;
@@ -55,10 +55,20 @@ export function usePlayer() {
     saveHere("place", placeText(id, at));
   }, []);
 
+  // ---- and what is played here is told to Housetune, for this person's other devices (D163)
+  const told = useRef({ at: 0, song: null as string | null, queue: "", played: false, seen: "" });
+  const tellAll = useCallback((atOnce: boolean) => {
+    const { song: id, told: at } = now.current, t = told.current;
+    if (!id || !t.played || (!atOnce && t.song === id && Date.now() - t.at < 10_000)) return;
+    const list = savedHere("queue") ?? "", changed = list !== t.queue;
+    Object.assign(t, { at: Date.now(), song: id, queue: list });
+    void call("/api/last", { method: "PUT", keepalive: true, body: JSON.stringify({ song: id, at, device: deviceHere(), ...(changed && list && { queue: JSON.parse(list) }) }) }).then((r) => { if (!r.ok) t.queue = ""; }, () => { t.queue = ""; });
+  }, []);
+
   const put = useCallback((to: Queue) => {
     q.current = to; setQueue(to);
     const ids = (list: Queue["rest"]) => list.map((e) => e.song.id), { byHand, next, playlist, name } = to;
-    saveHere("queue", JSON.stringify({ past: ids(to.past.slice(-20)), added: ids(to.added.filter((e) => !e.wish)), rest: ids(to.rest.slice(0, MOST_KEPT)), liked: to.rest.slice(0, MOST_KEPT).filter((e) => e.liked).length, byHand, next, playlist, name } satisfies Kept));
+    saveHere("queue", JSON.stringify({ past: ids(to.past.slice(-20)), added: ids(to.added.filter((e) => !e.wish)).slice(0, MOST_KEPT), rest: ids(to.rest.slice(0, MOST_KEPT)), liked: to.rest.slice(0, MOST_KEPT).filter((e) => e.liked).length, byHand, next, playlist, name } satisfies Kept));
   }, []);
 
   const leaving = useRef(false);        // a page that is left stops its song, which is not someone pausing it
@@ -229,18 +239,44 @@ export function usePlayer() {
     put({ ...q.current, rest: at < 0 || mixed.current ? still : entries(songs.slice(at + 1)) });
   }, [put]);
 
+  /** The song that was played last on another device, at its place there. It waits for Play. False: it is not to be had here. */
+  const adopt = useRef<(theirs: Last) => Promise<boolean>>(async () => false);
+  useEffect(() => { adopt.current = async ({ song: id, at, queue: kept }) => {
+    const ids = [...new Set(kept ? [...kept.past, ...kept.added, ...kept.rest] : [])], turn = fault.current.turn;
+    const [found, some] = await Promise.all([ask<Song>(`/api/songs/${id}`), ids.length ? ask<{ songs: Song[] }>("/api/songs/some", { method: "POST", body: JSON.stringify({ ids }) }) : null]);
+    if (!found) return false;
+    if (fault.current.turn !== turn || fault.current.going) return true;      // something was picked meanwhile
+    const known = new Map(some?.songs.map((s) => [s.id, s])), list = (l: string[]) => entries(l.flatMap((one) => known.get(one) ?? []));
+    put(kept && (some || !ids.length) ? { ...kept, past: list(kept.past), added: list(kept.added), rest: list(kept.rest).map((e, i, all) => (i >= all.length - (kept.liked ?? 0) ? { ...e, liked: true } : e)), now: entries([found])[0] }
+      : from([found], found, { next: mixed.current ? LIKED : allAfter(found.id), playlist: null }, EMPTY));
+    told.current.played = false; saveHere("playing", "off");
+    open(found, Math.min(at, Math.max(0, (found.duration ?? Infinity) - 1)));
+    return true;
+  }; }, [put, open]);
+  /** Somebody comes back to this page: they may have gone on with another device meanwhile. */
+  const lookThere = useCallback(async () => {
+    const theirs = (await ask<{ last: (Last & { seen: string }) | null }>("/api/last"))?.last;
+    if (!theirs || theirs.device === deviceHere() || theirs.seen === told.current.seen || fault.current.going || waits.current || q.current.added.some((e) => e.wish)) return;
+    told.current.seen = theirs.seen;
+    if (theirs.song !== now.current.song || Math.abs(theirs.at - now.current.told) > 3) await adopt.current(theirs);
+  }, []);
+
   useEffect(() => {      // a shared song, or the one from last time, waits where it was
     wants.current.film = saved("video") === "on"; mixed.current = saved("shuffle") === "on";
     setFilmShown(wants.current.film); setShuffleShown(mixed.current); setOnward(saved("onward") !== "off");
     void (async () => {
-      const page = pageOf(location.pathname);
-      let link = placeOf(location.search), lost: string | null = null;
+      const page = pageOf(location.pathname), device = deviceHere(), others = ask<{ last: (Last & { seen: string }) | null }>("/api/last");
+      let link = placeOf(location.search), lost: string | null = null, mine = false;      // `mine`: the link this page gave itself, which nobody opened
       if (page?.name === "shared") {
         link = await ask<{ song: string; at: number }>(`/api/share/${page.code}`);
         if (!link) { lost = "This link leads nowhere any more."; history.replaceState(null, "", "/"); }
-        link = opened({ link, own: ownLink() === page.code, last: placeOf(savedHere("place") ?? "") });
+        mine = ownLink() === page.code;
+        link = opened({ link, own: mine, last: placeOf(savedHere("place") ?? "") });
       } else if (location.search) history.replaceState(null, "", location.pathname);
-      const last = placeOf(savedHere("place") ?? "");
+      const last = placeOf(savedHere("place") ?? ""), theirs = (await others)?.last ?? null;
+      told.current.seen = theirs?.seen ?? "";
+      const from_ = whichPlace({ link: mine ? null : link, own: last, theirs, device }) === "theirs" ? theirs : null;
+      if (from_ && await adopt.current(from_)) return;
       for (const place of [link, last]) {
         const found = place && await ask<Song>(`/api/songs/${place.song}`);
         if (!found) continue;
@@ -265,13 +301,15 @@ export function usePlayer() {
 
   useEffect(() => {
     const hidden = () => {
-      if (document.hidden) tell();
+      if (document.hidden) { tell(); tellAll(true); }
       else if (fault.current.going && sound.current && !audio.current?.paused) void start();      // back again: is there still sound?
+      else if (awake) void lookThere();
     };
-    addEventListener("pagehide", tell); const going = () => { leaving.current = true; };
+    const gone = () => { tell(); tellAll(true); };
+    addEventListener("pagehide", gone); const going = () => { leaving.current = true; };
     addEventListener("pagehide", going); document.addEventListener("visibilitychange", hidden);
-    return () => { removeEventListener("pagehide", tell); removeEventListener("pagehide", going); document.removeEventListener("visibilitychange", hidden); };
-  }, [tell, start]);
+    return () => { removeEventListener("pagehide", gone); removeEventListener("pagehide", going); document.removeEventListener("visibilitychange", hidden); };
+  }, [tell, tellAll, lookThere, awake, start]);
 
   useEffect(() => {      // the browser gives sound from the first press on: the song goes on with it
     if (!blocked) return;
@@ -438,21 +476,21 @@ export function usePlayer() {
   }, [way, mix]);
 
   const handlers = useMemo(() => ({
-    onPlay: () => { leaving.current = false; setPlaying(true); saveHere("playing", "on"); },
-    onPause: () => { setPlaying(false); tell(); if (!leaving.current) saveHere("playing", "off"); },
+    onPlay: () => { leaving.current = false; told.current.played = true; setPlaying(true); saveHere("playing", "on"); },
+    onPause: () => { setPlaying(false); tell(); tellAll(true); if (!leaving.current) saveHere("playing", "off"); },
     onTimeUpdate: () => {
       const at = audio.current!.currentTime;
       setTime(at);
       const h = heardFor.current, passed = at - h.at;
       h.at = at;
       if (passed > 0 && passed < 2) h.seconds += passed;
-      if (Math.abs(at - now.current.told) >= 1) { tell(); if (h.song) saveHere("heard-for", `${h.song} ${h.seconds.toFixed(1)}`); }
+      if (Math.abs(at - now.current.told) >= 1) { tell(); if (!audio.current!.paused) tellAll(false); if (h.song) saveHere("heard-for", `${h.song} ${h.seconds.toFixed(1)}`); }
     },
     onLoadedMetadata: () => { const el = audio.current!; if (now.current.from && Math.abs(el.currentTime - now.current.from) > 0.5 && el.paused) el.currentTime = now.current.from; },
     onLoadedData: () => setReady(true),
     onDurationChange: () => { const d = audio.current!.duration; if (Number.isFinite(d)) setLength(d); },
     onError: () => void failed(),
-  }), [tell, failed]);
+  }), [tell, tellAll, failed]);
   const ended = useCallback(() => { report(); if (repeat === "one") { seek(0); void start(); } else void move(1); }, [repeat, seek, start, move, report]);
 
   const analyser = useCallback(() => sound.current?.analyser ?? null, []);

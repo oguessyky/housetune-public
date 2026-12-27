@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
+import { calmly } from "./calm.ts";
 import { query } from "./db.ts";
 import { VERSION } from "./rhythm.ts";
 import { ADMIN } from "./side.ts";
@@ -46,7 +47,7 @@ async function learn(id: string) {
   if (!song) return;
   let map: Buffer | null = null, problem: string | null = null;
   try {
-    const { stdout } = await run("nice", ["-n", "15", process.execPath, LISTEN, song.file], { maxBuffer: 64e6, timeout: 10 * 60_000 });
+    const { stdout } = await run(...calmly(process.execPath, [LISTEN, song.file]), { maxBuffer: 64e6, timeout: 10 * 60_000 });
     map = await squeeze(stdout);
   } catch (e) {
     console.warn(`the rhythm of ${id} could not be learned:`, (e as Error).message.slice(0, 300));

@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** Everything about invited people: who they are, open invites, what they hear, and where their side is. */
 export async function GET() {
-  const [{ people, invites }, heard, songs, lyrics] = await Promise.all([everyone(), sharing(), waitingRequests(), waitingFixes()]), waiting = songs + lyrics;
-  return Response.json({ people, invites, ...heard, waiting, ...listenAddress() }, { headers: { "cache-control": "no-store" } });
+  const [{ people, invites }, heard, songs, lyrics] = await Promise.all([everyone(), sharing(), waitingRequests(), waitingFixes()]), waiting = songs + lyrics, reports = lyrics;
+  return Response.json({ people, invites, ...heard, waiting, reports, ...listenAddress() }, { headers: { "cache-control": "no-store" } });
 }
 /** `{"imports": true}`: invited people hear songs from YouTube too. */
 export async function PATCH(request: Request) {

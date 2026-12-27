@@ -99,6 +99,27 @@ function joined(boxes: Box[]): Box[] {
   return out;
 }
 
+const mixed = new WeakSet<Box>();
+/** A line that goes from Latin letters into other ones is read as several texts. Those that stand right beside it are part of it (D164). */
+function besides(boxes: Box[], fine: (b: Box) => boolean, ours: (text: string) => boolean): Box[] {
+  const english = boxes.filter((b) => fine(b) && /\p{Script=Latin}/u.test(b[4]) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(b[4])), latin = new Set(joined(english));
+  return boxes.filter((b) => !english.includes(b)).map((b) => {
+    if (!fine(b) || !ours(b[4])) return b;
+    let line = b;
+    for (let found = true; found;) {
+      found = false;
+      for (const l of latin) {
+        const [x, y, wide, high, text, sure] = line, before = l[0] < x, far = before ? x - l[0] - l[2] : l[0] - x - wide, tall = Math.max(high, l[3]);
+        if (Math.abs(y + high / 2 - l[1] - l[3] / 2) >= tall * 0.4 || tall >= Math.min(high, l[3]) * 1.8 || Math.abs(far) >= (b[2] / [...fold(b[4])].length) * 0.8) continue;
+        const top = Math.min(y, l[1]), left = Math.min(x, l[0]);
+        line = [left, top, Math.max(x + wide, l[0] + l[2]) - left, Math.max(y + high, l[1] + l[3]) - top, before ? `${l[4]} ${text}` : `${text} ${l[4]}`, Math.min(sure, l[5])];
+        mixed.add(line); latin.delete(l); found = true;
+      }
+    }
+    return line;
+  });
+}
+
 /** `parts` are the texts it was put together from, when there is more than one: some may be signs that nobody sings. */
 export type Drawn = Subtitle & { parts?: string[] };
 
@@ -122,8 +143,8 @@ export function writtenIn(seen: Seen, language: string): Drawn[] {
 function linesIn({ every, seen: every_ }: Seen, language: string): Drawn[] {
   const all = every_.map(([at, boxes]): Seen["seen"][number] => [at, boxes.filter((b) => !CREDITS.test(b[4]))]);
   const letters = LETTERS[language === "yue" ? "zh" : language] ?? /\p{Script=Latin}/gu, dense = language in LETTERS || language === "yue";
-  const seen = dense ? all : all.map(([at, boxes]): Seen["seen"][number] => [at, joined(boxes)]);
   const ours = (text: string) => { const all = text.match(/\p{L}/gu)?.length ?? 0, its = text.match(letters)?.length ?? 0; return its >= (dense ? 1 : 3) && its >= all * 0.6; };
+  const marked = marksIn(all, every), seen = all.map(([at, boxes]): Seen["seen"][number] => [at, dense ? besides(boxes, (b) => b[5] >= SURE && !marked(b) && !CALLS.test(b[4]), ours) : joined(boxes)]);
   const often = new Map<string, number>();
   for (const [, boxes] of seen) for (const text of new Set(boxes.map((b) => fold(b[4])))) often.set(text, (often.get(text) ?? 0) + 1);
 
@@ -132,7 +153,7 @@ function linesIn({ every, seen: every_ }: Seen, language: string): Drawn[] {
     const taken = new Set<Track>();
     for (const box of boxes) {
       const [x, y, wide, high, text, sure] = box;
-      if (sure < SURE || CALLS.test(text) || mark(box) || !ours(text) || (often.get(fold(text))! > seen.length * SHARE && often.get(fold(text))! * every > STANDS)) continue;
+      if (sure < SURE || CALLS.test(text) || mark(box) || !(mixed.has(box) || ours(text)) || (often.get(fold(text))! > seen.length * SHARE && often.get(fold(text))! * every > STANDS)) continue;
       const is = pieces(text, dense);
       if (!is.length) continue;
       // the same text in the picture before: near there, or anywhere when it moves

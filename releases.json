@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.19",
+    "date": "2026-12-27",
+    "server": [
+      "Reports is a page of its own, with a card for each song. What somebody says is wrong with the lyrics is listened to again first, and you see what was found before you answer. Nothing changes until you say yes.",
+      "Close Housetune on one device and open it on another with the same sign-in: the same song is there, at the same place, and waits for Play.",
+      "Videos are read from the disk in large pieces ahead of time, and songs being prepared give way to the one that plays. Phones and tablets get more sound ready in advance, against crackling.",
+      "English words at the start or end of a line in a Chinese, Japanese or Korean video are no longer lost. Your songs are looked at once more for this, by themselves.",
+      "Saving what was heard, or your links, no longer says Sign in first."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.18",
     "date": "2026-12-27",
     "server": [

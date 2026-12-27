@@ -358,8 +358,13 @@ p + .someone, p + .wish { margin-top: 0.75rem; }
 .report-what { display: grid; }
 .report-what label, .report-at { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; cursor: pointer; }
 .report-what input { width: 1.2rem; height: 1.2rem; accent-color: var(--lamp); }
-.fix { padding: 0.9rem 0; border-top: 1px solid var(--rail); display: grid; gap: 0.35rem; }
-.fix blockquote { padding: 0.35rem 0 0.35rem 0.9rem; border-left: 3px solid var(--rail); overflow-wrap: anywhere; }
+.reports { padding-bottom: 1.75rem; }
+.reports h2 { padding-bottom: 0.6rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; padding-bottom: 1.75rem; }
+.card { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--rail); border-radius: 12px; background: var(--wall); overflow-wrap: anywhere; }
+.card header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; }
+.card blockquote { padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--floor); }
+.card > .line-more { margin-top: auto; padding-top: 0.5rem; }
 .changes { display: grid; gap: 0.35rem; margin-bottom: 0.25rem; }
 .changes li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .changes :is(del, ins) { display: block; }

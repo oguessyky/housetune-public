@@ -1,13 +1,13 @@
-import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
+import { inBlocks, type ReadAt } from "./blocks.ts";
 import { fresh, parseRange, tagOf } from "./range.ts";
 import { Shelf } from "./shelf.ts";
 
 // Songs, their parts and covers are kept by the browser, which asks only whether they are still the same, and lately
-// played ones are kept in memory here (D56). A video is too large for that, so it is read in large pieces.
+// played ones are kept in memory here (D56). A video is read in large blocks, the next one ahead of who watches it (D162).
 
-const MB = 1024 * 1024, KEEP = Math.max(16, Number(process.env.HOUSETUNE_CACHE_MB) || 256) * MB, PIECE = 2 * MB, LOOKED = 60_000;
+const MB = 1024 * 1024, KEEP = Math.max(16, Number(process.env.HOUSETUNE_CACHE_MB) || 256) * MB, WHOLE = 16 * MB, LOOKED = 60_000;
 type Kept = { shelf: Shelf; seen: Map<string, { size: number; changed: number; at: number }> };
 const holder = globalThis as typeof globalThis & { housetuneShelf?: Kept };
 const kept = () => (holder.housetuneShelf ??= { shelf: new Shelf(KEEP), seen: new Map() });
@@ -24,6 +24,12 @@ async function look(file: string) {
   return now;
 }
 
+/** Reads a part of a file in one go. */
+const partsOf = (file: string): ReadAt => async (from, much) => {
+  const at = await open(/*turbopackIgnore: true*/ file);
+  try { const data = Buffer.allocUnsafeSlow(much), { bytesRead } = await at.read(data, 0, much, from); return data.subarray(0, bytesRead); } finally { await at.close(); }
+};
+
 /** Sends a song, a video or a picture, whole or from any place in it. */
 export async function sendFile(request: Request, what: { file: string; mime: string } | undefined): Promise<Response> {
   const info = what && (await look(what.file));
@@ -37,10 +43,11 @@ export async function sendFile(request: Request, what: { file: string; mime: str
   if (range === "bad") return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
   const { start, end } = range ?? { start: 0, end: size - 1 };
   let body: BodyInit;
-  const whole = await kept().shelf.get(`${what.file} ${tag}`, size, () => readFile(/*turbopackIgnore: true*/ what.file)).catch(() => null);
+  const whole = size > WHOLE ? null : await kept().shelf.get(`${what.file} ${tag}`, size, () => readFile(/*turbopackIgnore: true*/ what.file)).catch(() => null);
   if (whole && whole.length === size) body = new Uint8Array(whole.buffer as ArrayBuffer, whole.byteOffset + start, end - start + 1);
   else {
-    const file = createReadStream(/*turbopackIgnore: true*/ what.file, { start, end, highWaterMark: PIECE });
+    const file = Readable.from(inBlocks(kept().shelf, `${what.file} ${tag}`, size, start, end, partsOf(what.file)), { highWaterMark: 1 });
+    file.on("error", () => { kept().seen.delete(what.file); });
     request.signal.addEventListener("abort", () => file.destroy());
     body = Readable.toWeb(file) as ReadableStream;
   }

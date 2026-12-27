@@ -218,6 +218,10 @@ const STEPS = [
    alter table people add column known_as text not null, add column shown text;`,
   `-- how large each song's video is, whether a smaller copy is played, and whether it waits for that (D159)
    create table films (song_id uuid primary key references songs (id) on delete cascade, film text not null, wide int, high int, small boolean not null default false, held boolean not null default false, failed boolean not null default false);`,
+  `-- what somebody says is wrong is listened to again before the admin is told (D161): what came of it, the lyrics that would be put there, the ones they were found for, and what is heard at that place
+   alter table fixes add column checked text check (checked in ('found', 'same', 'own', 'failed')), add column checked_at timestamptz, add column base text, add column hears text;
+   -- what each person played last, for their other devices (D163)
+   create table last_played (who text primary key, song_id uuid not null references songs (id) on delete cascade, at_s real not null, device text not null, queue jsonb, seen_at timestamptz not null default now());`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

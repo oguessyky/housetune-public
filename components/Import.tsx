@@ -11,6 +11,7 @@ import { Resting } from "./Resting.tsx";
 import { SongRow } from "./Songs.tsx";
 import { Removed, Twins } from "./Tidy.tsx";
 import type { OpenMenu } from "./SongMenu.tsx";
+import { saveFile } from "./save-file.ts";
 import { usePages } from "./usePages.ts";
 import type { Adding } from "./useAdding.ts";
 import type { Player } from "./usePlayer.ts";
@@ -120,7 +121,7 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
         <details className="named backup"><summary>Backup of your links</summary>
           <p className="soft py-1 leading-relaxed">One small file with every link, title and author. It brings your links back if the server is ever lost.</p>
           <div className="flex flex-wrap items-center gap-3 py-2">
-            <a className="switch" href="/api/links/export" download aria-disabled={!list?.total}>Save the file</a>
+            <button className="switch" disabled={!list?.total} onClick={() => void saveFile("/api/links/export", "housetune-links.json").then((ok) => setNote(ok ? null : "The file could not be saved. Is Housetune still running?"))}>Save the file</button>
             <button className="switch" onClick={() => backup.current?.click()}>Restore from a file</button>
           </div>
         </details>

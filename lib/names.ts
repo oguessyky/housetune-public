@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { calmly } from "./calm.ts";
 import { query } from "./db.ts";
 import { READ_BY } from "./read-by.ts";
 
@@ -41,7 +42,7 @@ export const soundsOf = async (lines: string[], language: string): Promise<strin
 
 function ask(text: string): Promise<string> {
   return new Promise((done, fail) => {
-    const run = spawn("nice", ["-n", "15", process.execPath, SCRIPT], { stdio: ["pipe", "pipe", "pipe"], timeout: 5 * 60_000 });
+    const run = spawn(...calmly(process.execPath, [SCRIPT]), { stdio: ["pipe", "pipe", "pipe"], timeout: 5 * 60_000 });
     const out: Buffer[] = [];
     let errors = "";
     run.stdout.on("data", (d) => out.push(d));

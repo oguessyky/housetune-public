@@ -40,10 +40,11 @@ const open = (password: string) => `
   grant select, insert on public.shares to ${ROLE};
   grant select, insert, delete on public.plays, public.requests, public.sessions to ${ROLE};
   grant update (seen_at, until) on public.sessions to ${ROLE};
+  grant select, insert, update, delete on public.last_played to ${ROLE};
   -- what they say about lyrics waits for the admin (D145): it cannot be answered from here, nor made up with its answer
   grant select, insert, delete on public.fixes to ${ROLE};
   drop policy if exists look on public.fixes; create policy look on public.fixes for select to ${ROLE} using (true);
-  drop policy if exists theirs on public.fixes; create policy theirs on public.fixes for insert to ${ROLE} with check (state = 'waiting');
+  drop policy if exists theirs on public.fixes; create policy theirs on public.fixes for insert to ${ROLE} with check (state = 'waiting' and checked is null);
   drop policy if exists back on public.fixes; create policy back on public.fixes for delete to ${ROLE} using (state = 'waiting');
   -- what the admin calls somebody is written when they join, and cannot be read from here (D146)
   grant select (id, name, password, shown), insert (id, name, password, known_as), update (password, shown) on public.people to ${ROLE};

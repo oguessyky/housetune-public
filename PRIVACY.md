@@ -40,6 +40,7 @@ The database is kept by Docker, apart from the `data` folder. On a NAS it is the
 - your list of songs: names, singers, albums, lengths, where each file is, and names you changed;
 - lyrics, the words that were heard in a song, and when each is sung;
 - the rhythm of each song;
+- the song each person played last, the place in it and the songs after it, for their other devices. It is one song, and a newer one takes its place;
 - your saved links, your playlists, and the links you made to share a song;
 - **what was played**: which song, when, and how many seconds of it were heard. It is kept under the
   random number of the browser it was played in, not under a name. It is there to choose your next

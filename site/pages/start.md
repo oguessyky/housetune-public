@@ -49,9 +49,9 @@ They know songs you do not. In the menu of a song they can press:
 - **Suggest better lyrics**, to change the words or their time and send them to you.
 - **Something is wrong with the lyrics**, to say what is wrong and at which part.
 
-A number stands beside **People** when something waits for you. There you see which song it is, who sent it, and only the lines that differ:
+What they say is wrong is listened to again first, by itself. Then a number stands beside **Reports**. There you see which song it is, who sent it, and what would be different:
 
-- **Yes, use them** shows them to everybody.
+- **Yes, use them** shows the new lines to everybody.
 - **Listen and edit** opens the song with them filled in. **Open that part** takes you to the line they mean.
 - **Leave it as it is** changes nothing.
 

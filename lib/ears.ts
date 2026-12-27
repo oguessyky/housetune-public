@@ -6,6 +6,7 @@ import type { Heard } from "./align.ts";
 import { MOST_HELPERS, asks, earsKey, through } from "./helper.ts";
 import type { Line } from "./lrc.ts";
 import { seenIn, type Seen } from "./pictured.ts";
+import { calmly } from "./calm.ts";
 import { ADMIN } from "./side.ts";
 import { toldIn } from "./timing.ts";
 
@@ -117,7 +118,7 @@ async function asked<T>(path: string, sound: Buffer | string, { at, key }: Where
 
 /** A song's sound as the AI takes it: one side, 16 000 numbers a second. */
 export async function soundOf(file: string): Promise<Buffer> {
-  const { stdout } = await promisify(execFile)("ffmpeg", ["-v", "error", "-nostdin", "-i", file, "-map", "0:a:0", "-t", String(LONGEST), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+  const { stdout } = await promisify(execFile)(...calmly("ffmpeg", ["-v", "error", "-nostdin", "-i", file, "-map", "0:a:0", "-t", String(LONGEST), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"]),
     { encoding: "buffer", maxBuffer: LONGEST * 32_000 + 1e6, timeout: 5 * 60_000 });
   return stdout;
 }

@@ -1,9 +1,9 @@
 import { codeIn } from "./party-code.ts";
 import { SIDE, type SideName } from "./side.ts";
 
-const PLAIN = ["music", "playlists", "artists", "import", "people", "ask", "settings"] as const;
+const PLAIN = ["music", "playlists", "artists", "import", "people", "reports", "ask", "settings"] as const;
 /** Pages that only one side has. */
-const ONLY: Partial<Record<(typeof PLAIN)[number], SideName>> = { import: "admin", people: "admin", ask: "listen" };
+const ONLY: Partial<Record<(typeof PLAIN)[number], SideName>> = { import: "admin", people: "admin", reports: "admin", ask: "listen" };
 export type Page = { name: "now" | (typeof PLAIN)[number] } | { name: "playlist"; id: string } | { name: "lyrics"; id: string } | { name: "artist"; artist: string } | { name: "shared"; code: string } | { name: "join"; code: string } | { name: "party"; code: string | null };
 
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;

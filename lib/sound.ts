@@ -9,9 +9,12 @@ export type Sound = { context: AudioContext; analyser: AnalyserNode; loudness: (
 /** A song's two parts, played beside it. `follow` keeps them where the song is, and says whether both are to be heard. */
 export type Company = { bring: (song: string | null) => void; follow: () => boolean };
 
+/** How much sound is ready at once. A phone that draws the words and the water is late with the next bit now and then, which is heard as crackling: it gets more ahead (D162). What is shown waits for it, by `outputLatency`. */
+export const hintFor = (phone: boolean): AudioContextLatencyCategory => (phone ? "playback" : "interactive");
+
 /** The way from the player to the speakers. Made at the first press: a browser gives no sound before one. */
 export function makeSound(el: HTMLMediaElement, loud: number, first: Mix): Sound {
-  const context = new AudioContext(), analyser = context.createAnalyser(), out = context.createGain(), whole = context.createGain(), without = context.createGain(), band = context.createGain(), voice = context.createGain();
+  const context = new AudioContext({ latencyHint: hintFor(!!globalThis.matchMedia?.("(pointer: coarse)").matches) }), analyser = context.createAnalyser(), out = context.createGain(), whole = context.createGain(), without = context.createGain(), band = context.createGain(), voice = context.createGain();
   analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.5;
   analyser.minDecibels = HEARD.low; analyser.maxDecibels = HEARD.high;
   out.gain.value = loud; whole.gain.value = first.whole; without.gain.value = first.shared; band.gain.value = first.band; voice.gain.value = first.voice;

@@ -1,11 +1,11 @@
 /** What the listening AI does with a song: the singer is taken out, the words are heard, once more where only one listener heard them, those drawn into its video are read when nobody has published them, and the lyrics are put in time. */
-export type Step = "part" | "hear" | "again" | "read" | "place";
+export type Step = "part" | "hear" | "again" | "read" | "place" | "check";
 export type Prepared = { id: string; title: string; artist: string };
 /** `ready` of `total` are done, `waiting` were asked for, `left` have never been listened to. */
 export type Counts = { on: boolean; away: boolean; total: number; ready: number; waiting: number; left: number };
 export type Preparing = Counts & { /** One for each computer that works. */ now: (Prepared & { step: Step; elsewhere: boolean })[]; next: Prepared[]; done: Prepared[]; /** On another computer than the server. */ elsewhere: boolean };
 
-export const doing = (step: Step) => ({ part: "taking the singer out", hear: "listening to the words", again: "listening once more, to be sure", read: "reading the words in its video", place: "putting the lyrics in time" })[step];
+export const doing = (step: Step) => ({ part: "taking the singer out", hear: "listening to the words", again: "listening once more, to be sure", read: "reading the words in its video", place: "putting the lyrics in time", check: "listening again to what somebody reported" })[step];
 
 /** Who does it, when the server and a computer that helps both work; else there is nothing to tell apart. */
 export const whoDoes = (now: { elsewhere: boolean }[], one: { elsewhere: boolean }): string => (now.some((n) => n.elsewhere !== one.elsewhere) ? (one.elsewhere ? ", on a computer that helps" : ", on this server") : "");

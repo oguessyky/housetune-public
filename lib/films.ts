@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { access, mkdir, rename, rm } from "node:fs/promises";
 import { promisify } from "node:util";
+import { calmly } from "./calm.ts";
 import { query } from "./db.ts";
 import { CONVERTED, smallFilm } from "./folders.ts";
 import { smaller, tooLarge } from "./film-size.ts";
@@ -72,9 +73,9 @@ async function makeSmaller(id: string, wide: number, high: number) {
   try {
     await mkdir(CONVERTED, { recursive: true });
     // a phone's video is turned by a note in its file, so what is wide there may come out high: the longer side goes with the longer one
-    await run("nice", ["-n", "15", "ffmpeg", "-nostdin", "-v", "error", "-y", "-threads", "2", "-i", `file:${video.file}`, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "0",
+    await run(...calmly("ffmpeg", ["-nostdin", "-v", "error", "-y", "-threads", "2", "-i", `file:${video.file}`, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "0",
       "-vf", `scale='if(gt(iw,ih),${Math.max(w, h)},${Math.min(w, h)})':'if(gt(iw,ih),${Math.min(w, h)},${Math.max(w, h)})',setsar=1,format=yuv420p`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "3M", "-bufsize", "6M", "-threads", "2",
-      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4", `file:${part}`], { timeout: LONGEST });
+      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4", `file:${part}`]), { timeout: LONGEST });
     await rename(part, to);
     await query("update films set small = true, held = false, failed = false where song_id = $1", [id]);
   } catch (e) {

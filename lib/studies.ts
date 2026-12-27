@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
+import { calmly } from "./calm.ts";
 import { query } from "./db.ts";
 import { STUDY } from "./scene.ts";
 import { ADMIN } from "./side.ts";
@@ -45,7 +46,7 @@ async function study(id: string, film: string) {
   let cells: Buffer | null = null;
   try {
     if (!video) throw new Error("it is gone");
-    const { stdout } = await run("nice", ["-n", "15", process.execPath, WATCH, video.file], { maxBuffer: 64e6, timeout: 30 * 60_000, encoding: "buffer" });
+    const { stdout } = await run(...calmly(process.execPath, [WATCH, video.file]), { maxBuffer: 64e6, timeout: 30 * 60_000, encoding: "buffer" });
     cells = await squeeze(stdout);
   } catch (e) {
     console.warn(`the video of ${id} could not be studied:`, (e as Error).message.slice(0, 300));      // not tried again until its file or this code changes

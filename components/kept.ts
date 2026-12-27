@@ -8,6 +8,12 @@ export const saveHere = (key: string, value: string) => { save(key, value); try 
 export function ownLink(code?: string): string | null {
   try { if (code) sessionStorage.setItem("link", code); return sessionStorage.getItem("link"); } catch { return null; }
 }
+/** This browser among those of the same person, by a number that says nothing else (D163). */
+export function deviceHere(): string {
+  let is = saved("device");
+  if (!is) { is = [...crypto.getRandomValues(new Uint8Array(12))].map((n) => n.toString(16).padStart(2, "0")).join(""); save("device", is); }
+  return is;
+}
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clock = (s: number | null) =>
   s === null || !Number.isFinite(s) ? "–:––" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
