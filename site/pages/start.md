@@ -49,10 +49,10 @@ They know songs you do not. In the menu of a song they can press:
 - **Suggest better lyrics**, to change the words or their time and send them to you.
 - **Something is wrong with the lyrics**, to say what is wrong and at which part.
 
-What they say is wrong is listened to again first, by itself. Then a number stands beside **Reports**. There you see which song it is, who sent it, and what would be different:
+What they say is wrong is listened to again first, by itself. Then a number stands beside **Reports**. There you see which song it is and who sent it. Press **See the changes** to have the lyrics as they are now on the left, and as they would be on the right. Press a time to hear that line. Then you choose:
 
 - **Yes, use them** shows the new lines to everybody.
-- **Listen and edit** opens the song with them filled in. **Open that part** takes you to the line they mean.
+- **Listen and edit** opens the song with them filled in. Where nothing else was found, **Open that part** takes you to the line they mean.
 - **Leave it as it is** changes nothing.
 
 They see your answer on their **Ask** page.

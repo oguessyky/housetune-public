@@ -1,3 +1,4 @@
+import { whereBoth, wholeOnes } from "./both.ts";
 import { asOne, agreed, align, filled, heardAs, linesOf, once, roughly, sungOf, timePlain, toLrc, weighed, type By, type Heard, type Stretch } from "./align.ts";
 import { everyLine, lyricsIn, mended, notTold, spelled, timesShown, typedFor, whereShown, withMissing } from "./described.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
@@ -17,7 +18,7 @@ type Sources = { embedded: string | null; sidecar: string | null; online: boolea
 type Entry = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null };
 
 /** Raised when lyrics are looked for in a better way than before, so they are looked for again. */
-export const FOUND_BY = 22;
+export const FOUND_BY = 23;
 const PART = { words: 20, seconds: 10, lines: 3 };      // of a second song, before it is one
 const OWN_PART = 6;      // seconds of singing that no line explains, before it is taken for a part with words of its own
 const ALIKE = 0.03;     // two versions that have as many of the words that were heard, but for this part, fit alike
@@ -213,7 +214,7 @@ export async function findLyrics(song: SongDetails, from: Sources): Promise<Foun
     // what nobody wrote down is only shown when two listeners heard the same
     const other = heard.length && from.again ? await from.again() : undefined, second = other === undefined ? heard : [...(other ?? []), ...heard.filter((h) => h.by)];
     const whole = (source: "lrclib" | "video", known: Line[]): FoundLyrics => {
-      const lines = once(known), all = filled(lines, heard, sung, second), unsure = other === null && toLrc(filled(lines, heard, sung)) !== toLrc(all);
+      const lines = source === "video" ? wholeOnes(once(known)) : once(known), full = filled(lines, heard, sung, second), unsure = other === null && toLrc(filled(lines, heard, sung)) !== toLrc(full), all = whereBoth(full, heard, other ?? null);
       return { source, raw: toLrc(all), ...(unsure && { unsure: true as const }), ...(gap && { gap: true as const }) };
     };
     if (full) return whole(own ? "video" : "lrclib", without(full, than!));

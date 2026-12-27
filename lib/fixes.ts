@@ -13,7 +13,7 @@ import { lyricsOf, ownWords } from "./words.ts";
 export const MOST_WAITING = 30;
 type State = "waiting" | "taken" | "refused";
 export type Mine = { id: string; song: string; title: string; kind: "words" | "report"; what: What | null; at: number | null; state: State };
-export type Fix = Mine & { artist: string; cover: boolean; who: string; said: string; /** The line that is sung there. */ part: string | null; /** What was suggested, and what it changes; both only while it waits. */ raw: string | null; changes: Change[]; /** The lyrics are others now than when it was written. */ late: boolean; /** What came of listening again to what was reported (D161); null: not looked at yet. */ checked: Checked | null; hears: string | null; /** It is still looked at, so nobody has to answer yet. */ busy: boolean };
+export type Fix = Mine & { /** The lyrics that these were made for, which stand on the left. */ was: string | null; /** What is sung there now, when that is another line than was reported. */ reads: string | null; artist: string; cover: boolean; who: string; said: string; /** The line that is sung there. */ part: string | null; /** What was suggested, and what it changes; both only while it waits. */ raw: string | null; changes: Change[]; /** The lyrics are others now than when it was written. */ late: boolean; /** What came of listening again to what was reported (D161); null: not looked at yet. */ checked: Checked | null; hears: string | null; /** It is still looked at, so nobody has to answer yet. */ busy: boolean };
 export type Checked = "found" | "same" | "own" | "failed";
 
 /** The lyrics as everybody sees them, with the shift of the song in their times; null when it has none, undefined without such a song. */
@@ -63,8 +63,8 @@ export async function allFixes(): Promise<Fix[]> {
     `select f.id, f.song_id as song, s.title, s.artist, s.cover_type is not null as cover, f.kind, f.what, f.at_s::float8 as at, f.state, p.known_as as who, f.said, case when f.state = 'waiting' then f.raw end as raw, f.before, f.base, f.checked, f.hears, ${BUSY} as busy
        from fixes f join songs s on s.id = f.song_id and not s.missing join people p on p.id = f.person_id
       order by f.state <> 'waiting', case when f.state = 'waiting' then f.made_at end, f.answered_at desc limit 100`, [ears()]);
-  const now = new Map(await Promise.all([...new Set(rows.filter((r) => r.raw).map((r) => r.song))].map(async (song) => [song, await shownNow(song) ?? null] as const)));
-  return rows.map(({ before, base, ...r }) => { const from = r.kind === "report" ? base : before; return { ...r, part: r.kind === "report" ? before : null, changes: r.raw ? changedIn(from, r.raw).slice(0, 200) : [], late: !!r.raw && changedIn(from, now.get(r.song) ?? "").length > 0 }; });
+  const now = new Map(await Promise.all([...new Set(rows.filter((r) => r.state === "waiting").map((r) => r.song))].map(async (song) => [song, await shownNow(song) ?? null] as const)));
+  return rows.map(({ before, base, ...r }) => { const from = r.kind === "report" ? base : before; const reads = r.kind === "report" && r.state === "waiting" && before ? partOf(now.get(r.song) ?? null, r.at) : null; return { ...r, was: r.raw ? from : null, reads: reads === before ? null : reads, part: r.kind === "report" ? before : null, changes: r.raw ? changedIn(from, r.raw).slice(0, 200) : [], late: !!r.raw && changedIn(from, now.get(r.song) ?? "").length > 0 }; });
 }
 /** `yes`: these are the lyrics now. `done`: it was put right by hand. `no`: it stays as it is. */
 export async function answerFix(id: string, answer: unknown): Promise<boolean> {

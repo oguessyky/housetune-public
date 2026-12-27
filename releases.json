@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.20",
+    "date": "2026-12-27",
+    "server": [
+      "A report opens on a page of its own: the lyrics as they are now on the left, and as they would be on the right, with the words that differ marked. Press a time to hear that line before you answer.",
+      "What a report would change no longer has words twice. In 0.1.19 this could happen where the lyrics that were found have longer lines. Reports that wait for you are listened to again, by themselves.",
+      "When a line was put right since somebody reported it, its card says so and how it reads now.",
+      "Lines nobody could place go where they were heard, and half-written lines from a video are left out. Your songs are looked at once more for this, by themselves."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.19",
     "date": "2026-12-27",
     "server": [

@@ -5,3 +5,7 @@
 .github/** text eol=lf
 deploy/server/** text eol=lf
 .claude/skills/release/templates/** text eol=lf
+# Read in Docker images and on Linux too, and tests/test_licence.py reads them as they are
+LICENSE text eol=lf
+PRIVACY.md text eol=lf
+THIRD-PARTY.md text eol=lf

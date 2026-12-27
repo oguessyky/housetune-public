@@ -222,6 +222,12 @@ const STEPS = [
    alter table fixes add column checked text check (checked in ('found', 'same', 'own', 'failed')), add column checked_at timestamptz, add column base text, add column hears text;
    -- what each person played last, for their other devices (D163)
    create table last_played (who text primary key, song_id uuid not null references songs (id) on delete cascade, at_s real not null, device text not null, queue jsonb, seen_at timestamptz not null default now());`,
+  `-- what was found for a report could have words twice: those that wait are listened to again (D165)
+   update fixes set checked = null, checked_at = null, raw = null, base = null, hears = null, made_at = now() where kind = 'report' and state = 'waiting' and checked is not null;
+   -- a song that was taken for one in Latin is listened to again (D166)
+   update songs set listen = true where id in (select song_id from heard where by = 'ears' and language = 'la');
+   update lyrics set found_by = 0, ears = 0 where song_id in (select song_id from heard where by = 'ears' and language = 'la');
+   delete from heard where by in ('ears', 'again') and song_id in (select song_id from heard where by = 'ears' and language = 'la');`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

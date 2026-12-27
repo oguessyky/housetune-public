@@ -24,32 +24,58 @@ export function partOf(raw: string | null, at: number | null): string | null {
 
 /** `was` null: the line is new. `now` null: it was taken out. `by`: the same words, so much later. `at` null: it has no time. */
 export type Change = { at: number | null; was: string | null; now: string | null; by?: number };
+const DENSE = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー]", PIECE = new RegExp(`${DENSE}|(?:(?!${DENSE})[\\p{L}\\p{M}\\p{N}'’])+`, "gu");
+export type Piece = { /** To compare it by. */ is: string; /** Where it begins in the text. */ from: number };
+/** What a line is compared by: its words, and single signs where a language has no spaces. */
+export const piecesOf = (text: string): Piece[] => [...text.matchAll(PIECE)].map((m) => ({ is: m[0].normalize("NFKC").toLowerCase(), from: m.index }));
+/** The pairs that two rows have in common, in order, as many as there can be. */
+export function pairsIn<A, B>(a: A[], b: B[], same: (a: A, b: B) => boolean): [number, number][] {
+  const long = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1)), out: [number, number][] = [];
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) long[i][j] = Math.max(long[i + 1][j], long[i][j + 1], same(a[i], b[j]) ? long[i + 1][j + 1] + 1 : 0);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) if (same(a[i], b[j]) && long[i][j] === long[i + 1][j + 1] + 1) out.push([i++, j++]); else if (long[i + 1][j] >= long[i][j + 1]) i++; else j++;
+  return out;
+}
+const likeness = (a: string, b: string) => { const [x, y] = [piecesOf(a), piecesOf(b)]; return x.length && y.length ? pairsIn(x, y, (p, q) => p.is === q.is).length / Math.min(x.length, y.length) : 0; };
+
 const HEARD = 0.1;           // seconds that a line has to move before it did
-const CLOSE = 1.5;           // and that two lines are apart at most to be the same one
-/** What is different between two versions of the lyrics, line by line. */
-export function changedIn(before: string | null, after: string): Change[] {
-  const old = linesIn(before), now = linesIn(after), long = Array.from({ length: old.length + 1 }, () => new Uint16Array(now.length + 1)), when = (l: Line) => (l.time < 0 ? null : l.time);
-  for (let i = old.length - 1; i >= 0; i--) for (let j = now.length - 1; j >= 0; j--) long[i][j] = old[i].text === now[j].text ? long[i + 1][j + 1] + 1 : Math.max(long[i + 1][j], long[i][j + 1]);
-  const all: Change[] = [], gone: Line[] = [], come: Line[] = [];
-  /** Between two lines that stayed: one that starts where another one did is that line with other words. */
-  const close = () => {
-    while (gone.length || come.length) {
-      const [a, b] = [gone[0], come[0]], beside = a && b && (a.time < 0 || b.time < 0 || Math.abs(a.time - b.time) < CLOSE);
-      if (beside) all.push({ at: when(b), was: gone.shift()!.text, now: come.shift()!.text });
-      else if (!b || (a && a.time <= b.time)) all.push({ at: when(a), was: gone.shift()!.text, now: null });
-      else all.push({ at: when(b), was: null, now: come.shift()!.text });
+const CLOSE = 1.5, NEAR = 15, ALIKE = 0.5;      // seconds that two lines are apart at most to be the same one with quite other words, and with much the same ones
+export type Beside = Change & { /** Nothing about it is different. */ same: boolean };
+/** Two versions of the lyrics beside each other, line by line. */
+export function besideIn(before: string | null, after: string): Beside[] {
+  const old = linesIn(before), now = linesIn(after), when = (l: Line) => (l.time < 0 ? null : l.time), all: Beside[] = [];
+  /** Between two lines that stayed: each beside the one it is like, or else the one that starts where it did. */
+  const between = (gone: Line[], come: Line[]) => {
+    const worth = gone.map((a) => come.map((b) => { const none = a.time < 0 || b.time < 0, apart = Math.abs(a.time - b.time), like = none || apart < NEAR ? likeness(a.text, b.text) : 0; return like >= ALIKE ? 1 + like : none || apart < CLOSE ? 0.3 : 0; }));
+    const best = Array.from({ length: gone.length + 1 }, () => new Float64Array(come.length + 1));
+    for (let i = gone.length - 1; i >= 0; i--) for (let j = come.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], worth[i][j] ? worth[i][j] + best[i + 1][j + 1] : 0);
+    for (let i = 0, j = 0; i < gone.length || j < come.length;) {
+      const [a, b] = [gone[i], come[j]], alone = !a || !b;
+      if (!alone && worth[i][j] && best[i][j] === worth[i][j] + best[i + 1][j + 1]) { all.push({ at: when(b), was: a.text, now: b.text, same: false }); i++; j++; continue; }
+      const [skipA, skipB] = alone ? [!!a, !!b] : [best[i + 1][j] === best[i][j], best[i][j + 1] === best[i][j]];
+      if (skipA && (!skipB || a.time <= b.time)) { all.push({ at: when(a), was: a.text, now: null, same: false }); i++; } else { all.push({ at: when(b), was: null, now: b.text, same: false }); j++; }
     }
   };
-  for (let i = 0, j = 0; i < old.length || j < now.length;) {
-    if (i < old.length && j < now.length && old[i].text === now[j].text) {
-      close();
-      const by = Math.round((now[j].time - old[i].time) * 100) / 100;
-      if (old[i].time >= 0 && now[j].time >= 0 && Math.abs(by) >= HEARD) all.push({ at: now[j].time, was: old[i].text, now: now[j].text, by });
-      i++; j++;
-    } else if (j >= now.length || (i < old.length && long[i + 1][j] >= long[i][j + 1])) gone.push(old[i++]); else come.push(now[j++]);
+  let i = 0, j = 0;
+  for (const [x, y] of pairsIn(old, now, (a, b) => a.text === b.text)) {
+    between(old.slice(i, x), now.slice(j, y));
+    const by = Math.round((now[y].time - old[x].time) * 100) / 100, moved = old[x].time >= 0 && now[y].time >= 0 && Math.abs(by) >= HEARD;
+    all.push({ at: when(now[y]), was: old[x].text, now: now[y].text, ...(moved && { by }), same: !moved });
+    i = x + 1; j = y + 1;
   }
-  close();
+  between(old.slice(i), now.slice(j));
   return all;
+}
+/** What is different between two versions of the lyrics, line by line. */
+export const changedIn = (before: string | null, after: string): Change[] => besideIn(before, after).filter((r) => !r.same).map(({ same: _, ...c }) => c);
+/** A line that changed, cut where it did: on each side its parts, and whether the other one has them too. */
+export function marked(was: string, now: string): [[text: string, other: boolean][], [text: string, other: boolean][]] {
+  const [a, b] = [piecesOf(was), piecesOf(now)], pairs = pairsIn(a, b, (x, y) => x.is === y.is);
+  const cut = (text: string, pieces: Piece[], stays: Set<number>) => {
+    const out: [string, boolean][] = [];
+    pieces.forEach((p, i) => { const part = text.slice(i ? p.from : 0, pieces[i + 1]?.from), other = !stays.has(i), last = out.at(-1); if (last && last[1] === other) last[0] += part; else out.push([part, other]); });
+    return out.length ? out : [[text, was !== now]] as [string, boolean][];
+  };
+  return [cut(was, a, new Set(pairs.map(([i]) => i))), cut(now, b, new Set(pairs.map(([, j]) => j)))];
 }
 /** The same in a few words. */
 export function countOf(changes: Change[]): string {

@@ -61,12 +61,12 @@ async function huesOf(song: Song, tone: Tone): Promise<Hues> {
 }
 
 /** What only one of the two sides has. It is given to the page and not named here, so the other side is not sent it. */
-type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Reports?: typeof import("./Reports.tsx").Reports; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
+type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Reports?: typeof import("./Reports.tsx").Reports; ReportPage?: typeof import("./ReportPage.tsx").ReportPage; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
 const nothingAdded = () => null;
 /** How much waits for an answer, by the page it is on. */
 export type Waiting = Record<string, number>;
 
-export function House({ only: { Import, People, Reports, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting: waits }: { only: Only; waiting: Waiting }) {
+export function House({ only: { Import, People, Reports, ReportPage, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting: waits }: { only: Only; waiting: Waiting }) {
   const waiting = Object.values(waits).reduce((n, k) => n + k, 0);
   const player = usePlayer(), { song, playing, audio, heard, analyser, seek, move, toggle, mute, setWay, volume, repeat, showing: showFilm, noFilm, refresh } = player;
   const path = usePathname(), page = pageOf(path) ?? { name: "now" as const }, here = page.name === "now" || page.name === "shared";
@@ -235,7 +235,8 @@ export function House({ only: { Import, People, Reports, Ask, LyricsPage, Own, u
         canFlow={canFlow} noFlow={noFlow} theme={theme} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
       {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onRemoved={removed} onSongs={() => { changed(); void adding.watch(); }} />}
       {People && page.name === "people" && <People onSongs={changed} />}
-      {Reports && page.name === "reports" && <Reports go={go} onWritten={wrote} />}
+      {Reports && page.name === "reports" && <Reports go={go} />}
+      {ReportPage && page.name === "report" && <ReportPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
       {LyricsPage && page.name === "lyrics" && <LyricsPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
       {Ask && page.name === "ask" && <Ask player={player} />}
 

@@ -86,7 +86,10 @@ export const withParts = <T extends Heard>(words: T[], { others, words: theirs }
   others.length ? [...words.filter((w) => !others.some((o) => w.at >= o.from && w.at < o.to)), ...theirs].sort((a, b) => a.at - b.at) : words;
 
 /** "away" when it is not running, or busy: ask again later. */
-export const listenTo = (sound: Buffer, hint: string | null, where: Where, maybe: string[] = []) => asked(`/listen${hint ? `?language=${hint}` : maybe.length ? `?maybe=${maybe.join(",")}` : ""}`, sound, where, wordsIn);
+export async function listenTo(sound: Buffer, hint: string | null, where: Where, maybe: string[] = []): Promise<Told | "away" | "failed"> {
+  const told = await asked(`/listen${hint ? `?language=${hint}` : maybe.length ? `?maybe=${maybe.join(",")}` : ""}`, sound, where, wordsIn);
+  return typeof told === "object" && told.language === "la" ? asked("/listen?language=en", sound, where, wordsIn) : told;      // nobody sings in Latin: it is what is guessed when the first voice is hardly one (D166)
+}
 /** Which parts are sung in another language than `language`, and their words. */
 export const partsHeard = (sound: Buffer, language: string, where: Where) => asked(`/listen?language=${language}&parts=1`, sound, where, partsIn);
 /** What is written in a video's picture. */

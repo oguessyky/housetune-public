@@ -365,11 +365,28 @@ p + .someone, p + .wish { margin-top: 0.75rem; }
 .card header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; }
 .card blockquote { padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--floor); }
 .card > .line-more { margin-top: auto; padding-top: 0.5rem; }
-.changes { display: grid; gap: 0.35rem; margin-bottom: 0.25rem; }
-.changes li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.changes :is(del, ins) { display: block; }
-.changes del { color: var(--soft); }
-.changes ins { color: var(--lamp); text-decoration: none; }
+.card[data-opens="true"] { position: relative; }
+.card .opens::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.card .opens:active:not(:disabled) { transform: none; }
+.card[data-opens="true"]:hover { border-color: var(--lamp); }
+/* one report, now on the left and after a yes on the right (D165) */
+.report-page { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; min-height: 100%; }
+.report-page > .quiet { align-self: start; }
+.report-of { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
+.report-page blockquote { padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--wall); overflow-wrap: anywhere; }
+.beside { width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.5; }
+.beside :is(th, td) { padding: 0.6rem 0.9rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.beside thead th { color: var(--soft); font-weight: 600; font-size: 0.875rem; }
+.beside th:first-child { width: 4.25rem; padding: 0.2rem 0; }
+.beside tbody tr { border-top: 1px solid var(--rail); }
+.beside td + td, .beside thead th:last-child { background: var(--wall); }
+.beside [data-same="true"] td { color: var(--soft); }
+.beside [data-now="true"] th button { color: var(--lamp); font-weight: 700; }
+.beside th button { min-height: 2.5rem; min-width: 2.75rem; text-align: left; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+.beside th button:hover { color: var(--ink); }
+.beside del { color: var(--soft); text-decoration-thickness: 1px; }
+.beside ins { color: var(--lamp); font-weight: 600; text-decoration: none; }
+.answers { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0; background: var(--floor); border-top: 1px solid var(--rail); }
 
 /* ---- artists ---- */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; }
@@ -681,6 +698,8 @@ textarea.search { resize: vertical; }
   .place.rare, .place.theme { display: none; }
   .place.rest-of { display: flex; }
   .sheet { padding: 1.5rem 1.25rem 2rem; }
+  .beside th:first-child { width: 2.9rem; }
+  .beside :is(td, thead th:not(:first-child)) { padding-inline: 0.65rem; }
   .sheet h1, .title { font-size: 2rem; }
   .head .search { min-height: 3rem; padding: 0 1rem; font-size: 1rem; border-color: transparent; border-radius: 12px; background: var(--wall); }
   .head .search:focus { border-color: var(--lamp); }
