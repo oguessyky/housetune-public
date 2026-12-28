@@ -230,6 +230,14 @@ const STEPS = [
    delete from heard where by in ('ears', 'again') and song_id in (select song_id from heard where by = 'ears' and language = 'la');`,
   `-- a report that words are wrong was compared with the video's own words, and told that nothing else was found: it is looked at again (D167)
    update fixes set checked = null, checked_at = null, made_at = now() where kind = 'report' and state = 'waiting' and what <> 'time' and checked = 'same';`,
+  `-- parts of a song that the admin wants listened to again, in a report or without one: then nobody sent it (D171)
+   alter table fixes alter person_id drop not null, add column parts jsonb;`,
+  `-- singers and songs that nobody can ask for, what was written beside a link (D174), and who may ask at all (D175)
+   create table blocked (id uuid primary key, kind text not null check (kind in ('singer', 'song')), name text not null, made_at timestamptz not null default now());
+   create unique index blocked_once on blocked (kind, lower(name));
+   alter table requests add column named text;
+   alter table people add column may_ask boolean not null default true;
+   alter table invites add column may_ask boolean not null default true;`,
 ];
 
 const kept = globalThis as typeof globalThis & { housetuneDb?: { pool: pg.Pool; ready?: Promise<void> } };

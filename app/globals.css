@@ -135,6 +135,8 @@ button { cursor: pointer; }
 .row[data-now="true"] .tick { border-color: var(--floor); color: var(--lamp); }
 .row[data-now="true"] .tick[data-on="true"] { background: var(--floor); }
 .several { position: sticky; bottom: 0.75rem; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 1rem; padding: 0.6rem 1rem 0.9rem; border: 1px solid var(--rail); border-radius: 14px; background: var(--wall); }
+.twice { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.75rem; white-space: nowrap; }
+@media (max-width: 640px) { .tidy > .twice { grid-column: 1 / -1; } :has(> .twice):not(.tidy) { flex-wrap: wrap; justify-content: flex-end; } }
 .several .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
 .several .act > svg, .several .act > .short { display: none; }
 .row[data-now="true"] { background: var(--lamp); color: var(--floor); }
@@ -223,6 +225,14 @@ button { cursor: pointer; }
 .few { display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
 .few .option { align-items: center; margin: 0 0.25rem 0 -0.75rem; padding-right: 1rem; }
 .few .option input { margin: 0; }
+/* the first sign-in (D176) */
+.first-theme { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 2rem) 0; overflow-y: auto; border: 1px solid var(--rail); border-radius: 16px; background: var(--floor); color: var(--ink); scrollbar-color: var(--rail) transparent; }
+.first-theme::backdrop { background: oklch(0 0 0 / 0.4); }
+.first-theme h2 { font-size: 1.5rem; font-weight: 700; }
+.first-theme .themes { padding-top: 1rem; }
+.first-theme .themes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.first-theme .options { padding-bottom: 0.5rem; }
+.first-done { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.9rem 0 1.1rem; background: var(--floor); border-top: 1px solid var(--rail); }
 /* what is seldom needed: a row with its state, and the rest behind it */
 .folds { max-width: 40rem; margin-bottom: 1.75rem; border-bottom: 1px solid var(--rail); }
 .fold { border-top: 1px solid var(--rail); }
@@ -263,6 +273,22 @@ button { cursor: pointer; }
 /* ---- people, and what they ask for ---- */
 .someone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; min-height: 3.5rem; padding: 0.5rem 0; border-top: 1px solid var(--rail); }
 p + .someone, p + .wish { margin-top: 0.75rem; }
+/* who asked for which song (D173) */
+.asked-page { display: grid; align-content: start; gap: 0.75rem; }
+.asked-people { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.asked-songs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 5.5rem; align-items: center; gap: 0.25rem 1rem; min-height: 4.25rem; padding: 0.6rem 0; border-top: 1px solid var(--rail); }
+.asked-songs li > :last-child { justify-self: end; }
+@media (max-width: 640px) {
+  .asked-songs li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .asked-songs li > div { grid-column: 2 / -1; }
+  .asked-songs li > .tag { grid-column: 2; justify-self: start; }
+}
+.asked-who { color: var(--ink); font-weight: 600; }
+.may-ask { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; cursor: pointer; }
+/* what cannot be asked for (D174) */
+.block-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0 0.25rem; }
+.block-form .search { flex: 1 1 12rem; }
+.blocked li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; border-top: 1px solid var(--rail); }
 .wish { display: grid; gap: 0.2rem; padding: 0.6rem 0; border-top: 1px solid var(--rail); }
 .ready { display: grid; gap: 0.35rem; margin: 0.75rem 0 1rem; padding: 1rem 1.1rem 0.5rem; border-radius: 12px; background: var(--wall); }
 .badge { min-width: 1.35rem; padding: 0 0.4rem; border-radius: 99px; background: var(--lamp); color: var(--floor); font-size: 0.8rem; line-height: 1.35rem; text-align: center; }
@@ -370,22 +396,39 @@ p + .someone, p + .wish { margin-top: 0.75rem; }
 .card .opens:active:not(:disabled) { transform: none; }
 .card[data-opens="true"]:hover { border-color: var(--lamp); }
 /* one report, now on the left and after a yes on the right (D165) */
-.report-page { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; min-height: 100%; }
-.report-page > .quiet { align-self: start; }
+.report-page { display: grid; grid-template: auto 1fr / minmax(0, 1fr); gap: 0.75rem 2rem; min-height: 100%; }
+.report-page :is(.report-head, .report-body) { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.report-head > .quiet { align-self: start; }
+/* its small video, beside the lines (D170) */
+.report-page[data-film="true"] { max-width: 90rem; grid-template-columns: minmax(0, 1fr) clamp(15rem, 30%, 26rem); }
+.report-page > .lines-film { grid-column: 2; grid-row: 1 / span 2; }
 .report-of { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
 .report-page blockquote { padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--wall); overflow-wrap: anywhere; }
 .beside { width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.5; }
 .beside :is(th, td) { padding: 0.6rem 0.9rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .beside thead th { color: var(--soft); font-weight: 600; font-size: 0.875rem; }
 .beside th:first-child { width: 4.25rem; padding: 0.2rem 0; }
+.beside tbody + tbody::before { content: ""; display: block; height: 1.5rem; }      /* what does not follow on (D170) */
 .beside tbody tr { border-top: 1px solid var(--rail); }
 .beside td + td, .beside thead th:last-child { background: var(--wall); }
 .beside [data-same="true"] td { color: var(--soft); }
+.beside [data-now="true"] td { color: var(--ink); }
 .beside [data-now="true"] th button { color: var(--lamp); font-weight: 700; }
 .beside th button { min-height: 2.5rem; min-width: 2.75rem; text-align: left; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
 .beside th button:hover { color: var(--ink); }
 .beside del { color: var(--soft); text-decoration-thickness: 1px; }
 .beside ins { color: var(--lamp); font-weight: 600; text-decoration: none; }
+/* the lines of a part to listen to again (D171) */
+.part-again .answers > p { padding-bottom: 0.4rem; }
+.part-again { display: grid; gap: 0.75rem; min-width: 0; }
+.part-again ol { max-height: min(26rem, 42dvh); overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--rail); }
+.part-again ol:focus { outline: none; }
+.part-again li button { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); align-items: baseline; width: 100%; min-height: 2.75rem; padding: 0.55rem 0.9rem; text-align: left; line-height: 1.4; overflow-wrap: anywhere; }
+.part-again li button > span:first-child { color: var(--soft); font-variant-numeric: tabular-nums; }
+.part-again li button:hover { background: var(--wall); }
+.part-again li button[aria-pressed="true"] { background: var(--wall); box-shadow: inset 3px 0 0 var(--lamp); }
+.part-again li button[data-end] { font-weight: 600; }
+.part-again li button[data-now="true"] > span:first-child { color: var(--lamp); font-weight: 700; }
 .answers { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0; background: var(--floor); border-top: 1px solid var(--rail); }
 
 /* ---- artists ---- */
@@ -729,6 +772,10 @@ textarea.search { resize: vertical; }
   .lines-sheet[data-film="true"] { display: block; }
   .lines-film { top: 0; z-index: 1; margin: 0 -1.25rem 0.75rem; border-radius: 0; }
   .lines-film video { max-height: 30dvh; }
+  .report-page[data-film="true"] { display: flex; flex-direction: column; }
+  .report-page > .lines-film { align-self: stretch; margin-bottom: 0; }
+  .report-page > .lines-film video { max-height: 18dvh; }
+  .report-page > .report-body { flex: 1; }
   .page:has(.lines-film) { scroll-padding-top: calc(min(30dvh, 56.25vw) + 0.5rem); }      /* a line that is shown is not shown behind it */
   .line { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .line-play { min-height: 2rem; font-size: 0.85rem; }
@@ -816,6 +863,8 @@ textarea.search { resize: vertical; }
 
   /* the bar for songs that are ticked is one row, so the songs stay in sight (D132) */
   .several { flex-wrap: nowrap; gap: 0.5rem; bottom: 0.5rem; min-height: 3.5rem; padding: 0.25rem 0.9rem; }
+  .several.asks { flex-wrap: wrap; padding-block: 0.75rem; }
+  .several.asks > div { justify-content: space-between; }
   .several > p { min-width: 0; font-size: 0.9rem; line-height: 1.25; }
   .several .done { order: 1; margin-left: 0; padding-inline: 0.25rem; }
   .several .acts { flex-wrap: nowrap; gap: 0; width: auto; margin-left: auto; }

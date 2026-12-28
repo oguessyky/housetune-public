@@ -1,3 +1,4 @@
+import { sayTime } from "./edit-lines.ts";
 import { parseLyrics, type Line } from "./lrc.ts";
 
 // What invited people say about a song's lyrics (D145): others they suggest, or that something is wrong, and at which part. Nothing of it is seen by anybody before the admin says yes.
@@ -16,7 +17,21 @@ export function reportIn(body: unknown): Report | null {
   return what === "other" && !words ? null : { what: what as What, at: at === null ? null : Math.round((at as number) * 100) / 100, said: words };
 }
 
-const linesIn = (raw: string | null): Line[] => { const { timed, plain } = parseLyrics(raw ?? ""); return (timed ?? plain.split("\n").map((text): Line => ({ time: -1, text: text.trim() }))).filter((l) => l.text); };
+/** A part of a song that the admin wants listened to again (D171), in seconds; `to` null: up to its end. */
+export type Part = { from: number; to: number | null };
+export function partIn(body: unknown): Part | null {
+  const { from, to } = (body && typeof body === "object" ? body : {}) as { from?: unknown; to?: unknown }, time = (t: unknown): t is number => typeof t === "number" && t >= 0 && t <= LONGEST, cut = (t: number) => Math.round(t * 100) / 100;
+  return time(from) && (to === null || (time(to) && to > from)) ? { from: cut(from), to: to === null ? null : cut(to) } : null;
+}
+/** From one line to another, with the second before it, where the first word may be; no other line is in it. */
+export function partFrom(lines: { time: number }[], one: number, other: number): Part {
+  const [a, b] = one < other ? [one, other] : [other, one], cut = (t: number) => Math.round(t * 100) / 100, next = lines[b + 1];
+  return { from: cut(Math.max(0, lines[a].time - 1, a ? lines[a - 1].time + 0.05 : 0)), to: next ? cut(next.time - 0.05) : null };
+}
+const minutes = (at: number) => sayTime(at).replace(/\.\d+$/, "");
+export const sayPart = ({ from, to }: Part) => `${minutes(from)} to ${to === null ? "the end" : minutes(to)}`;
+
+export const linesIn = (raw: string | null): Line[] => { const { timed, plain } = parseLyrics(raw ?? ""); return (timed ?? plain.split("\n").map((text): Line => ({ time: -1, text: text.trim() }))).filter((l) => l.text); };
 /** The line that is sung at a time. */
 export function partOf(raw: string | null, at: number | null): string | null {
   return at === null ? null : parseLyrics(raw ?? "").timed?.findLast((l) => l.text && l.time <= at + 0.3)?.text ?? null;
@@ -64,6 +79,21 @@ export function besideIn(before: string | null, after: string): Beside[] {
   }
   between(old.slice(i), now.slice(j));
   return all;
+}
+const BEFORE = 2, SOON = 3, LONG = 15;      // lines shown and played before one that changed, and the seconds that are heard before it at least and at most
+/** The lines that change, each with those before it, for a line alone does not tell whether it is right. What does not follow on is a part of its own. */
+export function withBefore(rows: Beside[]): Beside[][] {
+  const parts: Beside[][] = [];
+  let last = -2;
+  rows.forEach((r, i) => { if (rows.slice(i, i + BEFORE + 1).every((x) => x.same)) return; if (last === i - 1) parts.at(-1)!.push(r); else parts.push([r]); last = i; });
+  return parts;
+}
+/** Where the song starts when a line is pressed: one that changes is heard with those before it. */
+export function startOf(rows: Beside[], row: Beside): number | null {
+  const at = row.at;
+  if (at === null || row.same) return at;
+  const before = rows.slice(0, rows.indexOf(row)).flatMap((r) => (r.at !== null && r.at <= at && r.at >= at - LONG ? [r.at] : [])).slice(-BEFORE);
+  return Math.max(0, Math.min(at - SOON, ...before));
 }
 /** What is different between two versions of the lyrics, line by line. */
 export const changedIn = (before: string | null, after: string): Change[] => besideIn(before, after).filter((r) => !r.same).map(({ same: _, ...c }) => c);

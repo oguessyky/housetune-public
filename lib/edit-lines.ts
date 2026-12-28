@@ -53,6 +53,12 @@ export function addAfter(rows: Row[], under: number | null, text: string, time: 
 }
 export const without = (rows: Row[], id: number): Row[] => rows.filter((r) => r.id !== id);
 
+/** The line that was worked on, in the lyrics as they were loaded again: the same words nearest to its time, or else what stands there now. `place`: where it was in the list. */
+export function stillThere(rows: Row[], was: Row, place: number): Row | null {
+  const far = (r: Row, i: number) => (r.time === null || was.time === null ? Math.abs(i - place) : Math.abs(r.time - was.time)), near = (some: Row[]) => some.reduce<Row | null>((best, r) => (!best || far(r, rows.indexOf(r)) < far(best, rows.indexOf(best)) ? r : best), null);
+  return near(rows.filter((r) => r.text === was.text)) ?? near(rows);
+}
+
 /** As it is kept: a lyrics file, or plain words while no line has a time. Lines that have none yet stand between the others. */
 export function textOf(rows: Row[]): string {
   if (!rows.some((r) => r.time !== null)) return rows.map((r) => r.text.trim()).filter(Boolean).join("\n");

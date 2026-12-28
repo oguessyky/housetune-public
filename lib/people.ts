@@ -8,8 +8,8 @@ import { hashOf, newCode, scramble, unscrambles } from "./password.ts";
 
 /** Days an invite can be used. */
 export const INVITED_FOR = 7;
-export type Person = { id: string; /** The one on the invite. */ name: string; username: string; since: string; seen: string | null; devices: number };
-export type Invite = { id: string; note: string; until: string; again: boolean };
+export type Person = { id: string; /** The one on the invite. */ name: string; username: string; since: string; seen: string | null; devices: number; /** Whether they may ask for songs (D175). */ asks: boolean };
+export type Invite = { id: string; note: string; until: string; again: boolean; asks: boolean };
 
 // ---- for the listening side
 type Known = { session: Session; at: number };
@@ -59,7 +59,7 @@ export async function join(code: string, name: string, password: string): Promis
   const kept = await scramble(password);
   try {
     const person = await together(async (ask) => {
-      const [invite] = await ask<{ person_id: string | null; note: string }>("delete from invites where code = $1 and until > now() returning person_id, note", [hashOf(code)]);
+      const [invite] = await ask<{ person_id: string | null; note: string; may_ask: boolean }>("delete from invites where code = $1 and until > now() returning person_id, note, may_ask", [hashOf(code)]);
       if (!invite) return null;
       if (invite.person_id) {
         await ask("update people set password = $2 where id = $1", [invite.person_id, kept]);
@@ -67,7 +67,7 @@ export async function join(code: string, name: string, password: string): Promis
         return invite.person_id;
       }
       const id = randomUUID();
-      await ask("insert into people (id, name, password, known_as) values ($1, $2, $3, $4)", [id, name.trim(), kept, invite.note]);
+      await ask("insert into people (id, name, password, known_as, may_ask) values ($1, $2, $3, $4, $5)", [id, name.trim(), kept, invite.note, invite.may_ask]);
       return id;
     });
     return person ? { value: await signInAs(person) } : "used";
@@ -77,19 +77,20 @@ export async function join(code: string, name: string, password: string): Promis
 // ---- for the admin
 export async function everyone(): Promise<{ people: Person[]; invites: Invite[] }> {
   const [people, invites] = await Promise.all([
-    query<Person>(`select p.id, p.known_as as name, p.name as username, p.made_at as since, max(s.seen_at) as seen, (count(s.id) filter (where s.until > now()))::int as devices
+    query<Person>(`select p.id, p.known_as as name, p.name as username, p.made_at as since, p.may_ask as asks, max(s.seen_at) as seen, (count(s.id) filter (where s.until > now()))::int as devices
       from people p left join sessions s on s.person_id = p.id group by p.id order by lower(p.known_as), lower(p.name)`),
-    query<Invite>("select i.id, coalesce(p.known_as, i.note) as note, i.until, p.id is not null as again from invites i left join people p on p.id = i.person_id where i.until > now() order by i.made_at desc")]);
+    query<Invite>("select i.id, coalesce(p.known_as, i.note) as note, i.until, p.id is not null as again, coalesce(p.may_ask, i.may_ask) as asks from invites i left join people p on p.id = i.person_id where i.until > now() order by i.made_at desc")]);
   return { people, invites };
 }
 /** A link that works once. With a person it lets them choose a new password, and any earlier link for that stops. */
-export async function invite(note: string, person: string | null): Promise<{ id: string; code: string } | null> {
+export async function invite(note: string, person: string | null, asks = true): Promise<{ id: string; code: string } | null> {
   const id = randomUUID(), code = newCode();
   await query("delete from invites where until < now() or person_id = $1", [person]);
-  const made = await query(`insert into invites (id, code, note, person_id, until) select $1, $2, $3, $4, now() + make_interval(days => ${INVITED_FOR})
-     where $4::uuid is null or exists (select from people where id = $4) returning 1`, [id, hashOf(code), note, person]);
+  const made = await query(`insert into invites (id, code, note, person_id, may_ask, until) select $1, $2, $3, $4, $5, now() + make_interval(days => ${INVITED_FOR})
+     where $4::uuid is null or exists (select from people where id = $4) returning 1`, [id, hashOf(code), note, person, asks]);
   return made.length ? { id, code } : null;
 }
+export const letAsk = async (id: string, asks: boolean) => (await query("update people set may_ask = $2 where id = $1 returning 1", [id, asks])).length > 0;
 export const takeBack = async (id: string) => (await query("delete from invites where id = $1 returning 1", [id])).length > 0;
 /** Signs them out everywhere, and forgets what they played and asked for. */
 export async function remove(id: string): Promise<boolean> {

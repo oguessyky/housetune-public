@@ -81,7 +81,9 @@ export const familyOf = (tone: Tone) => FAMILIES.find((f) => (f.tones as readonl
 /** What its light and its dark are called. */
 export const timesOf = (tone: Tone) => (tone.id === "ocean" ? { name: "Time of day", light: "Day", dark: "Night" } : { name: "Light or dark", light: "Light", dark: "Dark" });
 export const COLD: Tone = TONES[0];
-export const toneOf = (kept: string | null) => TONES.find((t) => t.id === kept) ?? TONES[0];
+/** What everybody wears until they choose: it has a day and a night, so it can follow the device (D176). */
+export const OCEAN: Tone = TONES[1];
+export const toneOf = (kept: string | null): Tone => TONES.find((t) => t.id === kept) ?? OCEAN;
 export const bandOf = ({ middle, reach }: Tone): [number, number] => [middle - reach, middle + reach];
 const within = (hue: number, tone: Tone, edge = 0) => { const [from, to] = bandOf(tone); return Math.min(to - edge, Math.max(from + edge, hue)); };
 
@@ -123,10 +125,14 @@ export const wander = (hues: Hues, time: number, tone: Tone = COLD) => hues.map(
 
 /** The theme a page has: the one that was chosen, unless the profile has only one. */
 export const themeOf = (chosen: ThemeName, tone: Tone): ThemeName => tone.only ?? chosen;
+/** Light or dark as it was chosen, or as the device is. Without a theme that was chosen it is the device: Housetune wrote one down by itself on the first visit before D176. */
+export type Said = ThemeName | "device";
+export const saidOf = (theme: string | null, tone: string | null): Said => ((theme === "light" || theme === "dark") && TONES.some((t) => t.id === tone) ? theme : "device");
+export const litOf = (said: Said, night: boolean): ThemeName => (said === "device" ? (night ? "dark" : "light") : said);
 /** What a page wears, from what this browser kept. The script in app/layout.tsx says the same, for before anything is drawn. */
 export function dressOf(theme: string | null, tone: string | null, night: boolean): { theme: ThemeName; tone?: ToneName } {
-  const own = TONES.find((t) => t.id === tone), chosen = theme === "light" || theme === "dark" ? theme : night ? "dark" : "light";
-  return { theme: themeOf(chosen, own ?? COLD), ...(own && own.id !== COLD.id && { tone: own.id }) };
+  const own = toneOf(tone);
+  return { theme: themeOf(litOf(saidOf(theme, tone), night), own), ...(own.id !== COLD.id && { tone: own.id as ToneName }) };
 }
 
 /** A theme's colours in a profile: its own, or everyone's as strong as it wants them. */

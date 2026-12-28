@@ -7,6 +7,7 @@ import { LOST, send } from "./Playlists.tsx";
 import { Cover } from "./Songs.tsx";
 import { useAsked } from "./usePages.ts";
 import type { Player } from "./usePlayer.ts";
+import { Twice } from "./Twice.tsx";
 
 const FEW = 3;
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toFixed(1)} GB`);
@@ -29,7 +30,7 @@ export function Twins({ player, version, onRemoved }: { player: Player; version:
           <button className="relative" aria-label={`Play ${s.title}, ${s.type}`} title="Play" onClick={() => player.pick(s, { songs: [s], next: null, playlist: null, name: "your imports" })}><Cover song={s} size={44} /></button>
           <span className="min-w-0"><b className="block truncate">{s.title}</b>
             <span className="soft origin text-sm"><span>{s.artist || "Unknown artist"}</span><span>{clock(s.duration)}</span><span>{SOURCES[s.source]}</span><span>{s.type}</span>{s.lists > 0 && <span>In {s.lists} {s.lists === 1 ? "playlist" : "playlists"}</span>}</span></span>
-          <button className="switch" aria-label={`Remove ${s.title}, ${s.type}`} onClick={() => void out(s)}>Remove</button>
+          <Twice of={`${s.title}, ${s.type}`} className="switch" asks="Remove this one?" onYes={() => void out(s)} />
         </div>)}
         <button className="quiet text-sm" onClick={() => void both(group)}>Keep {group.length > 2 ? "all" : "both"}, they are different</button>
       </div>)}

@@ -4,14 +4,14 @@ import { LANGUAGES, type Language } from "../lib/caption.ts";
 import { SAMPLE_BEAT, sampleAt, sampleIn } from "../lib/sample.ts";
 import { BACKGROUNDS, STYLES, type Background, type Style } from "../lib/settings.ts";
 import type { Song } from "../lib/songs.ts";
-import { FAMILIES, TONES, familyOf, restingOf, timesOf, toneOf, type FamilyName, type Hues, type ThemeName, type Tone, type ToneName } from "../lib/theme.ts";
+import { FAMILIES, TONES, familyOf, restingOf, timesOf, toneOf, type FamilyName, type Hues, type Said, type ThemeName, type Tone, type ToneName } from "../lib/theme.ts";
 import { About } from "./About.tsx";
 import { Backdrop } from "./Backdrop.tsx";
 import { ask, save, saved } from "./kept.ts";
 import { Lines } from "./Lines.tsx";
 
 type Props = { language: Language | null; onLanguage: (to: string) => void; look: Style; onLook: (to: Style) => void; background: Background; onBackground: (to: Background) => void; canFlow: boolean; noFlow: () => void;
-  theme: ThemeName; onTheme: (to: ThemeName) => void; tone: Tone; onTone: (to: ToneName) => void; onward: boolean; onOnward: (to: boolean) => void; hues: Hues; song: Song | null; /** What only this side has for whoever uses it. */ own: ReactNode };
+  theme: ThemeName; /** Light or dark as it was chosen, or as the device is. */ said: Said; onTheme: (to: Said) => void; tone: Tone; onTone: (to: ToneName) => void; onward: boolean; onOnward: (to: boolean) => void; hues: Hues; song: Song | null; /** What only this side has for whoever uses it. */ own: ReactNode };
 
 function Choices<Id extends string>({ name, of, is, onPick, few = false }: { name: string; /** Short ones, beside each other. */ few?: boolean; of: readonly { id: Id; name: string; says: string; off?: string | false; dots?: string[]; mini?: string }[]; is: Id; onPick: (to: Id) => void }) {
   return (
@@ -27,6 +27,14 @@ function Choices<Id extends string>({ name, of, is, onPick, few = false }: { nam
     </fieldset>
   );
 }
+
+/** A tint of Classic comes back with it. */
+const pickTone = (to: ToneName, onTone: (to: ToneName) => void) => { if (familyOf(toneOf(to)).id === "classic") save("tint", to); onTone(to); };
+/** The themes with a small picture of each, here and at the first sign-in. */
+export const Themes = ({ tone, theme, onTone }: Pick<Props, "tone" | "theme" | "onTone">) => (
+  <div className="themes"><Choices name="Theme" of={FAMILIES.map((f) => ({ ...f, id: f.id as FamilyName, mini: f.id === "ocean" ? `ocean-${theme}` : f.id === "classic" ? `classic-${theme}` : f.id }))} is={familyOf(tone).id}
+    onPick={(to) => { const tint = toneOf(saved("tint")); pickTone(to === "classic" ? (familyOf(tint).id === "classic" ? tint.id as ToneName : "cold") : to, onTone); }} /></div>
+);
 
 const nothing = () => null, stay = () => { /* the preview does not move the song */ };
 
@@ -71,8 +79,8 @@ function Next({ onward, onOnward }: Pick<Props, "onward" | "onOnward">) {
 }
 
 /** What each person chooses for themselves, on this device. */
-export function Settings({ language, onLanguage, look, onLook, background, onBackground, canFlow, noFlow, theme, onTheme, tone, onTone, onward, onOnward, hues, song, own }: Props) {
-  const family = familyOf(tone), times = timesOf(tone), pick = (to: ToneName) => { if (familyOf(toneOf(to)).id === "classic") save("tint", to); onTone(to); };
+export function Settings({ language, onLanguage, look, onLook, background, onBackground, canFlow, noFlow, theme, said, onTheme, tone, onTone, onward, onOnward, hues, song, own }: Props) {
+  const family = familyOf(tone), times = timesOf(tone);
   const behind = canFlow ? background : background === "fluid" ? "still" : background;
   return (
     <section className="page" data-on="true" aria-label="Settings">
@@ -92,10 +100,9 @@ export function Settings({ language, onLanguage, look, onLook, background, onBac
             <Choices name="Background" of={BACKGROUNDS.map((b) => ({ ...b, off: b.id === "fluid" && !canFlow && "This device cannot draw it." }))} is={behind} onPick={onBackground} />
           </div>
         </div>
-        <div className="themes"><Choices name="Theme" of={FAMILIES.map((f) => ({ ...f, id: f.id as FamilyName, mini: f.id === "ocean" ? `ocean-${theme}` : f.id === "classic" ? `classic-${theme}` : f.id }))} is={family.id}
-          onPick={(to) => pick(to === "classic" ? familyOf(toneOf(saved("tint"))).id === "classic" ? toneOf(saved("tint")).id : "cold" : to)} /></div>
-        {family.id === "classic" && <Choices name="Tint" few of={TONES.filter((t) => familyOf(t).id === "classic").map((t: Tone) => ({ ...t, id: t.id as ToneName, says: "", dots: [-1, 0, 1].map((i) => `oklch(${theme === "dark" ? 0.78 : 0.6} ${(0.12 * t.much).toFixed(3)} ${restingOf(t)[0] + i * Math.min(60, t.reach * 0.6)})`) }))} is={toneOf(tone.id).id} onPick={pick} />}
-        {!tone.only && <Choices name={times.name} few of={[{ id: "dark", name: times.dark, says: "" }, { id: "light", name: times.light, says: "" }]} is={theme} onPick={onTheme} />}
+        <Themes tone={tone} theme={theme} onTone={onTone} />
+        {family.id === "classic" && <Choices name="Tint" few of={TONES.filter((t) => familyOf(t).id === "classic").map((t: Tone) => ({ ...t, id: t.id as ToneName, says: "", dots: [-1, 0, 1].map((i) => `oklch(${theme === "dark" ? 0.78 : 0.6} ${(0.12 * t.much).toFixed(3)} ${restingOf(t)[0] + i * Math.min(60, t.reach * 0.6)})`) }))} is={tone.id as ToneName} onPick={(to) => pickTone(to, onTone)} />}
+        {!tone.only && <Choices name={times.name} few of={[{ id: "device", name: "As this device", says: "" }, { id: "light", name: times.light, says: "" }, { id: "dark", name: times.dark, says: "" }]} is={said} onPick={onTheme} />}
         <Next onward={onward} onOnward={onOnward} />
         {own}
         <About />

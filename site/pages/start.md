@@ -49,17 +49,20 @@ They know songs you do not. In the menu of a song they can press:
 - **Suggest better lyrics**, to change the words or their time and send them to you.
 - **Something is wrong with the lyrics**, to say what is wrong and at which part.
 
-What they say is wrong is listened to again first, by itself. Then a number stands beside **Reports**. There you see which song it is and who sent it. Press **See the changes** to have the lyrics as they are now on the left, and as they would be on the right. Press a time to hear that line. Then you choose:
+What they say is wrong is listened to again first, by itself. Then a number stands beside **Reports**. There you see which song it is and who sent it. Press **See the changes** to have the lyrics as they are now on the left, and as they would be on the right. Each change has the two lines before it above it. Press its time, and the song starts from those, so you hear what leads up to it. If the song has a video, it plays small beside the lines. Then you choose:
 
 - **Yes, use them** shows the new lines to everybody.
 - **Listen and edit** opens the song with them filled in. Where nothing else was found, **Open that part** takes you to the line they mean.
+- **Check another part** is there when more is wrong than what was found. Press the first line that is wrong, then the last one, and Housetune listens to that part again. What it finds comes up on the same page.
 - **Leave it as it is** changes nothing.
+
+Nobody has to report a song for that: open it with **Edit lyrics** and press **Listen to a part again**. What is found waits under **Reports**.
 
 They see your answer on their **Ask** page.
 
 ## Tidy up
 
-**Remove from your music** in the same menu takes a song out. You can put it back on the **Import** page, under **Removed songs**. Only there can its file be deleted for good.
+**Remove from your music** in the same menu takes a song out, after asking once more. You can put it back on the **Import** page, under **Removed songs**. Only there can its file be deleted for good.
 
 When a song seems to be there twice, **Import** says so and shows both. Listen to them, then remove one, or keep both.
 
@@ -73,7 +76,9 @@ Or press **Select** on the **Music** page, or on a phone hold a song with your f
 
 ![The settings: styles for the lyrics, and a preview that shows each one](../assets/pictures/settings.webp)
 
-In **Settings** you choose how the lyrics look, what is behind them, and a theme: Classic, Ocean, Starlight, Galaxy, Neon or Pastel. The preview shows each choice at once. Everybody chooses for themselves, and each device keeps its own.
+In **Settings** you choose how the lyrics look, what is behind them, and a theme: Classic, Ocean, Starlight, Galaxy, Neon or Pastel. The preview shows each choice at once. Everybody chooses for themselves, and each device keeps its own. The first time somebody signs in on a device, Housetune asks which one they want.
+
+Until then it is Ocean, with day or night as your device is light or dark. **As this device** in Settings goes back to that after you pressed **Day** or **Night**.
 
 ## On your phone
 

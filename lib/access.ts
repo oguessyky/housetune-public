@@ -44,10 +44,12 @@ const open = (password: string) => `
   -- what they say about lyrics waits for the admin (D145): it cannot be answered from here, nor made up with its answer
   grant select, insert, delete on public.fixes to ${ROLE};
   drop policy if exists look on public.fixes; create policy look on public.fixes for select to ${ROLE} using (true);
-  drop policy if exists theirs on public.fixes; create policy theirs on public.fixes for insert to ${ROLE} with check (state = 'waiting' and checked is null);
+  drop policy if exists theirs on public.fixes; create policy theirs on public.fixes for insert to ${ROLE} with check (state = 'waiting' and checked is null and parts is null and person_id is not null);
   drop policy if exists back on public.fixes; create policy back on public.fixes for delete to ${ROLE} using (state = 'waiting');
   -- what the admin calls somebody is written when they join, and cannot be read from here (D146)
-  grant select (id, name, password, shown), insert (id, name, password, known_as), update (password, shown) on public.people to ${ROLE};
+  grant select (id, name, password, shown, may_ask), insert (id, name, password, known_as, may_ask), update (password, shown) on public.people to ${ROLE};
+  -- to turn a request away; it is never shown there (D174)
+  grant select on public.blocked to ${ROLE};
   grant select, delete on public.invites to ${ROLE};
   grant select, insert (id, code, host, until), update (until), delete on public.parties to ${ROLE};
   grant select, insert, delete on public.party_guests to ${ROLE};

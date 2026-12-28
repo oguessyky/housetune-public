@@ -1,5 +1,5 @@
 import type { Heard } from "./align.ts";
-import { changedIn, pairsIn, piecesOf, type Change, type Piece } from "./fix.ts";
+import { changedIn, pairsIn, piecesOf, type Change, type Part, type Piece, type What } from "./fix.ts";
 import { parseLyrics, toLrc, type Line } from "./lrc.ts";
 import { wordsIn, type FoundLyrics } from "./lyrics.ts";
 import { inSimple } from "./simple.ts";
@@ -14,9 +14,55 @@ export function partsFor(at: number | null, length: number): [from: number, to: 
   const all: [number, number][] = [];
   for (let from = 0; ; from += STEP) { all.push([from, Math.min(length, from + PART)]); if (from + PART >= length) return all; }
 }
+const AROUND = 8;      // seconds of the song that are heard before and after a part the admin picked
+/** What to listen to for one part, however long it is. */
+export function partsBetween(from: number, to: number, length: number): [from: number, to: number][] {
+  const a = Math.max(0, from - AROUND), b = Math.min(length, to + AROUND);
+  if (b - a <= PART) { const start = Math.max(0, Math.min((a + b - PART) / 2, length - PART)); return [[start, Math.min(length, start + PART)]]; }
+  return partsFor(null, b - a).map(([x, y]) => [x + a, y + a]);
+}
+/** Which parts of the lyrics a report is about: where somebody said that something is wrong, and those the admin picked besides (D171). In these both the words and their time are looked at. */
+export type Range = { is: What | "part"; from: number; to: number };
+export const rangesOf = (r: { what: string | null; at: number | null; parts: Part[] | null }): Range[] => [
+  ...(r.what ? [{ is: r.what as What, ...(r.at === null ? { from: 0, to: Infinity } : { from: r.at - 12, to: r.at + 18 }) }] : []), ...(r.parts ?? []).map((p): Range => ({ is: "part", from: p.from, to: p.to ?? Infinity }))];
 const NEAR = 0.6;
 /** What was heard before, and from now only what stands where nothing was heard. */
 export const fresh = <T extends Heard>(before: T[], now: T[]): T[] => [...before, ...now.filter((n) => !before.some((b) => Math.abs(b.at - n.at) < NEAR))].sort((a, b) => a.at - b.at);
+
+const letters = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** How many letters have to be changed, put in or left out to make one word of another. */
+function apart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) row = row.reduce<number[]>((now, up, j) => (j ? [...now, Math.min(up + 1, now[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))] : [i]), []);
+  return row[b.length];
+}
+const MISREAD = 0.5, KNOWN = 0.5;      // how much of a word may be read wrongly, and how much of its line has to be heard as it is written
+/** Lines that were read from a video's picture, with a word put right that lost some of its letters there: both listeners heard the same other word in its place, which looks much like it (D171). */
+export function asHeard(lines: Line[], one: Heard[], two: Heard[]): Line[] {
+  const told = (words: Heard[], from: number, to: number) => words.filter((h) => h.at >= from - 1 && h.at < to + 0.5).flatMap((h) => h.text.trim().split(/\s+/)).filter(letters);
+  /** What stands in the place of each written word that was not heard. */
+  const instead = (written: string[], heard: string[]) => {
+    const pairs = pairsIn(written, heard, (a, b) => letters(a) === letters(b)), out = new Map<number, string>();
+    if (pairs.length < 2 || pairs.length < written.length * KNOWN) return out;
+    [[-1, -1], ...pairs].forEach(([i, j], n) => {
+      const [x, y] = pairs[n] ?? [written.length, heard.length], many = x - i - 1, there = y - j - 1, first = i < 0, last = x === written.length;
+      if (!many || (first || last ? there < many : there !== many)) return;
+      for (let k = 0; k < many; k++) out.set(i + 1 + k, heard[(first ? y - many : j + 1) + k]);
+    });
+    return out;
+  };
+  return lines.map((l, i) => {
+    const written = l.text.split(" "), to = lines[i + 1]?.time ?? Infinity, a = instead(written, told(one, l.time, to));
+    if (!a.size) return l;
+    const b = instead(written, told(two, l.time, to)), now = written.map((w, k) => {
+      const is = a.get(k), was = letters(w), word = is && letters(is);
+      if (!word || !was || word !== letters(b.get(k) ?? "") || apart(was, word) > MISREAD * Math.max(was.length, word.length)) return w;
+      const clean = is.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""), as = /^[^\p{L}\p{N}]*\p{Lu}/u.test(w) ? clean[0].toUpperCase() + clean.slice(1) : clean;
+      return w.replace(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u, () => as);
+    }).join(" ");
+    return now === l.text ? l : { time: l.time, text: now };
+  });
+}
 
 const CLEARLY = 1.05;
 /** What a report is compared with: the published words when they have clearly more of what is heard than those that would be shown. Else words that are lacking in the video would never be told (D167). */

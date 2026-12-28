@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Hole } from "../lib/check.ts";
-import { addAfter, move, rowsOf, sayTime, setText, tap, textOf, timeOf, without, type Reach, type Row } from "../lib/edit-lines.ts";
+import { addAfter, move, rowsOf, sayTime, setText, stillThere, tap, textOf, timeOf, without, type Reach, type Row } from "../lib/edit-lines.ts";
 import { MOST_LETTERS, parseLyrics } from "../lib/lrc.ts";
 import { byHand } from "../lib/own-lyrics.ts";
 import { Reading } from "../lib/reading.ts";
@@ -12,6 +12,7 @@ import { drafts, opens, type Work } from "./drafts.ts";
 import { Icon } from "./Icon.tsx";
 import { ask, call, calm } from "./kept.ts";
 import { LinesFilm } from "./LinesFilm.tsx";
+import { PartAgain } from "./PartAgain.tsx";
 import { Report } from "./Report.tsx";
 import { Resting } from "./Resting.tsx";
 import { Cover } from "./Songs.tsx";
@@ -35,9 +36,10 @@ const lines = (n: number) => (n === 1 ? "1 line" : `${n} lines`);
 export function LyricsPage({ id, player, go, onWritten }: Props) {
   const [is, setIs] = useState<Editing | null>(null), [failed, setFailed] = useState<"gone" | "lost" | null>(null), [turn, setTurn] = useState(0);
   const [work, setWork] = useState<Work | null>(null), [says, setSays] = useState<Says>({}), [sounds, setSounds] = useState<Record<string, string>>({});
-  const [way, setWay] = useState<Way>("lines"), [on, setOn] = useState<number | null>(null), [reach, setReach] = useState<Reach>("one"), [checks, setChecks] = useState(true), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false), [sureBack, setSureBack] = useState(false), [skipped, setSkipped] = useState<number[]>([]), [fix, setFix] = useState<{ id: string; who: string; words: boolean } | null>(null), [mine, setMine] = useState<Mine[]>([]), [telling, setTelling] = useState(false);
-  const list = useRef<HTMLOListElement>(null), focus = useRef<{ id: number; at: number } | null>(null), pending = useRef<number | null>(null), reading = useRef(new Reading()), work_ = useRef(work);
+  const [way, setWay] = useState<Way>("lines"), [on, setOn] = useState<number | null>(null), [reach, setReach] = useState<Reach>("one"), [checks, setChecks] = useState(true), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false), [sureBack, setSureBack] = useState(false), [skipped, setSkipped] = useState<number[]>([]), [fix, setFix] = useState<{ id: string; who: string; words: boolean } | null>(null), [mine, setMine] = useState<Mine[]>([]), [telling, setTelling] = useState(false), [picking, setPicking] = useState(false);
+  const list = useRef<HTMLOListElement>(null), focus = useRef<{ id: number; at: number } | null>(null), pending = useRef<number | null>(null), reading = useRef(new Reading()), stays = useRef<{ row: Row; place: number; open: boolean; /** Which line it is now, and where on the screen it stood. */ now?: { id: number; top: number } } | null>(null), work_ = useRef(work);
   work_.current = work;
+  const topOf = useCallback((row: number) => list.current?.querySelector(`[data-row="${row}"]`)?.getBoundingClientRect().top, []);
 
   useEffect(() => {
     let still = true, again: ReturnType<typeof setTimeout>;
@@ -51,7 +53,8 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
       const rows = rowsOf(parseLyrics(got.raw ?? ""), got.shift), kept = drafts.get(id), raw = `${got.shift} ${got.raw}`;
       setFailed(null); setIs(got); setChecks(got.source !== "own");
       setSays(Object.fromEntries(rows.map((r, i) => [r.id, got.lines[i] ?? { sure: null }])));
-      const to = opens.get(id); opens.delete(id);
+      const to = opens.get(id), saved = stays.current; opens.delete(id);
+      if (saved) { const there = stillThere(rows, saved.row, saved.place); if (there) { saved.now = { id: there.id, top: topOf(saved.row.id) ?? 0 }; setOn(saved.open ? there.id : null); } else { stays.current = null; setOn(null); } }
       if (to?.fix) setFix({ id: to.fix.id, who: to.fix.who, words: !!to.fix.raw }); else if (kept?.fix) setFix(kept.fix);
       if (to?.fix?.raw) {      // what somebody suggested is there as if it was typed, so Undo shows what it was before
         const theirs = rowsOf(parseLyrics(to.fix.raw), 0), old = new Map(rows.map((r) => [r.text, got.lines[r.id]])), mine = kept?.raw === raw ? [...kept.before, kept.rows] : [rows], made: Work = { raw, rows: theirs, before: mine, fix: { id: to.fix.id, who: to.fix.who, words: true } };
@@ -65,8 +68,17 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
     return () => { still = false; clearTimeout(again); };
   }, [id, turn]);
 
+  useLayoutEffect(() => {      // it was saved and loaded again: the line that was worked on stands where it stood, whatever came or went above it
+    const was = stays.current?.now;
+    if (!was) return;
+    const page = list.current?.closest(".page"), top = topOf(was.id);
+    if (page && top !== undefined) page.scrollTop += top - was.top;
+    stays.current = null;
+  }, [work, topOf]);
+
   const rows = work?.rows ?? null, changed = !!work?.before.length;
   const put = useCallback((change: (rows: Row[]) => Row[]) => {
+    if (stays.current) return;      // it is loaded again, for a moment
     setNote(null); setSureBack(false);
     setWork((w) => {
       const now = w && change(w.rows);
@@ -145,6 +157,14 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
   const focusOn = (row: number, at: number) => { const box = list.current?.querySelector<HTMLTextAreaElement>(`[data-row="${row}"] .line-text`); box?.focus(); box?.setSelectionRange(at, at); };
   useEffect(() => { if (focus.current) { focusOn(focus.current.id, focus.current.at); focus.current = null; } }, [rows]);
 
+  /** Loads them again, and stays at the line that is open, or else at the first one in sight. */
+  const again = () => {
+    const all = rows ?? [], open = all.find((r) => r.id === on), from = list.current?.closest(".page")?.getBoundingClientRect().top ?? 0, row = open ?? all.find((r) => (topOf(r.id) ?? -1) >= from);
+    stays.current = row && list.current ? { row, place: all.indexOf(row), open: !!open } : null;
+    drafts.delete(id); reading.current.touched(performance.now());
+    if (!stays.current) setOn(null);
+    setWork((w) => w && { ...w, raw: null, before: [] }); setTurn((n) => n + 1);
+  };
   const save = async (method: "PUT" | "DELETE") => {
     if (method === "DELETE" && !sureBack) { setSureBack(true); return; }
     setBusy(true);
@@ -152,7 +172,7 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
     setBusy(false); setSureBack(false);
     if (!answer || answer.error) { setNote(answer?.error ?? LOST); return; }
     if (method === "PUT" && fix) { void call(`/api/fixes/${fix.id}`, { method: "POST", body: JSON.stringify({ answer: "done" }) }).catch(() => null); setFix(null); }      // the one it came from is answered with it
-    drafts.delete(id); setOn(null); setWork(null); setTurn((n) => n + 1); onWritten();
+    again(); onWritten();
     setNote(method === "DELETE" ? "The found ones are back." : "Saved. Everybody sees them now.");
   };
 
@@ -161,7 +181,7 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
     const answer = await call(`/api/songs/${id}/lyrics/fix`, { method: "POST", body: JSON.stringify({ text: textOf(rows!) }) }).then((r) => r.json() as Promise<{ fixes?: Mine[]; error?: string }>).catch(() => null);
     setBusy(false);
     if (!answer?.fixes) { setNote(answer?.error ?? "They could not be sent. Try again in a moment."); return; }
-    drafts.delete(id); setMine(answer.fixes); setOn(null); setWork(null); setTurn((n) => n + 1);
+    setMine(answer.fixes); again();
     setNote("Sent. They are there for everybody once they are looked at.");
   };
   const wait = mine.find((m) => m.state === "waiting" && m.kind === "words"), lineOf = (row: number | null) => rows?.find((r) => r.id === row) ?? null;
@@ -180,19 +200,22 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
           {is.song.video && <LinesFilm id={id} player={player} here={here} line={(playing ? lineOf(now) : lineOf(on) ?? lineOf(now))?.text ?? ""} at={playing ? null : lineOf(on)?.time ?? null} onPlay={playFrom} />}
           {fix && <p className="lines-asked"><span>{fix.words ? `${fix.who} suggests these. Save makes them the lyrics, and Undo shows what is there now.` : `${fix.who} said that something is wrong here. Save what you put right, and it is answered.`}</span></p>}
           {wait && <p className="lines-asked"><span>What you suggested waits for an answer.</span> <button className="quiet" onClick={() => void ask<{ fixes: Mine[] }>(`/api/fixes/${wait.id}`, { method: "DELETE" }).then((a) => { if (a) setMine(a.fixes.filter((m) => m.song === id)); })}>Take it back</button></p>}
-          <div className="lines-top">
+          <div className="lines-top" hidden={picking}>
             <div className="segments" role="radiogroup" aria-label="How to work on them">
               {WAYS.map(([to, name]) => <label key={to}><input type="radio" name="way" checked={way === to} disabled={to === "tap" && !words} onChange={() => choose(to)} /><span>{name}</span></label>)}
             </div>
             <p className="soft text-sm">{some ? FROM[is.source] : is.listening || is.looking ? "Housetune is still looking for the words of this song." : "No lyrics yet. Paste them as one text, or add a line."}{some && is.listening && " Housetune still listens to it, so more is known soon."}</p>
           </div>
-          {way !== "text" && <div className="lines-check" role="status">
+          {!picking && way !== "text" && <div className="lines-check" role="status">
             {toCheck.length > 0 ? <><p><b>{toCheck.length}</b> {toCheck.length === 1 ? "place" : "places"} to check: a line sounded different, or one is missing.</p><button className="switch" onClick={nextCheck}>Show the next one</button></>
               : is.source === "own" && !checks ? <><p className="soft">You wrote these, so nothing is marked.</p><button className="quiet" onClick={() => setChecks(true)}>Check them all the same</button></>
               : some && rows.some((r) => says[r.id]?.sure) ? <p className="soft">What was heard fits every line that could be checked.</p> : some && <p className="soft">These lines could not be checked: too little was heard.</p>}
+            {ADMIN && !changed && timed.length > 0 && <button className="quiet" onClick={() => { setNote(null); setPicking(true); }}>Listen to a part again</button>}
           </div>}
 
-          {way === "text" ? <AsText rows={rows} onUse={(text) => {
+          {picking ? <PartAgain lines={timed} near={lineOf(on)?.time ?? (here ? heard() : null)} now={here ? lineOf(now)?.time : null} onPlay={playFrom} to={`/api/songs/${id}/lyrics/fix`} onClose={() => setPicking(false)}
+            onSent={() => { setPicking(false); setNote("Housetune listens to that part again. What it finds comes under Reports."); }} />
+          : way === "text" ? <AsText rows={rows} onUse={(text) => {
             const made = byHand(text, textOf(rows));
             if (!made) { setNote("There are no words in that, or far too many."); return; }
             const old = new Map(rows.map((r) => [r.text, says[r.id]])), all = rowsOf(parseLyrics(made.raw), 0);
@@ -228,7 +251,7 @@ export function LyricsPage({ id, player, go, onWritten }: Props) {
           </ol>}
         </>}
       </div>
-      {is && rows && <div className="lines-bar" data-tap={way === "tap"}>
+      {is && rows && !picking && <div className="lines-bar" data-tap={way === "tap"}>
         {way === "tap" && <button className="tap" disabled={next === null} onPointerDown={(e: PointerEvent) => { if (here && playing) { e.preventDefault(); start(); } }} onClick={(e) => { if (!playing) playFrom(here ? heard() : Math.max(0, (rows.find((r) => r.id === next)?.time ?? 3) - 3)); else if (!e.detail) start(); }}>
           <b>{playing ? "Now" : "Play and tap along"}</b><span>{playing ? rows.find((r) => r.id === next)?.text : "Press when each line begins, with this button or Enter"}</span></button>}
         <p className="lines-says" role="status">{note ?? (changed ? ADMIN ? "Not saved yet." : "Not sent yet." : "")}</p>

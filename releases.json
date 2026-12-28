@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.1.22",
+    "date": "2026-12-28",
+    "server": [
+      "A report shows the two lines before each change and plays from there, with the song's video beside it. Check another part has a part you pick listened to again.",
+      "Save in the lyrics editor stays at the line you worked on. Lyrics that come back with Go back to the found ones are put in time again at once.",
+      "People has a page that shows who asked for which song.",
+      "Singers and songs can be blocked, so nobody can ask for them, and you decide for each person whether they may ask for songs.",
+      "Ocean is the default theme, by day or by night as the device is. Whoever has not chosen a theme on a device is asked once.",
+      "Removing a song asks a second time."
+    ],
+    "helper": []
+  },
+  {
     "version": "0.1.21",
     "date": "2026-12-27",
     "server": [

@@ -22,7 +22,7 @@ type Props = { song: Song; player: Player; at: Place; go: (path: string) => void
 /** Everything that can be done with a song, in one place: the same from its row and from the player. */
 export function SongMenu({ song, player, at, go, onClose, onChanged, onRemoved, onShare, onTiming, onOut }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"all" | "lists" | "names" | "report">("all"), [note, setNote] = useState<string | null>(null), [out, setOut] = useState(false);
+  const [view, setView] = useState<"all" | "lists" | "names" | "report" | "sure">("all"), [note, setNote] = useState<string | null>(null), [out, setOut] = useState(false);
   const done = (text: string) => { setNote(text); setTimeout(() => box.current?.hidePopover(), 1100); };
   const remove = async () => {
     if (await send(`/api/songs/${song.id}`, "DELETE")) { onRemoved(song.id); setNote("Removed. You find it on Import."); setOut(true); } else setNote(LOST);
@@ -34,6 +34,11 @@ export function SongMenu({ song, player, at, go, onClose, onChanged, onRemoved, 
       {view === "all" ? <p className="truncate font-semibold px-3">{song.title}</p>
         : <button className="choice" onClick={() => setView("all")}><Icon name="back" size={20} /><span>{TITLES[view]}</span></button>}
       {note ? <div className="flex flex-wrap items-center gap-3 py-2"><p role="status" style={{ color: "var(--lamp)" }}>{note}</p>{ADMIN && out && <button className="switch" onClick={() => void back()}>Undo</button>}</div>
+        : ADMIN && view === "sure" ? <>
+          <p className="px-3 py-2 leading-relaxed">Remove <b className="break-words">{song.title}</b>? You can put it back on Import.</p>
+          <button className="choice" onClick={() => void remove()}><Icon name="bin" size={20} /><span>Yes, remove it</span></button>
+          <button className="choice" autoFocus onClick={() => setView("all")}><Icon name="back" size={20} /><span>Keep it</span></button>
+        </>
         : ADMIN && view === "lists" ? <Lists songs={[song]} onDone={(text) => { onChanged(); done(text); }} />
         : !ADMIN && view === "report" ? <Report song={song.id} at={current ? player.heard() : null} onDone={done} />
         : ADMIN && view === "names" ? <Names song={song} onDone={() => { onChanged(); done("Saved."); }} />
@@ -52,13 +57,13 @@ export function SongMenu({ song, player, at, go, onClose, onChanged, onRemoved, 
           {!ADMIN && <button className="choice" onClick={() => setView("report")}><Icon name="flag" size={20} /><span>Something is wrong with the lyrics</span></button>}
           {ADMIN && <button className="choice" onClick={() => setView("names")}><Icon name="edit" size={20} /><span>Edit details</span></button>}
           {ADMIN && <InvitedToo song={song} />}
-          {ADMIN && <button className="choice" onClick={() => void remove()}><Icon name="bin" size={20} /><span>Remove from your music</span></button>}
+          {ADMIN && <button className="choice" onClick={() => setView("sure")}><Icon name="bin" size={20} /><span>Remove from your music</span></button>}
         </>}
     </Popup>
   );
 }
 
-const TITLES = { lists: "Add to a playlist", names: "Edit details", report: "What is wrong?" };
+const TITLES = { lists: "Add to a playlist", names: "Edit details", report: "What is wrong?", sure: "Remove from your music" };
 const InvitedToo = ({ song }: { song: Song }) => <Heard of={useHeard(song)} />;
 
 /** The playlists, to put one song or several into, and a field for a new one. */

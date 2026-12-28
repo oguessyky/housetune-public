@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { focusOf, pauses } from "../lib/keys.ts";
 import { languageFor, languageOf, type Language } from "../lib/caption.ts";
@@ -8,7 +8,7 @@ import { creditsOf } from "../lib/credits.ts";
 import { artistPage, isNow, pageOf } from "../lib/pages.ts";
 import { paletteOf } from "../lib/palette.ts";
 import type { Song } from "../lib/songs.ts";
-import { COLD, apart, restingOf, songHues, themeOf, timesOf, toneOf, type Hues, type ThemeName, type Tone, type ToneName } from "../lib/theme.ts";
+import { OCEAN, apart, litOf, restingOf, saidOf, songHues, themeOf, timesOf, toneOf, type Hues, type Said, type ThemeName, type Tone, type ToneName } from "../lib/theme.ts";
 import { FINGERS } from "../lib/touch.ts";
 import { backgroundOf, styleOf, type Background, type Style } from "../lib/settings.ts";
 import { ADMIN } from "../lib/side.ts";
@@ -18,6 +18,7 @@ import { Backdrop } from "./Backdrop.tsx";
 import { Icon } from "./Icon.tsx";
 import { Karaoke } from "./Karaoke.tsx";
 import { ask, calm, ownLink, save, saved } from "./kept.ts";
+import { FirstTheme } from "./FirstTheme.tsx";
 import { Lines } from "./Lines.tsx";
 import { Music } from "./Music.tsx";
 import { OnePlaylist, Playlists } from "./Playlists.tsx";
@@ -61,12 +62,12 @@ async function huesOf(song: Song, tone: Tone): Promise<Hues> {
 }
 
 /** What only one of the two sides has. It is given to the page and not named here, so the other side is not sent it. */
-type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Reports?: typeof import("./Reports.tsx").Reports; ReportPage?: typeof import("./ReportPage.tsx").ReportPage; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
+type Only = { useAdding?: (changed: () => void) => ReturnType<typeof import("./useAdding.ts").useAdding> | null; Import?: typeof import("./Import.tsx").Import; People?: typeof import("./People.tsx").People; Reports?: typeof import("./Reports.tsx").Reports; ReportPage?: typeof import("./ReportPage.tsx").ReportPage; Requests?: typeof import("./Requests.tsx").Requests; Ask?: typeof import("./Ask.tsx").Ask; LyricsPage?: typeof import("./LyricsPage.tsx").LyricsPage; /** what stands in the settings for whoever uses this side */ Own: () => ReactNode };
 const nothingAdded = () => null;
 /** How much waits for an answer, by the page it is on. */
 export type Waiting = Record<string, number>;
 
-export function House({ only: { Import, People, Reports, ReportPage, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting: waits }: { only: Only; waiting: Waiting }) {
+export function House({ only: { Import, People, Reports, ReportPage, Requests, Ask, LyricsPage, Own, useAdding = nothingAdded }, waiting: waits }: { only: Only; waiting: Waiting }) {
   const waiting = Object.values(waits).reduce((n, k) => n + k, 0);
   const player = usePlayer(), { song, playing, audio, heard, analyser, seek, move, toggle, mute, setWay, volume, repeat, showing: showFilm, noFilm, refresh } = player;
   const path = usePathname(), page = pageOf(path) ?? { name: "now" as const }, here = page.name === "now" || page.name === "shared";
@@ -78,8 +79,9 @@ export function House({ only: { Import, People, Reports, ReportPage, Ask, Lyrics
   const lyrics = useLyrics(song?.id ?? null, look === "caption" ? language?.id ?? null : null, written), rhythm = useRhythm(song?.id ?? null), parts = useParts(song?.id ?? null);
   const [background, setBackground] = useState<Background>("still");
   const [canFlow, setCanFlow] = useState(true);
-  const [hues, setHues] = useState<Hues>(restingOf(COLD)), [chosen, setTone] = useState<Tone | null>(null), tone = chosen ?? COLD;      // until it is read, the page has the hue app/layout.tsx gave it
-  const [lit, setLit] = useState<ThemeName>("dark");       // the theme that was chosen; neon is dark in both
+  const [hues, setHues] = useState<Hues>(restingOf(OCEAN)), [chosen, setTone] = useState<Tone | null>(null), tone = chosen ?? OCEAN;      // until it is read, the page has the hue app/layout.tsx gave it
+  const [said, setSaid] = useState<Said>("device"), [night, setNight] = useState(true), lit = litOf(said, night);       // what was chosen, or what the device is; neon is dark in both
+  const [asks, setAsks] = useState(false);       // no theme was chosen in this browser yet (D176)
   const [words, setWords] = useState(true);
   const [karaoke, setKaraoke] = useState(false);
   const [sung, setSung] = useState(0.2);                            // how much of the singer karaoke leaves in
@@ -185,12 +187,15 @@ export function House({ only: { Import, People, Reports, ReportPage, Ask, Lyrics
     setWords(saved("lyrics") !== "off"); setKaraoke(saved("karaoke") === "on");
     const singer = Number(saved("singer") ?? 0.2);
     if (singer >= 0 && singer <= 1) setSung(singer);
-    if (saved("theme") === "light") setLit("light");       // app/layout.tsx wrote it on the first visit
+    setSaid(saidOf(saved("theme"), saved("tone")));
+    if (saved("tone") === null) { save("theme", "device"); setAsks(saved("theme") === "device"); }      // a browser that keeps nothing is not asked each time
   }, []);
   /** The whole page melts from one look into the other. */
   const melt = useCallback((turn: () => void) => { if (document.startViewTransition && !calm()) document.startViewTransition(() => flushSync(turn)); else turn(); }, []);
-  const choose = useCallback((to: ThemeName) => { save("theme", to); melt(() => { setLit(to); document.documentElement.dataset.theme = themeOf(to, tone); }); }, [melt, tone]);
-  const chooseTone = useCallback((to: ToneName) => { save("tone", to); melt(() => { setTone(toneOf(to)); Object.assign(document.documentElement.dataset, { tone: to, theme: themeOf(lit, toneOf(to)) }); }); }, [melt, lit]);
+  useEffect(() => { const dark = matchMedia("(prefers-color-scheme: dark)"), turn = () => melt(() => setNight(dark.matches)); setNight(dark.matches); dark.addEventListener("change", turn); return () => dark.removeEventListener("change", turn); }, [melt]);
+  useLayoutEffect(() => { if (chosen) Object.assign(document.documentElement.dataset, { tone: chosen.id, theme: themeOf(lit, chosen) }); }, [chosen, lit]);
+  const choose = useCallback((to: Said) => { save("theme", to); save("tone", tone.id); melt(() => setSaid(to)); }, [melt, tone]);
+  const chooseTone = useCallback((to: ToneName) => { save("tone", to); melt(() => setTone(toneOf(to))); }, [melt]);
   const noFlow = useCallback(() => setCanFlow(false), []);
   const open = useCallback((song: Song, at: Place, out?: () => void) => setMenu({ is: "song", song, at, out }), []);
   const setSinger = useCallback((to: number) => { setSung(to); save("singer", String(to)); }, []);
@@ -232,9 +237,10 @@ export function House({ only: { Import, People, Reports, ReportPage, Ask, Lyrics
       {page.name === "artists" && <Artists go={go} version={version} />}
       {page.name === "artist" && <OneArtist key={page.artist} name={page.artist} player={player} go={go} onMenu={open} version={version} />}
       {page.name === "settings" && <Settings own={<Own />} language={language} onLanguage={(to) => { setLanguage(languageOf(to)); save("translate", to); }} look={look} onLook={(to) => { setLook(to); save("style", to); }} background={background} onBackground={(to) => { setBackground(to); save("background", to); }}
-        canFlow={canFlow} noFlow={noFlow} theme={theme} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
+        canFlow={canFlow} noFlow={noFlow} theme={theme} said={said} onTheme={choose} tone={tone} onTone={chooseTone} hues={hues} song={song} onward={player.onward} onOnward={player.goOnward} />}
       {Import && adding && page.name === "import" && <Import adding={adding} player={player} version={version} onMenu={open} onRemoved={removed} onSongs={() => { changed(); void adding.watch(); }} />}
-      {People && page.name === "people" && <People onSongs={changed} />}
+      {People && page.name === "people" && <People onSongs={changed} go={go} />}
+      {Requests && page.name === "requests" && <Requests player={player} go={go} />}
       {Reports && page.name === "reports" && <Reports go={go} />}
       {ReportPage && page.name === "report" && <ReportPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
       {LyricsPage && page.name === "lyrics" && <LyricsPage key={page.id} id={page.id} player={player} go={go} onWritten={wrote} />}
@@ -321,6 +327,7 @@ export function House({ only: { Import, People, Reports, ReportPage, Ask, Lyrics
         </div>
       </section>
 
+      {asks && <FirstTheme tone={tone} theme={theme} onTone={chooseTone} onDone={() => { save("tone", tone.id); setAsks(false); }} />}
       {placesAt && <MorePlaces at={placesAt} onClose={() => setPlacesAt(null)}>
         {adding?.status && page.name !== "import" && <p role="status" className="px-3 pb-2 text-sm" style={{ color: "var(--lamp)" }}>{adding.status}</p>}
         {PLACES.slice(OFTEN).map(([to, icon, name]) => <Go key={to} to={to} go={go} className="choice" aria-current={isAt(to) ? "page" : undefined}><Icon name={icon} size={22} /><span>{name}</span>{waits[to] > 0 && <b className="badge">{waits[to]}</b>}</Go>)}

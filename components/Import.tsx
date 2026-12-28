@@ -10,6 +10,7 @@ import { ask, call, save, saved } from "./kept.ts";
 import { Resting } from "./Resting.tsx";
 import { SongRow } from "./Songs.tsx";
 import { Removed, Twins } from "./Tidy.tsx";
+import { Twice } from "./Twice.tsx";
 import type { OpenMenu } from "./SongMenu.tsx";
 import { saveFile } from "./save-file.ts";
 import { usePages } from "./usePages.ts";
@@ -147,7 +148,7 @@ export function Import({ adding, player, version, onSongs, onMenu, onRemoved }: 
               </span>
               {(l.state === "saved" || l.state === "failed") && <span className="flex items-center gap-3">
                 <button className="switch" aria-label={`Import ${l.title ?? l.url}`} onClick={() => void start([l.id])}>{l.state === "failed" ? "Try again" : "Import"}</button>
-                <button className="quiet" aria-label={`Remove ${l.title ?? l.url}`} onClick={() => void remove(l.id)}>Remove</button>
+                <Twice of={l.title ?? l.url} className="quiet" asks="Remove it?" onYes={() => void remove(l.id)} />
               </span>}
             </li>))}</ul>
           {links.next && <div ref={links.end}><Resting rows={2} square={0} /></div>}
