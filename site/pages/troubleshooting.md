@@ -13,7 +13,7 @@ description: Answers for when Housetune does not open, a song has no words, an i
 
 **Friends cannot open their side.** Look at both halves of [step 6 of the guide](../../docs/nas.md#6-let-invited-people-in-from-anywhere): does **housetune** have its tag at Tailscale, is there a row with `tag:housetune` and `funnel`, and does the line `listeners:` in the file say `internet.json`? Then wait ten minutes.
 
-**An invite does not work, and says that Housetune does not answer.** After an update both sides have to be new. In the Docker app of your NAS look at the images: `housetune` and `housetune-listen` both need the latest one. Pull the one that is older, then deploy the project again. The invite still works.
+**An invite does not work, and says that Housetune does not answer.** After an update both sides have to be new. In the Docker app of your NAS look at the images: `housetune` and `housetune-listen` both need the latest one. [Updating](../../docs/nas.md#updating) says how. The invite still works.
 
 **I forgot my password.** Delete the file `admin-password.json` in the folder `data` on your NAS, and open your side again. It asks for a new one, and your music stays.
 
@@ -31,7 +31,7 @@ description: Answers for when Housetune does not open, a song has no words, an i
 
 **The words are not of this song.** Open the menu of the song, press **Edit details**, and correct its title and artist. It then looks for them again.
 
-**An import from YouTube fails.** YouTube changes often. Press **Update** in the Docker app of your NAS, then try again. Some videos are only for people who are signed in, and those do not work.
+**An import from YouTube fails.** YouTube changes often. [Update Housetune](../../docs/nas.md#updating), then try again. Some videos are only for people who are signed in, and those do not work.
 
 ## The computer that helps
 

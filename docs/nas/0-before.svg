@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 350" role="img" aria-label="Install Tailscale on your computer and on your phone, with the same account. On the NAS you only install Docker." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Install Tailscale on your computer and on your phone, with the same account. On the NAS you only install Docker.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="350" rx="16" fill="#eef3f6"/>
+<circle cx="64" cy="58" r="14" fill="#14708f"/><text x="64" y="63.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<text x="90" y="63" font-size="15" fill="#22303c" font-weight="650">Tailscale, with the same account</text>
+<rect x="50" y="90" width="300" height="170" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="74" y="120" font-size="13" fill="#5b6b78">Your computer</text>
+<text x="74" y="152" font-size="16" fill="#22303c" font-weight="650">Tailscale</text>
+<path d="M74 182l6 7l12 -14" fill="none" stroke="#14708f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="188" font-size="14" fill="#22303c">Connected</text>
+<text x="74" y="230" font-size="13" fill="#5b6b78" class="m">you@example.com</text>
+<path d="M150 260h100l14 26h-128z" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<rect x="380" y="90" width="150" height="196" rx="18" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="400" y="120" font-size="13" fill="#5b6b78">Your phone</text>
+<text x="400" y="152" font-size="16" fill="#22303c" font-weight="650">Tailscale</text>
+<path d="M400 182l6 7l12 -14" fill="none" stroke="#14708f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="428" y="188" font-size="14" fill="#22303c">Connected</text>
+<text x="400" y="230" font-size="13" fill="#5b6b78" class="m">you@example</text>
+<text x="400" y="248" font-size="13" fill="#5b6b78" class="m">.com</text>
+<circle cx="594" cy="58" r="14" fill="#14708f"/><text x="594" y="63.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<text x="620" y="63" font-size="15" fill="#22303c" font-weight="650">Docker, on the NAS</text>
+<rect x="580" y="90" width="230" height="196" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="604" y="120" font-size="13" fill="#5b6b78">App Center</text>
+<rect x="604" y="138" width="46" height="46" rx="10" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="627" y="166" font-size="20" fill="#14708f" font-weight="650" text-anchor="middle">D</text>
+<text x="664" y="166" font-size="16" fill="#22303c" font-weight="650">Docker</text>
+<rect x="604" y="206" width="110" height="34" rx="17" fill="#14708f" stroke="#14708f" stroke-width="1.5"/><text x="659.0" y="228" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Install</text>
+<text x="50" y="322" font-size="14" fill="#5b6b78">Tailscale does not have to be installed on the NAS: Housetune brings its own.</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" role="img" aria-label="In the Docker app of the NAS: open the project housetune, press Redeploy, choose Pull the latest image, and press Deploy." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>In the Docker app of the NAS: open the project housetune, press Redeploy, choose Pull the latest image, and press Deploy.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14708f"/></marker><style>.m{font-family:Consolas,Menlo,monospace;white-space:pre}</style></defs>
+<rect width="860" height="420" rx="16" fill="#eef3f6"/>
+<rect x="40" y="30" width="780" height="350" rx="12" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<path d="M40 68h780" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="58" y="55" font-size="14" fill="#5b6b78" font-weight="650">Your NAS, Docker, Project</text>
+<circle cx="76" cy="113" r="14" fill="#14708f"/><text x="76" y="118.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">1</text>
+<rect x="110" y="92" width="670" height="42" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
+<text x="126" y="118" font-size="15" fill="#22303c" class="m">housetune</text>
+<text x="560" y="118" font-size="13" fill="#5b6b78">Settings, under the dots</text>
+<circle cx="76" cy="181" r="14" fill="#14708f"/><text x="76" y="186.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
+<rect x="110" y="164" width="200" height="34" rx="6" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
+<text x="210" y="186" font-size="14" fill="#22303c" text-anchor="middle">Compose configuration</text>
+<path d="M322 181h34" stroke="#14708f" stroke-width="2" marker-end="url(#a)"/>
+<rect x="370" y="164" width="120" height="34" rx="17" fill="#14708f" stroke="#14708f" stroke-width="1.5"/><text x="430.0" y="186" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Redeploy</text>
+<circle cx="76" cy="257" r="14" fill="#14708f"/><text x="76" y="262.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">3</text>
+<circle cx="122" cy="257" r="9" fill="#fbfdfe" stroke="#14708f" stroke-width="2"/><circle cx="122" cy="257" r="4.5" fill="#14708f"/>
+<text x="142" y="262" font-size="15" fill="#22303c" font-weight="650">Pull the latest image</text>
+<circle cx="76" cy="327" r="14" fill="#14708f"/><text x="76" y="332.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">4</text>
+<rect x="110" y="310" width="120" height="34" rx="17" fill="#14708f" stroke="#14708f" stroke-width="1.5"/><text x="170.0" y="332" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Deploy</text>
+<text x="258" y="332" font-size="14" fill="#5b6b78">What you have stays: your songs, words, people and password.</text>
+</svg>

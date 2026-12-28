@@ -12,9 +12,9 @@
 <rect x="270" y="146" width="320" height="196" rx="14" fill="#fbfdfe" stroke="#c3ced6" stroke-width="1.5"/>
 <text x="430" y="182" font-size="18" fill="#22303c" font-weight="650" text-anchor="middle">Choose a password</text>
 <rect x="300" y="204" width="260" height="36" rx="6" fill="#d5e9f0" stroke="#14708f" stroke-width="2"/>
-<text x="316" y="229" font-size="15" fill="#22303c">•••• ••••• •••••</text>
+<text x="316" y="229" font-size="15" fill="#22303c">••••••••••••••</text>
 <circle cx="270" cy="222" r="14" fill="#14708f"/>
 <text x="270" y="227.5" font-size="15" fill="#fbfdfe" font-weight="650" text-anchor="middle">2</text>
 <rect x="300" y="264" width="260" height="34" rx="17.0" fill="#14708f" stroke="#14708f" stroke-width="1.5"/>
-<text x="430.0" y="286.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Open Housetune</text>
+<text x="430.0" y="286.0" font-size="14" fill="#fbfdfe" font-weight="650" text-anchor="middle">Save and open Housetune</text>
 </svg>

@@ -104,7 +104,7 @@ the listening AI listens to the lines you changed, so their words follow the sin
 without times are put in time by it as well; without it they can only be read. A song with a video shows it beside its lines.
 
 People you invited can help: in a song's menu they press **Suggest better lyrics**, or **Something is wrong with the lyrics** to
-say what and at which part. You find both on **People**, with only the lines that differ, and nothing changes before you say yes.
+say what and at which part. You find both on **Reports**, with the lyrics as they are and as they would be beside each other, and nothing changes before you say yes.
 
 To fill a playlist, open it and press **Add songs**. Or press **Select** on the Music page, or on a phone hold a song with your finger, tick songs, and put them all into a
 playlist, new or old, or into up next, or remove them. With Shift, a press ticks all songs up to the last one.
