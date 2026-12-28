@@ -10,13 +10,26 @@
   --ink: light-dark(oklch(0.2 0.045 235), oklch(0.985 0.006 235));
   --soft: light-dark(oklch(0.43 0.04 235), oklch(0.78 0.03 235));
   --waiting: color-mix(in oklab, var(--ink) 38%, var(--floor));
+  /* the drawings of the guide (docs/nas), which site/build.mjs puts into the page */
+  --sheet: var(--wall); --card: var(--floor); --edge: color-mix(in oklab, var(--soft) 45%, var(--floor)); --tint: color-mix(in oklab, var(--lamp) 20%, var(--floor));
+  --round: 14px; --press: 99px; --frame: 0 0 0 1px var(--rail);
+  --bar: color-mix(in oklab, var(--lamp) 60%, var(--floor));
   --sans: Familjen, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --loud: Bricolage, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 * { box-sizing: border-box; }
 html { background: var(--floor); color: var(--ink); font: 1.0625rem/1.65 var(--sans); scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-body { margin: 0; }
+/* scrollbars, drawn by hand where there is a mouse. A phone has its own, which only show while it scrolls */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { min-height: 3.5rem; border: 4px solid transparent; border-radius: 99px; background: var(--bar) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+  ::-webkit-scrollbar-thumb:active { background: var(--lamp) padding-box; }
+}
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--lamp) transparent; scrollbar-width: thin; } }
+body { margin: 0; position: relative; isolation: isolate; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: var(--lamp); text-underline-offset: 0.2em; }
 h1, h2, h3 { font-family: var(--loud); line-height: 1.15; text-wrap: balance; margin: 0; }
@@ -25,30 +38,39 @@ h1, h2, h3 { font-family: var(--loud); line-height: 1.15; text-wrap: balance; ma
 .skip:focus { left: 1rem; top: 1rem; z-index: 9; padding: 0.75rem 1rem; background: var(--wall); }
 
 header, footer, main > * { padding-inline: max(1.25rem, calc((100vw - 74rem) / 2)); }
-header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.25rem 1.5rem; min-height: 4rem; background: var(--floor); border-bottom: 1px solid var(--rail); }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.25rem 1.5rem; min-height: 4rem; background: color-mix(in srgb, var(--floor) 82%, transparent); backdrop-filter: blur(16px); border-bottom: 1px solid var(--rail); }
 .brand { font: 700 1.3rem var(--loud); color: var(--ink); text-decoration: none; padding: 0.6rem 0; }
 .code { margin-left: auto; color: var(--soft); text-decoration: none; padding: 0.6rem 0; }
 .code:hover { color: var(--ink); }
 nav { display: flex; gap: 0.25rem; }
-nav details { position: relative; }
-summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.8rem; border-radius: 99px; color: var(--soft); }
+header details { position: relative; }
+summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.8rem; border-radius: var(--press); color: var(--soft); }
 summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 0.4rem; height: 0.4rem; margin: -0.2rem 0 0 0.5rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
 summary:hover, [open] > summary { background: var(--wall); color: var(--ink); }
 summary.here { color: var(--lamp); font-weight: 600; }
-nav div { position: absolute; top: calc(100% + 0.5rem); left: 0; width: 20rem; padding: 0.5rem; background: var(--wall); border: 1px solid var(--rail); border-radius: 14px; box-shadow: 0 18px 40px -18px oklch(0.1 0.03 235 / 0.6); }
+header details > div { position: absolute; top: calc(100% + 0.5rem); left: 0; width: 20rem; padding: 0.5rem; background: var(--wall); border: 1px solid var(--rail); border-radius: var(--round); box-shadow: 0 18px 40px -18px oklch(0.1 0.03 235 / 0.6); }
+header details > div::before { content: ""; position: absolute; inset: -0.6rem 0 auto; height: 0.6rem; }      /* the way from the word to its menu, for the mouse */
 nav div a { display: block; padding: 0.6rem 0.8rem; border-radius: 9px; color: var(--ink); text-decoration: none; line-height: 1.35; }
 nav div a:hover { background: var(--rail); }
 nav div a[aria-current] b { color: var(--lamp); }
 nav small { display: block; color: var(--soft); font-size: 0.9rem; }
+.themes { margin-left: auto; } .themes + .code { margin-left: 0; }
+.themes summary::before { content: ""; width: 0.8rem; height: 0.8rem; margin-right: 0.55rem; border-radius: 50%; background: var(--lamp); }
+header .themes > div { left: auto; right: 0; width: 23rem; padding: 1rem; }
+.themes fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.themes legend { grid-column: 1 / -1; font-size: 0.95rem; line-height: 1.4; }
+.themes label:hover, .themes :checked + label { background: var(--floor); }
 
-.button { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.5rem; border-radius: 99px; background: var(--lamp); color: var(--floor); font-weight: 600; text-decoration: none; transition: background 0.2s ease-out; }
+.button { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.5rem; border-radius: var(--press); background: var(--lamp); color: var(--floor); font-weight: 600; text-decoration: none; transition: background 0.2s ease-out, scale 0.2s ease-out; }
+.button:active, .paste button:active { scale: 0.96; }
 .button:hover { background: var(--ink); }
 .button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--rail); }
 .button.quiet:hover { background: var(--wall); }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .get span, .small { color: var(--soft); font-size: 0.95rem; }
 
-/* the start wears a theme of the app: whichever is picked under its first lines. These are the app's own colours, as site/shots/take.mjs reads them there */
+/* every page wears a theme of the app: whichever is picked, on the start page under its first lines and on the others in the menu Theme. These are the app's own colours, as site/shots/take.mjs reads them there */
 @property --floor { syntax: "<color>"; inherits: true; initial-value: oklch(0.965 0.012 235); }
 @property --wall { syntax: "<color>"; inherits: true; initial-value: oklch(0.93 0.02 235); }
 @property --rail { syntax: "<color>"; inherits: true; initial-value: oklch(0.85 0.032 235); }
@@ -61,16 +83,43 @@ nav small { display: block; color: var(--soft); font-size: 0.9rem; }
 :root:has(#wear-neon:checked) { color-scheme: dark; --floor: oklch(0.115 0.03 222); --wall: oklch(0.15 0.042 222); --rail: oklch(0.29 0.1 222); --lamp: oklch(0.84 0.17 222); --ink: oklch(0.985 0.012 222); --soft: oklch(0.77 0.06 222); }
 :root:has(#wear-pastel:checked) { color-scheme: light; --floor: oklch(0.972 0.016 233.6); --wall: oklch(0.94 0.032 233.6); --rail: oklch(0.865 0.055 233.6); --lamp: oklch(0.46 0.095 233.6); --ink: oklch(0.27 0.05 233.6); --soft: oklch(0.45 0.045 233.6); }
 :root:has(#wear-classic:checked) { color-scheme: dark; --floor: oklch(0.17 0.025 221); --wall: oklch(0.215 0.032 221); --rail: oklch(0.32 0.045 221); --lamp: oklch(0.83 0.095 221); --ink: oklch(0.985 0.006 221); --soft: oklch(0.76 0.03 221); }
-/* what lies behind its first lines and the picture, as it does in the app */
-.home { position: relative; isolation: isolate; }
-.home::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 72rem; mask: linear-gradient(#000 45%, transparent); }
-:root:has(#wear-ocean:checked) .home::before { background: conic-gradient(from 150deg at 62% -12rem, transparent 0 5deg, oklch(0.99 0.03 195 / 0.75) 8deg 11deg, transparent 15deg 22deg, oklch(0.99 0.03 195 / 0.6) 26deg 32deg, transparent 37deg 44deg, oklch(0.99 0.03 195 / 0.7) 47deg 50deg, transparent 55deg), linear-gradient(oklch(0.9 0.06 205), oklch(0.965 0.0156 222) 70%); }
-:root:has(#wear-starlight:checked) .home::before { background: url(pictures/sky.webp) 50% 0 / cover; opacity: 0.7; }
-:root:has(#wear-galaxy:checked) .home::before { background: radial-gradient(48rem 30rem at 88% 6rem, oklch(0.5 0.2 330 / 0.55), transparent), radial-gradient(44rem 34rem at 4% 30rem, oklch(0.42 0.17 290 / 0.6), transparent), radial-gradient(30rem 22rem at 52% 42rem, oklch(0.5 0.11 220 / 0.35), transparent); }
-:root:has(#wear-neon:checked) .home::before { background: radial-gradient(40rem 26rem at 90% 4rem, oklch(0.6 0.25 340 / 0.3), transparent), radial-gradient(46rem 30rem at 0 34rem, oklch(0.6 0.17 222 / 0.28), transparent), url(pictures/bricks.svg); }
-:root:has(#wear-pastel:checked) .home::before { background: radial-gradient(circle at 97% 4.5rem, oklch(0.95 0.08 90) 0 5rem, oklch(0.95 0.06 90 / 0.35) 5.1rem 7.5rem, transparent 7.6rem), linear-gradient(oklch(0.92 0.045 233), oklch(0.972 0.016 233.6) 60%); }
-.home header { background: color-mix(in srgb, var(--floor) 82%, transparent); backdrop-filter: blur(16px); }
-@media (prefers-reduced-motion: no-preference) { :root:has(.home) { transition: --floor 0.7s, --wall 0.7s, --rail 0.7s, --lamp 0.7s, --ink 0.7s, --soft 0.7s; } .worn { transition: opacity 0.6s ease, visibility 0.6s; } }
+/* the shapes of each theme: how round its cards and buttons are, and what stands around a card */
+:root:has(#wear-ocean:checked) { --round: 22px; --bar: linear-gradient(oklch(0.72 0.1 205), oklch(0.5 0.12 228)); }
+:root:has(#wear-starlight:checked) { --round: 10px; --bar: linear-gradient(oklch(0.89 0.07 86), oklch(0.6 0.07 80)); --frame: 0 0 0 1px oklch(0.89 0.07 86 / 0.4), 0 0 2.5rem -0.6rem oklch(0.89 0.07 86 / 0.25); }
+:root:has(#wear-galaxy:checked) { --round: 20px; --bar: linear-gradient(oklch(0.86 0.105 8), oklch(0.62 0.17 295)); --frame: 0 0 0 1px var(--rail), 0 1rem 4rem -1.5rem oklch(0.6 0.2 330 / 0.6); }
+:root:has(#wear-neon:checked) { --round: 8px; --press: 8px; --bar: linear-gradient(oklch(0.84 0.17 222), oklch(0.68 0.25 340)); --frame: 0 0 0 1.5px var(--lamp), 0 0 1.6rem -0.2rem color-mix(in srgb, var(--lamp) 55%, transparent); }
+:root:has(#wear-pastel:checked) { --round: 6px; --press: 14px; --bar: linear-gradient(oklch(0.84 0.09 85), oklch(0.68 0.09 20)); --frame: 0 0 0 0.45rem oklch(0.995 0.006 90), 0 1rem 2rem -0.4rem oklch(0.45 0.06 233 / 0.4); }
+:root:has(#wear-classic:checked) { --round: 14px; --press: 12px; --bar: oklch(0.52 0.07 221); }
+
+/* what lies behind the top of a page, as it does in the app. The two layers inside it move */
+.sky { position: absolute; z-index: -1; inset: 0 0 auto; height: 40rem; overflow: hidden; mask: linear-gradient(#000 35%, transparent); pointer-events: none; }
+.home .sky { height: 72rem; mask: linear-gradient(#000 45%, transparent); }
+.sky i { position: absolute; inset: -8%; }
+:root:has(#wear-ocean:checked) .sky { background: linear-gradient(oklch(0.9 0.06 205), oklch(0.965 0.0156 222) 70%); }
+:root:has(#wear-ocean:checked) .sky i:first-child { transform-origin: 62% -12rem; background: conic-gradient(from 150deg at 62% -12rem, transparent 0 5deg, oklch(0.99 0.03 195 / 0.75) 8deg 11deg, transparent 15deg 22deg, oklch(0.99 0.03 195 / 0.6) 26deg 32deg, transparent 37deg 44deg, oklch(0.99 0.03 195 / 0.7) 47deg 50deg, transparent 55deg); }
+:root:has(#wear-starlight:checked) .sky { background: url(pictures/sky.webp) 50% 0 / cover; opacity: 0.7; }
+:root:has(#wear-starlight:checked) .sky i { inset: 0; background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(2px 2px at 31% 9%, #ffe9b8, transparent), radial-gradient(1.5px 1.5px at 47% 24%, #fff, transparent), radial-gradient(2.5px 2.5px at 68% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 83% 27%, #ffe9b8, transparent), radial-gradient(2px 2px at 94% 8%, #fff, transparent); }
+:root:has(#wear-starlight:checked) .sky i:last-child { scale: -1 1; translate: 4% 3%; }
+:root:has(#wear-galaxy:checked) .sky i:first-child { background: radial-gradient(48rem 30rem at 88% 6rem, oklch(0.5 0.2 330 / 0.55), transparent), radial-gradient(30rem 22rem at 52% 42rem, oklch(0.5 0.11 220 / 0.35), transparent); }
+:root:has(#wear-galaxy:checked) .sky i:last-child { background: radial-gradient(44rem 34rem at 6% 26rem, oklch(0.42 0.17 290 / 0.6), transparent); }
+:root:has(#wear-neon:checked) .sky { background: url(pictures/bricks.svg); }
+:root:has(#wear-neon:checked) .sky i:first-child { background: radial-gradient(40rem 26rem at 90% 4rem, oklch(0.6 0.25 340 / 0.3), transparent); }
+:root:has(#wear-neon:checked) .sky i:last-child { background: radial-gradient(46rem 30rem at 0 30rem, oklch(0.6 0.17 222 / 0.28), transparent); }
+:root:has(#wear-pastel:checked) .sky { background: linear-gradient(oklch(0.92 0.045 233), oklch(0.972 0.016 233.6) 60%); }
+:root:has(#wear-pastel:checked) .sky i:first-child { inset: 0; background: radial-gradient(circle at 95% 7rem, oklch(0.95 0.08 90) 0 5rem, oklch(0.95 0.06 90 / 0.35) 5.1rem 7.5rem, transparent 7.6rem); }
+:root:has(#wear-pastel:checked) .sky i:last-child { inset: 0; background: radial-gradient(circle at 84% 14.4rem, oklch(0.995 0.006 90) 0 2.4rem, transparent 2.45rem), radial-gradient(circle at 87.5% 13.2rem, oklch(0.995 0.006 90) 0 3.4rem, transparent 3.45rem), radial-gradient(circle at 91.5% 14.2rem, oklch(0.995 0.006 90) 0 2.6rem, transparent 2.65rem); }
+:root:has(#wear-classic:checked) .sky i:first-child { background: radial-gradient(52rem 26rem at 78% 4rem, oklch(0.45 0.08 221 / 0.4), transparent); }
+
+/* the number of a step, a small thing of its own in each theme */
+.badge { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--lamp); color: var(--floor); font: 750 1.35rem/1 var(--loud); }
+:root:has(#wear-ocean:checked) .badge { box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--lamp) 18%, transparent); }
+:root:has(#wear-starlight:checked) .badge { background: var(--floor); color: var(--lamp); box-shadow: inset 0 0 0 1.5px var(--lamp), 0 0 1.2rem -0.2rem oklch(0.89 0.07 86 / 0.7); }
+:root:has(#wear-galaxy:checked) .badge { background: linear-gradient(135deg, oklch(0.86 0.105 8), oklch(0.76 0.13 300)); }
+:root:has(#wear-neon:checked) .badge { border-radius: 8px; background: var(--floor); color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp), 0 0 1rem var(--lamp); }
+:root:has(#wear-pastel:checked) .badge { border-radius: 10px; rotate: -5deg; box-shadow: 0 0 0 0.22rem oklch(0.995 0.006 90), 0 0.5rem 0.9rem oklch(0.45 0.06 233 / 0.4); }
+:root:has(#wear-classic:checked) .badge { border-radius: 12px; }
+
+@media (prefers-reduced-motion: no-preference) { :root.picked { transition: --floor 0.7s, --wall 0.7s, --rail 0.7s, --lamp 0.7s, --ink 0.7s, --soft 0.7s; } .worn { transition: opacity 0.6s ease, visibility 0.6s; } }
 .home main > *, .home header, .home footer { padding-inline: max(clamp(1.25rem, 4.5vw, 4rem), calc((100vw - 82rem) / 2)); }
 .home h2 { font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; }
 .home section p { max-width: 34rem; font-size: 1.12rem; }
@@ -143,7 +192,7 @@ fieldset :focus-visible + label { outline: 2px solid var(--lamp); outline-offset
 .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: start; }
 .phones img { border-radius: 1.75rem; box-shadow: 0 0 0 1px var(--rail), 0 2rem 4rem -1.5rem oklch(0.1 0.04 235 / 0.6); } .phones img:last-child { margin-top: 4.5rem; }
 .doors { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding-top: 2rem; }
-.doors img { width: 100%; border-radius: 16px; }
+.doors .drawn { margin: 0; }
 
 .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem 5rem; align-items: center; padding-block: 5.5rem; background: var(--wall); }
 .ways ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
@@ -172,34 +221,87 @@ fieldset :focus-visible + label { outline: 2px solid var(--lamp); outline-offset
     .sing h2 { background: linear-gradient(90deg, oklch(0.85 0.11 300) 50%, oklch(0.985 0.008 300 / 0.42) 50.5%) 100% 0 / 200% 100%; background-clip: text; color: transparent; animation: sung linear both; animation-timeline: view(); animation-range: entry 60% cover 48%; }
   }
 }
+/* every page: menus drop, the backdrop moves slowly, and what is drawn comes up as it is reached */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  header { view-transition-name: top; }
+  header details > div { animation: drop 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  summary::after { transition: rotate 0.22s ease-out, margin 0.22s ease-out; } [open] > summary::after { rotate: 225deg; margin-top: 0.2rem; }
+  .paste .done { animation: done 0.45s ease-out; }
+  .drawn [marker-end] { stroke-dasharray: 9 5; animation: run 1.6s linear infinite; }
+  :root:has(#wear-ocean:checked) .sky i:first-child { animation: sway 16s ease-in-out infinite alternate; }
+  :root:has(#wear-starlight:checked) .sky i { animation: twinkle 4s ease-in-out infinite alternate; }
+  :root:has(#wear-starlight:checked) .sky i:last-child { animation-delay: -4s; }
+  :root:has(#wear-galaxy:checked) .sky i, :root:has(#wear-classic:checked) .sky i { animation: roam 24s ease-in-out infinite alternate; }
+  :root:has(#wear-galaxy:checked) .sky i:last-child { animation-direction: alternate-reverse; }
+  :root:has(#wear-neon:checked) .sky i:first-child { animation: buzz 7s linear infinite; }
+  :root:has(#wear-neon:checked) .sky i:last-child { animation: twinkle 5s ease-in-out infinite alternate; }
+  :root:has(#wear-pastel:checked) .sky i:last-child { animation: cloud 22s ease-in-out infinite alternate; }
+  @supports (animation-timeline: view()) {
+    article .drawn, .doors .drawn, .paste, .picture, .table { animation: rise ease-out both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    .step h2 .badge { animation: arrive ease-out both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
+  }
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-0.5rem) scale(0.98); } }
+@keyframes done { 40% { scale: 1.1; } }
+@keyframes run { to { stroke-dashoffset: -14; } }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+@keyframes roam { from { transform: translate(-2.5%, -1.5%); } to { transform: translate(3%, 3%); } }
+@keyframes buzz { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92.5% { opacity: 0.45; } 95.5% { opacity: 0.6; } }
+@keyframes cloud { from { transform: translateX(2%); } to { transform: translateX(-4%); } }
+@keyframes rise { from { opacity: 0.15; transform: translateY(2.5rem); } }
+@keyframes arrive { from { opacity: 0.3; scale: 0.55; } }
 @keyframes sung { to { background-position: 0 0; } }
 
-.page { display: grid; grid-template-columns: minmax(0, 46rem) minmax(12rem, 17rem); justify-content: space-between; gap: 4rem; padding-block: 3.5rem 5rem; }
+.head { padding-block: 3.75rem 0.5rem; }
+.head h1 { font-size: clamp(2.35rem, 5.4vw, 4.2rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.02; }
+.head p { max-width: 44rem; margin: 1.25rem 0 0; font-size: 1.22rem; line-height: 1.55; }
+.page { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 3rem; padding-block: 2.5rem 5rem; }
+.page > article:only-child { grid-column: 1 / -1; }
 article { min-width: 0; }
-article h1 { font-size: clamp(2.1rem, 4.5vw, 3.1rem); letter-spacing: -0.02em; margin-bottom: 1.5rem; }
-article h2 { font-size: 1.6rem; margin: 3.25rem 0 1rem; }
+article h2 { font-size: 1.75rem; margin: 0 0 1rem; }
 article h3 { font-size: 1.2rem; margin: 2rem 0 0.5rem; }
-article p, article li { max-width: 42rem; overflow-wrap: anywhere; }
+article p, article li { max-width: 44rem; overflow-wrap: anywhere; }
 article li { margin: 0.4rem 0; } article ul, article ol { padding-left: 1.4rem; } article li::marker { color: var(--lamp); }
-.step { display: flex; align-items: baseline; gap: 0.75rem; }
-.step span { color: var(--lamp); font-size: 2.4rem; font-weight: 800; line-height: 1; }
+article > :first-child { margin-top: 0; } article > .get + section { margin-top: 2.25rem; }
+article section { padding-bottom: 2.75rem; } article section + section { border-top: 1px solid var(--rail); padding-top: 2.75rem; }
+.step { position: relative; padding-left: 4.35rem; }
+.step h2 { min-height: 3rem; display: flex; align-items: center; }
+.step h2 .badge { position: absolute; left: 0; }
 .picture { max-width: none; margin: 1.5rem 0; }
-.picture img { border-radius: 14px; box-shadow: 0 0 0 1px var(--rail); }
+.picture img { border-radius: var(--round); box-shadow: var(--frame); }
+.drawn { display: block; margin: 1.5rem 0; border-radius: var(--round); overflow: hidden; box-shadow: var(--frame); cursor: zoom-in; }
+.drawn svg { display: block; width: 100%; height: auto; } .drawn .m { font-family: Consolas, Menlo, monospace; white-space: pre; }
 code { font: 0.92em Consolas, Menlo, monospace; padding: 0.1em 0.35em; border-radius: 5px; background: var(--wall); overflow-wrap: anywhere; }
-.paste { margin: 1.5rem 0; border: 1px solid var(--rail); border-radius: 14px; overflow: hidden; background: var(--wall); }
-.paste > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.6rem 0.6rem 1.1rem; border-bottom: 1px solid var(--rail); }
-.paste button { min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 99px; background: var(--lamp); color: var(--floor); font: 600 1rem var(--sans); cursor: pointer; }
-.paste button:hover { background: var(--ink); }
-pre { margin: 0; padding: 1.1rem; max-height: 24rem; overflow: auto; font: 0.88rem/1.55 Consolas, Menlo, monospace; }
+.paste { margin: 1.75rem 0; border-radius: var(--round); overflow: hidden; background: var(--wall); box-shadow: var(--frame); }
+.paste > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; padding: 0.6rem 0.6rem 0.6rem 1.25rem; border-bottom: 1px solid var(--rail); }
+.paste b { font: 700 1.05rem Consolas, Menlo, monospace; } .paste small { color: var(--soft); font-size: 0.92rem; margin-right: auto; }
+.paste div a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; }
+.paste p { max-width: none; margin: 0; padding: 0.7rem 1.25rem; border-bottom: 1px solid var(--rail); font-size: 0.98rem; }
+.paste button { min-height: 2.75rem; padding: 0 1.5rem; border: 0; border-radius: var(--press); background: var(--lamp); color: var(--floor); font: 600 1rem var(--sans); cursor: pointer; transition: background 0.2s ease-out, scale 0.2s ease-out; }
+.paste button:hover, .paste .done { background: var(--ink); }
+pre { margin: 0; padding: 1rem 0; max-height: 37rem; overflow: auto; font: 0.86rem/1.6 Consolas, Menlo, monospace; counter-reset: row; }
+.row { display: block; position: relative; counter-increment: row; padding: 0 1.25rem 0 4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.row::before { content: counter(row); position: absolute; left: 0; width: 2.75rem; text-align: right; color: var(--soft); }
+.note { color: var(--soft); } .key { color: color-mix(in oklab, var(--lamp) 75%, var(--ink)); }
+.mine { scroll-margin-top: 7rem; background: var(--tint); padding-block: 0.3rem; box-shadow: inset 0.25rem 0 var(--lamp); } .mine:target { box-shadow: inset 0 0 0 2px var(--lamp); } .mine::before { color: var(--lamp); font-weight: 700; }
+.yours { padding: 0.12em 0.4em; border-radius: 5px; background: var(--lamp); color: var(--floor); font-weight: 700; }
 .table { overflow-x: auto; margin: 1.5rem 0; }
 table { border-collapse: collapse; width: 100%; font-size: 0.98rem; line-height: 1.5; }
 th, td { text-align: left; vertical-align: top; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--rail); min-width: 8rem; overflow-wrap: break-word; }
 th { color: var(--soft); font-weight: 600; }
-aside { position: sticky; top: 6rem; align-self: start; max-height: calc(100vh - 7rem); overflow-y: auto; font-size: 0.97rem; }
-aside h2 { font: 600 0.97rem var(--sans); color: var(--soft); margin-bottom: 0.5rem; }
+aside { position: sticky; top: 5.5rem; align-self: start; max-height: calc(100vh - 7rem); overflow-y: auto; scrollbar-width: none; font-size: 0.97rem; padding: 0.35rem; margin: -0.35rem; }
+aside h2 { font: 600 1rem var(--sans); color: var(--soft); margin-bottom: 0.6rem; }
 aside ol { list-style: none; margin: 0; padding: 0; }
-aside a { display: block; padding: 0.35rem 0; line-height: 1.35; color: var(--soft); text-decoration: none; }
-aside a:hover { color: var(--ink); }
+aside li { border-bottom: 1px solid var(--rail); }
+aside a { display: flex; align-items: center; gap: 0.75rem; min-height: 2.5rem; padding: 0.35rem 0; line-height: 1.25; color: var(--soft); text-decoration: none; transition: color 0.25s, padding 0.25s ease-out; }
+aside a:hover, aside a[aria-current] { color: var(--ink); } aside a[aria-current] { font-weight: 600; }
+aside .badge { width: 1.75rem; height: 1.75rem; font-size: 0.95rem; transition: background 0.3s, color 0.3s, scale 0.3s ease-out; }
+/* a step that is not read now has no dress of its theme. A theme is asked for by an id, which only !important can answer */
+aside a:not([aria-current]) .badge { background: var(--wall) !important; color: var(--soft) !important; box-shadow: inset 0 0 0 1px var(--rail) !important; }
+aside a.past .badge { background: var(--tint) !important; color: var(--lamp) !important; box-shadow: none !important; }
+aside a[aria-current] .badge { scale: 1.12; } aside a[aria-current] > :only-child { color: var(--lamp); }
 .onward { margin-top: 4rem; border-top: 1px solid var(--rail); padding-top: 1.25rem; }
 .onward a { font: 600 1.3rem var(--loud); text-decoration: none; } .onward small { display: block; font: 0.95rem var(--sans); color: var(--soft); }
 
@@ -213,7 +315,8 @@ footer a { display: inline-block; padding: 0.6rem 1.25rem 0.6rem 0; }
   .find > div { grid-template-columns: 1fr 1fr; }
   fieldset { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; } legend { grid-column: 1 / -1; }
   fieldset label { flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.25rem; border-radius: 1rem; font-size: 0.98rem; }
-  aside { display: none; }
+  aside { display: none; } .page { padding-top: 1.5rem; } .head { padding-top: 2.5rem; }
+  .themes fieldset label { flex-direction: row; gap: 0.6rem; padding: 0.35rem 0.6rem 0.35rem 0.4rem; border-radius: 99px; }
 }
 @media (max-width: 40rem) {
   /* a picture of a whole computer is too small to read here, so the phone's is the one that is shown */
@@ -228,6 +331,9 @@ footer a { display: inline-block; padding: 0.6rem 1.25rem 0.6rem 0; }
   header { flex-wrap: wrap; gap: 0 1rem; padding-block: 0.25rem; position: static; }
   html { scroll-padding-top: 1rem; }
   nav { order: 3; width: 100%; margin-inline: -0.8rem; }
-  nav details { position: static; }
-  nav div { left: 1.25rem; right: 1.25rem; top: auto; width: auto; }
+  header details { position: static; }
+  header details > div, header .themes > div { left: 1.25rem; right: 1.25rem; top: auto; width: auto; }
+  .themes fieldset { grid-template-columns: 1fr 1fr; }
+  .step { padding-left: 0; } .step h2 { gap: 0.9rem; } .step h2 .badge { position: static; width: 2.6rem; height: 2.6rem; font-size: 1.2rem; }
+  .row { padding-left: 2.9rem; padding-right: 0.9rem; } .row::before { width: 2.1rem; } .paste > div { padding-left: 1rem; }
 }

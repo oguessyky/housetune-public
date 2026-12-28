@@ -44,8 +44,10 @@ and press **Generate key**. Copy the key: it is shown only once.
 
 ![The two lines near the top of docker-compose.yaml](nas/4-two-lines.svg)
 
-Take `docker-compose.yaml` from the zip that the button **Download the file for the NAS** on [the help page](https://oguessyky.github.io/housetune-public/nas/#file) gives you,
-and open it with any text editor. Put in your key and the name of your tailnet.
+You need one file, `docker-compose.yaml`. On [the help page](https://oguessyky.github.io/housetune-public/nas/#file) it stands right below these words. Press **Copy** and paste
+it into any text editor, or press **Download** for a small zip that holds it. Put your key and the name of your tailnet over the two marked places, and change nothing else.
+
+<!-- the file to paste -->
 
 Your own music goes into the folder `music`, which appears in the storage path in the next step. If it is already somewhere on the NAS, write that
 folder in the line `music:` instead, such as `/volume1/Music`. Housetune only reads it.
